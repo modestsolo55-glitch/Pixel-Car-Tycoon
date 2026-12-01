@@ -25,6 +25,7 @@ function startCruise() {
   const R = RACE;
   Object.assign(R, { D: 1e9, phase: 'cruise', traffic: [], tdesigns, lane: 1, laneF: 1, pY: laneY(1), auto: true, vmax: 0, passed: 0, crashes: 0, nosRefill: 0, spawnT: 1 });
   raceMsg('FREIE FAHRT!', '#a7f070', 3);
+  cruiseWorldInit(R);
   R.pv.x = 0; R.pv.launched = true; R.pv.locked = false; R.ov.x = -1e6;
   R.inp.brake = false;
   const top = $('#race .rtop .hf'); if (top) top.textContent = `${m.name} · CRUISEN · ${_raceBG.T.name}`;
@@ -46,6 +47,7 @@ function startCruise() {
   tap('cr-up', () => cruiseLane(-1)); tap('cr-dn', () => cruiseLane(1));
   tap('cr-gu', () => cruiseShift(1)); tap('cr-gd', () => cruiseShift(-1));
   tap('cr-auto', cruiseAuto); tap('cr-horn', cruiseHorn); tap('rb-nos', raceNos);
+  pedalize(ctl);
   $('#rb-nos').disabled = !R.pc.nos;
 }
 ACTIONS.cruise = () => startCruise();
@@ -65,11 +67,12 @@ function cruiseDrawRadar(ctx, z, camX) {
   const boxY = lane => 84 + 13 * clamp(Math.round(lane), 0, CR_LANES - 1);          // feste Zeilen je Spur (bei jedem Zoom gut lesbar, unter den Meldungen)
   const cands = R.traffic.map(c => ({ lane: c.lane, d: c.x - c.len - pv.x, c, tag: '' }));
   if (R.street && R.ov && R.ov.x > -1e5 && R.street.st !== 'race') cands.push({ lane: R.street.lane, d: R.ov.x - (R.sprites.o ? R.sprites.o.L / PPM : 4.5) - pv.x, tag: 'RIVALE ' });
+  if (R.world) for (const o of R.world.onc) if (o.crashT == null) cands.push({ lane: 0, d: o.x - pv.x, c: o, tag: 'GEGEN ', onc: true });
   for (let lane = 0; lane < CR_LANES; lane++) {
     const near = cands.filter(o => o.lane === lane && o.d > -1 && o.d < 260).sort((a, b) => a.d - b.d)[0];
     if (!near) continue;
     const d = Math.max(0, Math.round(near.d)), same = Math.abs(R.laneF - lane) < 0.5;
-    const danger = same && d < 25, warn = same ? d < 60 : d < 25;
+    const danger = near.onc ? same && d < 90 : same && d < 25, warn = near.onc ? d < 170 : same ? d < 60 : d < 25;
     const col = danger ? (Math.floor(R.t * 8) % 2 ? '#ff4b55' : '#ffffff') : warn ? '#ffcd75' : '#a7f070';
     const txt = near.tag + d + ' M', lab = LANE_NAMES[lane], w = textW(txt) + textW(lab) + 26, x = RW0 - w - 3, y = boxY(lane);
     ctx.fillStyle = danger ? 'rgba(120,10,20,0.85)' : 'rgba(13,15,26,0.8)'; ctx.fillRect(x, y, w, 10);
@@ -78,7 +81,7 @@ function cruiseDrawRadar(ctx, z, camX) {
     cxText(ctx, txt, x + 14, y + 2, col, 1);
     cxText(ctx, lab, x + w - 3, y + 2, same ? '#f4f4f4' : '#6a7a90', 1, 'r');
     // Warnton, wenn du schnell auf ein Auto in deiner Spur zufährst
-    if (near.c && danger && pv.v - near.c.v > 3 && !near.c.warned) { near.c.warned = true; popSound(0.08, 1500); setTimeout(() => popSound(0.08, 1500), 120); }
+    if (near.c && danger && (near.onc || pv.v - near.c.v > 3) && !near.c.warned) { near.c.warned = true; popSound(0.08, 1500); setTimeout(() => popSound(0.08, 1500), 120); }
   }
   if (R.police) {
     const d = Math.max(0, Math.round(pv.x - R.police.x)), txt = 'POLIZEI ' + d + ' M', w = textW(txt) + 18, y = boxY(R.police.laneF);
@@ -109,6 +112,7 @@ function cruiseHorn() {
 }
 function cruiseKey(e, down) {
   const R = RACE, k = e.key;
+  if (R.shopOpen) { if (down && (k === 'Enter' || k === ' ' || k === 'Escape')) { cwBuy('go'); e.preventDefault(); } return; }
   if (k === ' ' || k === 'ArrowRight' || k === 'd' || k === 'D') { R.inp.gas = down; e.preventDefault(); if (down) audioStart(); }
   else if (k === 'ArrowLeft' || k === 'Shift' || k === 'a' || k === 'A') { R.inp.brake = down; e.preventDefault(); }
   else if (!down) return;
@@ -130,7 +134,8 @@ function cruiseStep(dt) {
   if (R.msgT > 0) R.msgT -= dt;
   R.shake = Math.max(0, R.shake - dt * 6);
   R.flame.p = Math.max(0, R.flame.p - dt);
-  pv.step(dt, { thr: I.gas && !I.brake ? 1 : 0, clutch: false });
+  if (R.shopOpen) { I.gas = false; pv.v = 0; }                                           // an Tankstelle/Shop: Auto steht
+  pv.step(dt, { thr: throttleStep(R, dt, I.gas && !I.brake && !R.shopOpen ? (R.fuel > 0 ? 1 : 0.25) : 0), clutch: false });
   R.brakeF = clamp((R.brakeF || 0) + (I.brake ? dt * 4 : -dt * 8), 0, 1);                  // Bremsdruck baut sich auf
   if (R.brakeF > 0) pv.v = Math.max(0, pv.v - 9.5 * R.brakeF * dt);
   else if (!I.gas) pv.v = Math.max(0, pv.v - 0.5 * dt);                        // Motorbremse
@@ -148,6 +153,7 @@ function cruiseStep(dt) {
   if (R.pc.nos && pv.nosUsed && pv.nosT <= 0) { R.nosRefill += dt; if (R.nosRefill > 20) { pv.nosUsed = false; R.nosRefill = 0; raceMsg('NOS AUFGEFÜLLT', '#73eff7', 1.2); } }
   cruiseTraffic(dt);
   cruisePlusStep(dt);
+  cruiseWorldStep(R, dt);
   suspStep(pv, dt, { idle: pv.v < 0.5 && I.gas ? 0.4 : 0 });
   if (pv.slip > 0.25 && pv.v < 60) emitSmoke('p', pv.slip);
   fxStep(R, dt);
@@ -164,7 +170,8 @@ function cruiseTraffic(dt) {
   R.traffic = R.traffic.filter(c => c.x > pv.x - 40 && c.x < pv.x + 300);
   R.spawnT -= dt;
   if (R.traffic.length < 6 && R.spawnT <= 0 && pv.v > 3 && !(R.street && ['count', 'race'].includes(R.street.st))) {
-    const lane = randi(0, CR_LANES - 1), x = pv.x + rand(30, 70);
+    let lane = randi(0, CR_LANES - 1); const x = pv.x + rand(30, 70);
+    if (lane === 0 && (cwCountryAt(x) || cwCountryAt(x + 80))) lane = randi(1, 2);          // obere Spur der Landstrasse = Gegenverkehr
     // nie alle drei Spuren gleichzeitig zustellen, und nicht in die Spur des Herausforderers
     const blocked = new Set(R.traffic.filter(c => c.lane !== lane && Math.abs(c.x - x) < 22).map(c => c.lane));
     if (!R.traffic.some(c => c.lane === lane && Math.abs(c.x - x) < 18) && blocked.size < CR_LANES - 1 && !(R.street && R.street.lane === lane)) {
@@ -175,7 +182,7 @@ function cruiseTraffic(dt) {
   }
   for (const c of R.traffic) {
     const rear = c.x - c.len;
-    if (!c.passed && pv.x - (R.sprites.p ? R.sprites.p.L / PPM : 4.5) > c.x) { c.passed = true; R.passed++; }
+    if (!c.passed && pv.x - (R.sprites.p ? R.sprites.p.L / PPM : 4.5) > c.x) { c.passed = true; R.passed++; cruiseStat('cpass', 1); }
     if (Math.abs(c.lane - R.laneF) > 0.45) continue;
     if (pv.x > rear && pv.x < c.x && pv.v > c.v) {                                 // aufgefahren
       const dv = pv.v - c.v;
@@ -200,5 +207,7 @@ function cruiseDrawCars(ctx, W, camX, sh) {
   } });
   items.push({ y: R.pY + 0.01, f: () => { drawRaceCar(ctx, 'p', R.pv, W(R.pv.x), Math.round(R.pY * 2) / 2); drawSmoke(ctx, 'p', camX, sh); } });
   cruisePlusCars(items, ctx, W, camX, sh);
+  cruiseWorldCars(items, ctx, W);
   items.sort((a, b) => a.y - b.y).forEach(i => i.f());
+  cruiseWorldFront(ctx, W);
 }

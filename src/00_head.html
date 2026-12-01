@@ -129,6 +129,12 @@ table.t tr:nth-child(even) td{background:rgba(255,255,255,.035)}
 @keyframes tpulse{50%{box-shadow:0 -3px 0 var(--yellow),0 3px 0 var(--yellow),-3px 0 0 var(--yellow),3px 0 0 var(--yellow)}}
 #treecv{position:absolute;left:0;top:0;z-index:0;pointer-events:none;image-rendering:pixelated}
 /* ===================== Drag Race ===================== */
+#cw-pop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;background:rgba(0,0,0,.35)}
+.cw-box{background:#14161f;border:2px solid #566c86;padding:10px;min-width:270px;max-width:92vw;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:5px}
+.cw-box .btn{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;margin:0}
+.cw-box .btn span{font-size:10px;opacity:.85}
+.cw-box .btn b{color:inherit} .cw-box .btn.yellow{color:#1a1c2c}
+.cw-h{font-size:16px;font-weight:bold;letter-spacing:1px}
 #race,#roam{position:fixed;inset:0;background:#07080f;z-index:50;display:flex;flex-direction:column}
 #race .rtop,#roam .rtop{display:flex;align-items:center;gap:8px;padding:4px 8px;background:#14161f}
 #racecv,#roamcv{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;background:#07080f}
@@ -139,6 +145,17 @@ table.t tr:nth-child(even) td{background:rgba(255,255,255,.035)}
 .rbtn.gas{background:#38b764;min-width:120px;font-size:13px} .rbtn.clutch{background:#566c86;min-width:110px}
 .rbtn.nos{background:#3b5dc9} .rbtn.shift{background:#ef7d57;min-width:58px;font-size:16px} .rbtn.stage{background:#b13e53}
 .rbtn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed}
+/* Pedale (Pixel-Bild als Hintergrund, kippen beim Drücken nach hinten) */
+.rbtn.pedal{background:transparent var(--ped) center bottom/contain no-repeat;image-rendering:pixelated;box-shadow:none;display:flex;align-items:flex-end;justify-content:center;
+  transform-origin:50% 100%;transition:transform .05s linear,filter .05s linear;padding:4px 2px 6px;font-size:9px;min-width:64px}
+.rbtn.pedal span{background:rgba(10,12,20,.75);padding:3px 4px;pointer-events:none}
+.rbtn.pedal.on{box-shadow:none;transform:perspective(240px) rotateX(28deg) scaleY(.95);filter:brightness(.82)}
+.rctl{align-items:flex-end}
+.rbtn.ped-gas{min-height:118px;min-width:64px} .rbtn.ped-brake,.rbtn.ped-clutch{min-height:82px;min-width:92px}
+.rctl [data-hold=clutch],.rctl [data-hold=brake]{order:1} #rb-burn,#cr-up{order:2} #rb-stage,#cr-dn{order:3} #cr-auto{order:5} #cr-horn{order:6} #rb-nos{order:7} .rctl [data-hold=gas]{order:9}
+.rctl.pl #rb-up,.rctl.pl #cr-gu,.rctl:not(.pl) #rb-down,.rctl:not(.pl) #cr-gd{order:4}
+.rctl.pl #rb-down,.rctl.pl #cr-gd,.rctl:not(.pl) #rb-up,.rctl:not(.pl) #cr-gu{order:8}
+.rctl .rbtn:not(.pedal){align-self:center}
 /* ===================== 3D-Showroom ===================== */
 #show3d canvas{width:100%;height:auto;aspect-ratio:16/9;cursor:grab;touch-action:none;box-shadow:0 0 0 4px var(--line)}
 /* ===================== Mobil ===================== */
@@ -342,6 +359,9 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
   #race .rctl.cr .rbtn[data-hold=brake]{grid-area:5/1/7/2;font-size:11px}
   #race .rctl.cr #cr-auto{grid-area:1/3} #race .rctl.cr #cr-gu{grid-area:2/3;font-size:20px} #race .rctl.cr>#rb-nos{grid-area:3/3}
   #race .rctl.cr .rbtn[data-hold=gas]{grid-area:4/3/7/4}
+  #race .rctl.pl #rb-up{grid-area:3/1} #race .rctl.pl #rb-down{grid-area:2/3}
+  #race .rctl.cr.pl #cr-gu{grid-area:2/1} #race .rctl.cr.pl #cr-gd{grid-area:2/3}
+  #race .rbtn.pedal{min-height:0;min-width:0;align-self:stretch} #race .rctl .rbtn{align-self:stretch}
   #race .ov{padding:4px}
   .ttl-logo{top:6%;font-size:clamp(24px,6vw,64px)}
   .ttl-logo small{margin-top:8px}

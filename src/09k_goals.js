@@ -12,7 +12,13 @@ const CHAL_TYPES = [
   { id: 'shift',   make: (r, L) => ({ n: 5 + Math.floor(r() * 6) }),           txt: c => `Schalte ${c.n}-mal perfekt` },
   { id: 'sell',    make: (r, L) => ({ n: Math.round(5 + L * 4 + r() * L * 3) }), txt: c => `Verkaufe ${c.n} Autos` },
   { id: 'react',   make: (r, L) => ({ n: 1, lim: 0.2 }),                       txt: c => `Reaktionszeit unter ${c.lim.toFixed(2)} s` },
-  { id: 'ghost',   make: (r, L) => ({ n: 1 }),                                 txt: c => 'Stelle eine neue Streckenbestzeit auf' }
+  { id: 'ghost',   make: (r, L) => ({ n: 1 }),                                 txt: c => 'Stelle eine neue Streckenbestzeit auf' },
+  { id: 'cpass',   make: r => ({ n: 25 + Math.floor(r() * 4) * 10 }),          txt: c => `Überhole ${c.n} Autos beim Cruisen` },
+  { id: 'ckm',     make: r => ({ n: 4 + Math.floor(r() * 5) }),               txt: c => `Fahre ${c.n} km beim Cruisen` },
+  { id: 'escape',  make: () => ({ n: 1 }),                                    txt: () => 'Entkomme beim Cruisen der Polizei' },
+  { id: 'swin',    make: r => ({ n: 1 + Math.floor(r() * 2) }),               txt: c => `Gewinne ${c.n} Strassenrennen beim Cruisen` },
+  { id: 'boss',    make: () => ({ n: 1 }),                                    txt: () => 'Besiege einen Karriere-Boss (Revanche zählt auch)' },
+  { id: 'stop',    make: r => ({ n: 1 + Math.floor(r() * 2) }),               txt: c => `Halte ${c.n}-mal an Tankstelle oder Tuning-Shop` }
 ];
 function dailyEnsure() {
   if (!S) return null;
@@ -32,11 +38,13 @@ const dailyOpen = () => { const D = S && S.daily; return !!(D && D.key === today
 /** Fortschritt melden: chalEvent('race', {win, R}) | chalEvent('sell', n) */
 function chalEvent(kind, data) {
   const D = dailyEnsure(); if (!D) return;
+  if (kind === 'race' && data.win && data.R.cfg.track === 'tokyo' && !S.stats.tokyoWin) { S.stats.tokyoWin = 1; checkAchievements(); }
   let changed = false;
   for (const c of D.list) {
     if (c.done) continue;
     const before = c.cur;
     if (kind === 'sell' && c.type === 'sell') c.cur += data;
+    if (kind === 'cruise' && c.type === data.k) c.cur += data.n;
     if (kind === 'race') {
       const R = data.R, p = R.p;
       if (c.type === 'win' && data.win) c.cur++;
@@ -45,6 +53,7 @@ function chalEvent(kind, data) {
       if (c.type === 'shift') c.cur += p.shifts.filter(s => s === 'perfect').length;
       if (c.type === 'react' && !p.foul && p.react != null && p.react < c.lim) c.cur++;
       if (c.type === 'ghost' && R.ghostNew) c.cur++;
+      if (c.type === 'boss' && data.win && R.cfg.career) c.cur++;
     }
     if (c.cur !== before) changed = true;
     if (c.cur >= c.n) { c.cur = c.n; c.done = true; toast(`${ico('star', 'big')} <div><b>Tages-Herausforderung geschafft!</b><br>${chalText(c)} – hol dir die Belohnung unter <b>Ziele</b>.</div>`, 'good', 5000); sfx('goal'); }
@@ -55,12 +64,22 @@ ACTIONS.chalClaim = d => {
   const D = dailyEnsure(), c = D && D.list[+d.v]; if (!c || !c.done || c.claimed) return;
   c.claimed = true; S.gems = (S.gems || 0) + c.gems; S.money += c.money; sfx('buy');
   toast(`${ico('gem', 'big')} +${c.gems} Diamanten · +${fmtMoney(c.money)}`, 'good');
+  if (D.list.every(x => x.claimed) && !D.bonus) {                       // alle drei geschafft: Serie zählt hoch
+    D.bonus = true;
+    const y = new Date(); y.setDate(y.getDate() - 1); const yk = y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate();
+    const st = S.dstreak = S.dstreak && S.dstreak.last === yk ? { last: D.key, n: S.dstreak.n + 1 } : { last: D.key, n: 1 };
+    const g = 10 * Math.min(st.n, 7); S.gems += g;
+    setTimeout(() => toast(`${ico('star', 'big')} <div><b>Alle drei geschafft!</b><br>Serie: ${st.n} ${st.n === 1 ? 'Tag' : 'Tage'} · Bonus +${g} Diamanten</div>`, 'good', 6000), 600);
+    checkAchievements();
+  }
   renderNav(); rerender();
 };
 function dailyPanelHTML(compact) {
   const D = dailyEnsure(); if (!D) return '';
   const left = (() => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const h = Math.floor((m - n) / 3600000), mi = Math.floor((m - n) / 60000) % 60; return `${h} h ${mi} min`; })();
-  return `<div class="panel"><h3>${ico('date')}Tages-Herausforderungen <span class="hint" style="margin:0 0 0 auto;text-transform:none;letter-spacing:0">neu in ${left}</span></h3>
+  const yk = (() => { const y = new Date(); y.setDate(y.getDate() - 1); return y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate(); })();
+  const streak = S.dstreak && (S.dstreak.last === D.key || S.dstreak.last === yk) ? S.dstreak.n : 0;
+  return `<div class="panel"><h3>${ico('date')}Tages-Herausforderungen ${streak ? `<span class="tag y" style="margin-left:6px">🔥 Serie ${streak}</span>` : ''}<span class="hint" style="margin:0 0 0 auto;text-transform:none;letter-spacing:0">neu in ${left}</span></h3>
     ${D.list.map((c, i) => `<div class="card chal ${c.claimed ? 'claimed' : ''}">
       <div class="flex">${ico(c.claimed ? 'check' : c.done ? 'star' : 'race')}<b style="color:${c.done ? 'var(--lime)' : 'var(--text)'}">${chalText(c)}</b><span class="sp"></span>
         <span class="tag g">${c.gems} ${ico('gem')} · ${fmtMoney(c.money)}</span>

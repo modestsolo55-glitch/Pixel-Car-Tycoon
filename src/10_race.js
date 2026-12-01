@@ -266,8 +266,50 @@ function drawLoading(R, f) {
 function raceCarArgs(R, who, angle, braking) {
   const d = who === 'p' ? R.cfg.player.design : R.cfg.opp.design;
   const eng = who === 'p' ? R.cfg.player.engine : R.cfg.opp.engine;
-  const night = !!(_raceBG && (_raceBG.T.night || _raceBG.T.lights));
+  const night = !!(_raceBG && (_raceBG.T.night || _raceBG.T.lights)) || !!(R.cruise && R.inTunnel);
   return [d, { angle, brake: braking, lights: night, exh: eng.exh, brand: who === 'p' ? (R.cfg.player.brand || S.company) : R.cfg.opp.brand }];
+}
+
+// ---------- Pedale im Pixel-Stil (Gas, Bremse, Kupplung) + Seite der Schaltknöpfe ----------
+const _pedalCache = {};
+/** Pedal als Pixelbild: Metallrahmen, Schachbrett-Gummi, farbiger Streifen unten */
+function pedalURL(kind) {
+  if (_pedalCache[kind]) return _pedalCache[kind];
+  const gas = kind === 'gas', w = gas ? 22 : 28, h = gas ? 46 : 30;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  const acc = { gas: '#38b764', brake: '#d82838', clutch: '#41a6f6' }[kind];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const corner = (x < 2 || x > w - 3) && (y < 2 || y > h - 3) && !((x === 1 || x === w - 2) && (y === 1 || y === h - 2));
+    if (corner) continue;
+    const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1 || ((x === 1 || x === w - 2) && (y === 1 || y === h - 2));
+    if (edge) { px(x, y, '#14141a'); continue; }
+    const frame = x < 3 || y < 3 || x > w - 4 || y > h - 4;
+    if (frame) { px(x, y, x < 3 || y < 3 ? '#c8ccd4' : '#6a7080'); continue; }
+    if (y > h - 7) { px(x, y, y === h - 7 ? '#14141a' : acc); continue; }
+    const ck = (Math.floor((x - 3) / 3) + Math.floor((y - 3) / 3)) % 2;
+    const shade = 1 - y / h * 0.25;
+    px(x, y, ck ? `rgb(${Math.round(240 * shade)},${Math.round(242 * shade)},${Math.round(246 * shade)})` : '#22232b');
+  }
+  for (let x = 3; x < w - 3; x++) px(x, 3, 'rgba(255,255,255,0.5)');
+  return (_pedalCache[kind] = c.toDataURL());
+}
+/** Pedal-Optik auf die Halte-Knöpfe legen und + / − auf die gewählte Seite setzen */
+function pedalize(ctl) {
+  if (!ctl) return;
+  ctl.classList.toggle('pl', SET.shiftPlus !== 'right');
+  ctl.querySelectorAll('[data-hold=gas],[data-hold=brake],[data-hold=clutch]').forEach(b => {
+    const k = b.dataset.hold; b.classList.add('pedal', 'ped-' + k); b.style.setProperty('--ped', `url(${pedalURL(k)})`);
+    b.innerHTML = `<span>${b.textContent}</span>`;
+    b.addEventListener('pointerdown', () => { try { if (navigator.vibrate) navigator.vibrate(6); } catch (e) { /* egal */ } });
+  });
+}
+/** Gaspedal weich nachführen: schnell rein, noch schneller raus (fühlt sich an wie ein echtes Pedal) */
+function throttleStep(R, dt, want) {
+  const t = R.thrF || 0;
+  R.thrF = t + (want - t) * clamp(dt * (want > t ? 18 : 26), 0, 1);
+  if (want > 0 && R.thrF > want * 0.98) R.thrF = want;
+  return R.thrF;
 }
 
 function buildRaceDOM() {
@@ -305,6 +347,7 @@ function buildRaceDOM() {
   $('#rquit').addEventListener('click', () => endRace(true));
   $('#rmute').addEventListener('click', e => { RACE.muted = !RACE.muted; try { localStorage.setItem('at_mute', RACE.muted ? '1' : '0'); } catch (er) { /* egal */ } e.target.textContent = RACE.muted ? 'Ton an' : 'Ton aus'; });
   $('#rb-nos').disabled = !R.pc.nos;
+  pedalize($('#race .rctl'));
 }
 
 // ---------- Tastatur ----------
@@ -375,7 +418,7 @@ function raceStep(dt) {
   }
   if (R.phase === 'tree' && R.t >= R.greenT) R.phase = 'race';
   // --- Spieler ---
-  const I = R.inp;
+  const I = R.inp, thr = throttleStep(R, dt, I.gas ? 1 : 0);
   if (!pv.launched) {
     const canLaunch = R.phase === 'tree' || R.phase === 'race';
     if (canLaunch && I.gas && !I.clutch) {
@@ -393,14 +436,14 @@ function raceStep(dt) {
       }
       R.shake = 2;
     }
-    pv.step(dt, { thr: I.gas ? 1 : 0, clutch: true, burnout: R.phase === 'prestage' && I.burnout });
+    pv.step(dt, { thr, clutch: true, burnout: R.phase === 'prestage' && I.burnout });
     if (R.phase === 'prestage' && I.burnout && I.gas) emitSmoke('p', 2);
   } else {
     const pb = R.cfg.player.blowAt;
     if (pb && !R.p.blown && R.t - R.p.launchT > pb) { R.p.blown = true; R.p.blowT = R.t; R.shake = 4; raceMsg('MOTORSCHADEN!', '#ff4b55', 3.5); }
     if (R.p.blown && !R.p.fin) { pv.step(dt, { thr: 0, clutch: true }); pv.v = Math.max(0, pv.v - 2.5 * dt); if (Math.random() < 0.5) emitSmoke('p', 2, true); }
     else if (R.p.fin) { pv.step(dt, { thr: 0, clutch: true }); pv.v = Math.max(0, pv.v - (chuteOpen(R.p) ? 13 : 7) * dt); }
-    else { pv.step(dt, { thr: I.gas ? 1 : 0, clutch: I.clutch }); if (pv.limiterT > 0 && pv.gear < R.pc.E.ratios.length) R.p.limT = (R.p.limT || 0) + dt; }   // Begrenzer im letzten Gang zählt nicht
+    else { pv.step(dt, { thr, clutch: I.clutch }); if (pv.limiterT > 0 && pv.gear < R.pc.E.ratios.length) R.p.limT = (R.p.limT || 0) + dt; }   // Begrenzer im letzten Gang zählt nicht
     if (pv.slip > 0.25 && pv.v < 70) emitSmoke('p', pv.slip);
   }
   // --- KI ---
@@ -576,6 +619,7 @@ function drawRace() {
   const gap = ov.x - pv.x;
   if (!R.cruise && Math.abs(gap) > 7 && pv.launched) cxText(ctx, (gap > 0 ? '>> ' : '<< ') + Math.abs(gap).toFixed(1) + 'M', gap > 0 ? RW_ - 4 : 4, 80, gap > 0 ? '#ff7b8a' : '#a7f070', 1, gap > 0 ? 'r' : 'l', '#000');
   drawWeather(ctx, camX);
+  if (R.cruise) cruiseWorldTop(ctx, W);
   drawFxLights(ctx, W, camX, R.t);
   drawFxFlare(ctx);
   ctx.restore();

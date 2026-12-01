@@ -48,7 +48,7 @@ function cruisePlusStep(dt) {
 function streetStep(R, dt) {
   const pv = R.pv;
   if (!R.street) {
-    if (R.t > R.nextOffer && pv.v > 8 && !R.police) {
+    if (R.t > R.nextOffer && pv.v > 8 && !R.police && !R.shopOpen && !cwCountryAt(pv.x + 30)) {
       // Herausforderer passend zum eigenen Auto: die drei mit der ähnlichsten 1/4-Meilen-Zeit
       const myT = R.pc.t14 || 16, pool = OPPONENTS.filter(o => o.lvl <= S.level + 3).map(o => ({ o, d: Math.abs(computeCar(o.design, o.engine).t14 - myT) })).sort((a, b) => a.d - b.d).slice(0, 3);
       const o = (pick(pool.length ? pool : [{ o: OPPONENTS[0] }])).o;
@@ -82,7 +82,7 @@ function streetStep(R, dt) {
     if (pw || ow) {
       const win = pw && (!ow || pv.x - s.target >= ov.x - s.target);
       s.st = 'leave'; s.t = 0;
-      if (win) { const prize = Math.round(s.o.prize * 0.6 / 100) * 100 + 500; S.money += prize; addXP(Math.round(s.o.xp * 0.8)); finAdd && finAdd('rev', 0); raceMsg('GEWONNEN! +' + fmtMoney(prize), '#a7f070', 3); sfx('cash'); R.fwT = 2; }
+      if (win) { const prize = Math.round(s.o.prize * 0.6 / 100) * 100 + 500; S.money += prize; addXP(Math.round(s.o.xp * 0.8)); finAdd && finAdd('rev', 0); raceMsg('GEWONNEN! +' + fmtMoney(prize), '#a7f070', 3); sfx('cash'); R.fwT = 2; cruiseStat('swin', 1); }
       else raceMsg(s.o.name.toUpperCase() + ' WAR SCHNELLER', '#ff4b55', 2.5);
     }
   } else if (s.st === 'leave') {
@@ -125,7 +125,7 @@ function policeStep(R, dt) {
     const fine = Math.min(9000, Math.max(800, Math.round(S.money * 0.06 / 100) * 100));
     S.money -= fine; raceMsg('ERWISCHT! -' + fmtMoney(fine), '#ff4b55', 3); sfx('bad'); policeEnd(R);
   } else if (gap > 160) {
-    addXP(80); raceMsg('ENTKOMMEN! +80 XP', '#a7f070', 2.5); sfx('goal'); policeEnd(R);
+    addXP(80); raceMsg('ENTKOMMEN! +80 XP', '#a7f070', 2.5); sfx('goal'); policeEnd(R); cruiseStat('escape', 1);
   }
 }
 function policeEnd(R) { R.police = null; sirenOn(false); }
@@ -166,6 +166,7 @@ function cruisePlusCars(items, ctx, W, camX, sh) {
 /** Treffpunkt und Ziellinie des Strassenrennens (hinter den Autos) */
 function cruiseDrawScenery(ctx, W) {
   const R = RACE;
+  cruiseWorldBack(ctx, W, -W(0) / PPM);
   const mx = R.nextMeet, x = W(mx);
   if (x > -140 && x < RW_ + 40) {
     const night = _raceBG.T.night;
@@ -197,4 +198,5 @@ function cruiseDrawOverlay(ctx) {
   } else if (s && s.st === 'offer') cxText(ctx, 'HUPE = RENNEN ANNEHMEN (' + Math.max(0, Math.ceil(7 - s.t)) + ')', 4, 4, '#ff9bf0', 1, 'l', '#000');
   if (R.police) { const gap = Math.max(0, Math.round(R.pv.x - R.police.x)); cxText(ctx, 'POLIZEI ' + gap + ' M  (ABHÄNGEN: 160 M)', RW_ - 4, 4, Math.floor(R.t * 4) % 2 ? '#41a6f6' : '#ff4b55', 1, 'r', '#000'); }
   else if (R.pv.v * 3.6 > cruiseLimit()) cxText(ctx, 'LIMIT ' + cruiseLimit() + ' KM/H', RW_ - 4, 4, '#ffcd75', 1, 'r', '#000');
+  cruiseWorldOverlay(ctx);
 }

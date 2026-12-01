@@ -132,7 +132,8 @@ const PAINTS = {
   candy:    { name: 'Candy',      cost: 2500, style: 12, tech: 'ch_metallic' },
   carbon:   { name: 'Carbon-Folie', cost: 4000, style: 13, tech: 'ch_metallic' },
   chameleon:{ name: 'Chamäleon',  cost: 9000, style: 18, tech: 'ch_chrome' },
-  gold:     { name: 'Champion-Gold', cost: 0, style: 24, tech: null, career: true }
+  gold:     { name: 'Champion-Gold', cost: 0, style: 24, tech: null, career: true },
+  phantom:  { name: 'Phantom-Chrom', cost: 0, style: 30, tech: null, career: 'elite' }
 };
 const STRIPES = {
   none: { name: 'Keine' }, side: { name: 'Seitenstreifen' }, double: { name: 'Doppelstreifen' },
@@ -445,7 +446,17 @@ const ACHIEVEMENTS = [
   { id: 'gem',      name: 'Schatzsucher',       desc: 'Finde einen Scheunenfund auf dem Schrottplatz.', reward: 10000 },
   { id: 'champ',    name: 'Champion',           desc: 'Gewinne eine Saison der Drag-Liga.', reward: 25000 },
   { id: 'tuner',    name: 'Tuning-Freak',       desc: 'Baue 10 Tuning-Stufen in ein Modell.', reward: 20000 },
-  { id: 'flip5',    name: 'Schrotthändler',     desc: 'Verkaufe 5 Gebrauchtwagen mit Gewinn.', reward: 15000 }
+  { id: 'flip5',    name: 'Schrotthändler',     desc: 'Verkaufe 5 Gebrauchtwagen mit Gewinn.', reward: 15000 },
+  { id: 'boss8',    name: 'Karriere-Champion',  desc: 'Besiege alle 8 Bosse der Karriere.', reward: 150000 },
+  { id: 'elite',    name: 'Elite-Champion',     desc: 'Besiege alle Gegner der Elite-Runde inklusive Tokio-Phantom.', reward: 2000000 },
+  { id: 'tokyo',    name: 'Neon-Nächte',        desc: 'Gewinne ein Rennen in Tokio.', reward: 40000 },
+  { id: 'pass100',  name: 'Verkehrsprofi',      desc: 'Überhole beim Cruisen 100 Autos.', reward: 20000 },
+  { id: 'pass1000', name: 'Slalomkönig',        desc: 'Überhole beim Cruisen 1000 Autos.', reward: 200000 },
+  { id: 'km100',    name: 'Kilometerfresser',   desc: 'Fahre beim Cruisen insgesamt 100 km.', reward: 60000 },
+  { id: 'escape5',  name: 'Entwischt',          desc: 'Entkomme der Polizei 5-mal.', reward: 40000 },
+  { id: 'street10', name: 'Strassenlegende',    desc: 'Gewinne 10 Strassenrennen beim Cruisen.', reward: 80000 },
+  { id: 'stops10',  name: 'Stammkunde',         desc: 'Halte 10-mal an Tankstelle oder Tuning-Shop.', reward: 15000 },
+  { id: 'daily7',   name: 'Dranbleiben',        desc: 'Schaffe 7 Tage am Stück alle Tages-Herausforderungen.', reward: 100000 }
 ];
 
 // ---------- KI-Gegner für Drag Races (erfundene Marken) ----------

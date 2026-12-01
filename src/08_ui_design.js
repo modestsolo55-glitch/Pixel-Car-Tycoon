@@ -112,7 +112,7 @@ TABS.design = {
         </div>
         <div class="panel"><h3>${ico('star')}Lack</h3>
           <div class="lbl">Lackfarbe</div>${swatches('dset', 'color', PAINT_COLORS, d.color, 'dcolor')}
-          <div class="lbl">Lackart</div>${optBtns('dset', 'paint', Object.entries(PAINTS).filter(([, p]) => !p.career || (S.career && S.career.gold)).map(([k, p]) => [k, p.name, p.tech]), d.paint)}
+          <div class="lbl">Lackart</div>${optBtns('dset', 'paint', Object.entries(PAINTS).filter(([, p]) => !p.career || (S.career && (p.career === 'elite' ? S.career.phantom : S.career.gold))).map(([k, p]) => [k, p.name, p.tech]), d.paint)}
           <div class="lbl">Streifen / Zweifarbig</div>${optBtns('dset', 'stripe', Object.entries(STRIPES).map(([k, p]) => [k, p.name]), d.stripe)}
           <div class="lbl">Zweitfarbe</div>${swatches('dset', 'color2', PAINT_COLORS, d.color2, 'dcolor')}
         </div>

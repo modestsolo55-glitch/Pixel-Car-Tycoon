@@ -22,6 +22,7 @@ function settingsHTML(inGame) {
     ${row('Musik-Lautstärke', '', opt('setMusicVol', SET.musicVol, [[0.25, 'Leise'], [0.5, 'Mittel'], [0.75, 'Laut'], [1, 'Voll']]))}
     ${row('Grafik', 'Niedrig: weniger Rauch, keine Spiegelungen und Licht-Effekte – für ältere Handys', opt('setGfx', SET.gfx, [['high', 'Hoch'], ['low', 'Niedrig']]))}
     ${row('Motorsound im Rennen', 'Motor, Turbo, NOS und Hupe beim Fahren', tog('setRaceSnd', !raceMuted()))}
+    ${row('Schaltknöpfe', 'Wo + (hochschalten) im Rennen liegt. Wie bei Pixel Car Racer links, oder rechts', opt('setShiftSide', SET.shiftPlus || 'left', [['left', '+ links'], ['right', '+ rechts']]))}
     ${row('Kamera wackelt', 'Bildschirm-Wackeln bei Start, Schalten und NOS', tog('setShake', SET.shake))}
     ${row('Kino-Modus bei Pause', 'Nach 60 s ohne Eingabe zeigt die Kamera dein Auto', tog('setCinema', cinemaOn()))}
     ${row('Grösse der Oberfläche', 'Alles grösser oder kleiner darstellen', opt('setUi', SET.ui, [[85, 'Klein'], [100, 'Normal'], [115, 'Gross'], [130, 'Sehr gross']]))}
@@ -35,6 +36,7 @@ ACTIONS.setRaceSnd = () => { try { localStorage.setItem('at_mute', raceMuted() ?
 ACTIONS.setMusic = () => { SET.music = SET.music === false; saveSettings(); _setRefresh(); };
 ACTIONS.setMusicVol = d => { SET.musicVol = +d.v; saveSettings(); _setRefresh(); };
 ACTIONS.setGfx = d => { SET.gfx = d.v === 'low' ? 'low' : 'high'; saveSettings(); _setRefresh(); };
+ACTIONS.setShiftSide = d => { SET.shiftPlus = d.v === 'right' ? 'right' : 'left'; saveSettings(); const c = $('#race .rctl'); if (c) c.classList.toggle('pl', SET.shiftPlus !== 'right'); _setRefresh(); };
 ACTIONS.setShake = () => { SET.shake = !SET.shake; saveSettings(); _setRefresh(); };
 ACTIONS.setCinema = () => { try { localStorage.setItem('at_cinema', cinemaOn() ? '0' : '1'); } catch (e) { /* egal */ } _setRefresh(); };
 ACTIONS.setUi = d => { SET.ui = +d.v; saveSettings(); applySettings(); _setRefresh(); };

@@ -133,6 +133,15 @@ function drawCarSprite(d, opt) {
       if (hash2(x * 3 + 1, k * 7) > 0.97) cc = shadeRGB(cc, 0.45);
       return cc;
     }
+    if (paint === 'phantom') {
+      const tint = mixRGB([34, 34, 48], rgb, 0.12);
+      let c;
+      if (f > 0.8) c = mixRGB([150, 120, 255], [115, 239, 247], clamp(x / L, 0, 1)); else if (f > 0.6) c = shadeRGB(tint, 0.55);
+      else if (f > 0.5) c = [14, 14, 20]; else if (f > 0.3) c = shadeRGB(tint, 0.18); else c = mixRGB(tint, [90, 60, 140], 0.35);
+      if (lvl <= 1) c = shadeRGB(c, -0.4); if (lvl >= 5) c = [220, 245, 255];
+      if (hash2(x * 3 + 5, k * 7) > 0.985) c = shadeRGB(c, 0.7);
+      return c;
+    }
     if (paint === 'carbon') {                            // Carbon-Folie: Köperbindung, leicht in Lackfarbe getönt
       const w = ((Math.floor(x / Q) + Math.floor(k / Q)) & 3) < 2, base = mixRGB([34, 35, 42], rgb, 0.12);
       let cc = shadeRGB(base, (w ? 0.12 : -0.04) + SHADE[lvl] * 0.5);

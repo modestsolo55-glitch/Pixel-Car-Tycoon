@@ -345,7 +345,10 @@ function checkAchievements() {
     react: st.react > 0 && st.react < 0.05, rep50: S.rep >= 50, rep90: S.rep >= 90, mega: S.factory.stage >= 4,
     hyper: S.models.some(m => BODIES[m.body].cls === 'hyper'), v12: S.engines.some(e => e.type === 'v12' || e.type === 'w16'),
     ads: CAMPAIGNS.every(c => st.adsRun[c.id]), tech20: S.techs.length >= 20,
-    gem: !!(S.salvage && S.salvage.stats.gems >= 1), champ: !!(S.league && S.league.trophies.some(t => t.place === 1)), tuner: S.models.some(m => m.tune && Object.values(m.tune).reduce((a, b) => a + b, 0) >= 10), flip5: !!(S.salvage && S.salvage.stats.flips >= 5)
+    gem: !!(S.salvage && S.salvage.stats.gems >= 1), champ: !!(S.league && S.league.trophies.some(t => t.place === 1)), tuner: S.models.some(m => m.tune && Object.values(m.tune).reduce((a, b) => a + b, 0) >= 10), flip5: !!(S.salvage && S.salvage.stats.flips >= 5),
+    boss8: !!(S.career && S.career.gold), elite: !!(S.career && S.career.phantom), tokyo: !!st.tokyoWin,
+    pass100: (st.cpass || 0) >= 100, pass1000: (st.cpass || 0) >= 1000, km100: (st.ckm || 0) >= 100, escape5: (st.escape || 0) >= 5,
+    street10: (st.swin || 0) >= 10, stops10: (st.stop || 0) >= 10, daily7: !!(S.dstreak && S.dstreak.n >= 7)
   };
   for (const a of ACHIEVEMENTS) {
     if (S.ach.includes(a.id) || !cond[a.id]) continue;
