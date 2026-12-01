@@ -87,7 +87,7 @@ function drawCarSprite(d, opt) {
   let rimR = R * rimFrac;
   const minBot = Math.min(...B.bot.map(p => p[1]));
   let by = B.art ? Math.round(Math.max(clamp(d.ride | 0, -5, 2) * 0.5, 0.5 - B.art.minY) * Q) : Math.max(clamp(d.ride | 0, -5, 2) * Q, 0.6 * Q - minBot);                 // Fahrhöhe verschiebt die Karosserie
-  let ra = R + (B.sharp ? 0.5 : 1.0) * Q;                // Radlauf-Radius (neue Karosserien: eng wie tiefergelegt)
+  let ra = R + (B.sharp ? 0.85 : 1.2) * Q;                // Radlauf-Radius (neue Karosserien: eng wie tiefergelegt)
   const top = profileArr(B.top, L, B.sharp), bot = profileArr(B.bot, L, B.sharp);
   for (let x = 0; x < L; x++) { top[x] += by; bot[x] += by; }
   let beltY = B.belt + by;
@@ -129,7 +129,7 @@ function drawCarSprite(d, opt) {
       if (lift > 0) { by += lift; beltY = B.belt + by; ART = artRaster(B.art, Q, by, W, H, ox, gy); artTop(); minTop = fit(); }
     }
     const Rmax = (minTop - 2.5 * Q) / 2;
-    if (minTop < 1e9 && R > Rmax) { R = Math.max(Rmax, R * 0.75); rimR = R * rimFrac; ra = R + (B.sharp ? 0.5 : 1.0) * Q; }
+    if (minTop < 1e9 && R > Rmax) { R = Math.max(Rmax, R * 0.75); rimR = R * rimFrac; ra = R + (B.sharp ? 0.85 : 1.2) * Q; }
   }
   const row = k => gy - 1 - k;                         // lokale Zeile -> Bildschirmzeile
   const put = (x, k, c, m) => { const sx = ox + x, sy = row(k); if (sx < 0 || sy < 0 || sx >= W || sy >= H) return; pb.d[sy * W + sx] = c; if (m) mask[sy * W + sx] = m; };
@@ -327,7 +327,7 @@ function drawCarSprite(d, opt) {
         const x = sx - ox, k = gy - 1 - sy, dx = x + 0.5 - w.x, dk = k + 0.5 - archY, dd = Math.sqrt(dx * dx + dk * dk);
         if (dk < -R * 0.2 || dd < ra || dd > ra + span) continue;
         const t = (dd - ra) / span;
-        vol[sy * W + sx] += (t < 0.16 ? -0.1 : 0.17 * Math.pow(1 - t, 1.5) * clamp(0.4 + dk / (ra + span), 0, 1.2)) * vk;
+        vol[sy * W + sx] += (t < 0.07 ? (dk > 0 ? 0.2 : 0.05) : t < 0.17 ? -0.09 : 0.17 * Math.pow(1 - t, 1.5) * clamp(0.4 + dk / (ra + span), 0, 1.2)) * vk;
       }
     }
     for (let x = 0; x < L; x++) {                                      // Glanzkante unter der Oberkante (Dach, Haube, Heck)
@@ -625,6 +625,25 @@ function drawCarSprite(d, opt) {
     if (WR.crack) {
       const cx = g1 - 3 * Q, ck = Math.floor(top[g1 - 3 * Q]) - 3 * Q;
       for (let r = 0; r < 6; r++) { const a = r * 1.05 + 0.4; for (let t = 0; t < 6 * Q; t++) { const X = Math.round(cx + Math.cos(a) * t), K = Math.round(ck + Math.sin(a) * t * 0.8); if (mAt(X, K) === M_GLASS) put(X, K, Chex(t < 2 * Q ? '#ffffff' : '#c8dce8')); } }
+    }
+  }
+  // ---------- 5d) Feinschliff: Lichter wie Glas, Fugen mit Kante, Radkasten mit Tiefe ----------
+  {
+    const lum = c => { const u = unC(c); return u[0] * 0.3 + u[1] * 0.59 + u[2] * 0.11; };
+    const shadeAt = (i, v) => { const u = unC(pb.d[i]); pb.d[i] = Crgb(shadeRGB([u[0], u[1], u[2]], v)); };
+    const orig = pb.d.slice();
+    for (let sy = 1; sy < H - 1; sy++) for (let sx = 1; sx < W - 1; sx++) {
+      const i = sy * W + sx, m = mask[i];
+      if (m === M_LIGHT) {                                                  // Glas: oben hell, unten dunkler, Rand dunkel
+        const up = mask[i - W] === M_LIGHT, dn = mask[i + W] === M_LIGHT, lf = mask[i - 1] === M_LIGHT, rt = mask[i + 1] === M_LIGHT;
+        if (!up) shadeAt(i, 0.22); else if (!dn) shadeAt(i, -0.22); else if (!lf || !rt) shadeAt(i, -0.1);
+        else if (mask[i - 2 * W] !== M_LIGHT && mask[i - 2] === M_LIGHT && mask[i - 3] !== M_LIGHT) pb.d[i] = Chex('#ffffff');
+      } else if (m === M_BODY && orig[i] && orig[i - 1] && mask[i - 1] === M_BODY) {   // rechts neben einer dunklen Fuge: helle Blechkante
+        if (lum(orig[i - 1]) < lum(orig[i]) * 0.62 && mask[i - 2] === M_BODY && lum(orig[i - 2]) > lum(orig[i - 1]) * 1.3) shadeAt(i, 0.16);
+      } else if (m === M_WELL && orig[i]) {                                   // Radkasten: oben am dunkelsten, zur Mitte etwas Licht vom Boden
+        const k = gy - 1 - sy;
+        if (k < archY) shadeAt(i, 0.18 * clamp((archY - k) / R, 0, 1));
+      }
     }
   }
   // ---------- 6) Fahrwerk sichtbar im Radhaus ----------
