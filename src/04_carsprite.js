@@ -490,23 +490,72 @@ function drawCarSprite(d, opt) {
     const mc = Crgb(paintCol(c1, 3, mx, mk, 1)), mh = Crgb(paintCol(c1, 5, mx, mk, 1));
     [[0, 0, outC], [1, 0, mc], [2, 0, mc], [3, 0, outC], [0, 1, outC], [1, 1, mh], [2, 1, mc], [3, 1, mc], [1, 2, outC], [2, 2, outC], [3, 2, outC]]
       .forEach(([dx, dk, c]) => { for (let a = 0; a < Q; a++) for (let b = 0; b < Q; b++) put(mx - Q + dx * Q + a, mk + dk * Q + b, c, M_BODY); }); }
-  // Scheinwerfer
-  if (!ART) { const [hx, hy, hw, hh] = B.head;
-    for (let x = hx; x < hx + hw; x++) for (let k = Math.floor(hy + by); k < Math.floor(hy + by) + hh; k++) {
-      if (mAt(x, k) !== M_BODY) continue;
-      const edge = x === hx || k === Math.floor(hy + by);
-      const lit = opt.lights;
-      let c = edge ? '#2a2c38' : (k === Math.floor(hy + by) + hh - 1 ? (lit ? '#ffffff' : '#dff6ff') : (lit ? '#fff8c0' : '#c8d4de'));
-      if (!edge && x === hx + hw - 2 && k === Math.floor(hy + by) + 1) c = '#ffffff';
-      put(x, k, Chex(c), M_LIGHT);
-    } }
-  // Rückleuchten
-  if (!ART) { const [tx, ty, tw, th] = B.tail;
-    for (let x = tx; x < tx + tw + Q; x++) for (let k = Math.floor(ty + by); k < Math.floor(ty + by) + th; k++) {
-      if (mAt(x, k) !== M_BODY && mAt(x, k) !== M_LIGHT) continue;
-      const topRow = k === Math.floor(ty + by) + th - 1;
-      put(x, k, Chex(opt.brake ? (topRow ? '#ffd0d8' : '#ff5068') : (topRow ? '#ff6a7a' : (x >= tx + tw ? '#7a1020' : '#c01830'))), M_LIGHT);
-    } }
+  // Scheinwerfer und Rückleuchten: Form und Aufbau je nach Autotyp (modern, LED, rund, kantig)
+  if (!ART) {
+    const LST = { offroad: 'round', roadster: 'round', wedge: 'boxy', midship: 'led', gt: 'led', hyperA: 'led', hyperB: 'led', lmp: 'led' }[d.body] || 'modern';
+    const ledHead = (rx, rw, rh) => {                     // LED-Scheinwerfer folgt der Haubenkante: schmaler Keil direkt darunter
+      const lit = opt.lights, h = Math.max(3, Math.round(rh * 0.75));
+      for (let x = Math.floor(rx); x < rx + rw; x++) {
+        if (x < 0 || x >= L) continue;
+        const u = (x + 0.5 - rx) / rw, kt = Math.ceil(top[x]) - 2, hh = Math.max(2, Math.round(h * (0.4 + 0.6 * u)));
+        for (let j = 0; j < hh; j++) {
+          const k = kt - j; if (mAt(x, k) !== M_BODY && mAt(x, k) !== M_LIGHT) continue;
+          const pd = Math.min(Math.abs(u - 0.62), Math.abs(u - 0.86)) * rw;
+          const c = j === 0 ? (lit ? '#ffffff' : '#e6f6ff') : j === hh - 1 || x === Math.floor(rx) ? '#16181f' : (j <= 2 && pd < Q * 0.9) ? (lit ? '#fff6d0' : '#a8c2de') : (lit ? '#f4e4a8' : '#2e3648');
+          put(x, k, Chex(c), M_LIGHT);
+        }
+      }
+    };
+    const lamp = (rx, ry, rw, rh, front) => {
+      if (front && LST === 'led') return ledHead(rx, rw, rh);
+      if (front && LST === 'boxy') {                      // 80er-Klappscheinwerfer: bei Licht hochgeklappt, sonst flach in der Haube
+        const px0 = Math.max(0, Math.round(rx - rw * 1.1)), px1 = Math.min(L - 1, Math.round(rx - rw * 0.15)), ph = 2 * Q;
+        let kTop = 0; for (let x = px0; x <= px1; x++) kTop = Math.max(kTop, Math.ceil(top[x]) - 1 + ph);
+        for (let x = px0; x <= px1; x++) {
+          const kt = Math.ceil(top[x]) - 1;
+          if (opt.lights) {
+            for (let j = 1; kt + j <= kTop; j++) {
+              const k = kt + j, face = x > px1 - Q, edge = k === kTop || x === px0, jj = kTop - k;
+              put(x, k, face ? Chex(jj === 0 ? '#22242e' : jj === 1 ? '#ffffff' : '#fff6c8') : edge ? outC : Crgb(paintCol(c1, jj <= 1 ? 5 : 3, x, k, 0.95)), face ? M_LIGHT : M_BODY);
+            }
+          } else if (mAt(x, kt) === M_BODY && (x === px0 || x === px1)) put(x, kt, Crgb(shadeRGB(c1, -0.5)));
+          else if (mAt(x, kt - Q) === M_BODY && x > px0 && x < px1 && (x - px0) % (Q * 2) === 0) put(x, kt, Crgb(shadeRGB(c1, -0.3)));
+        }
+      }
+      const k0 = Math.floor(ry + by), cells = new Map();
+      const shape = (u, v) => LST === 'led' ? (front ? v >= 0.4 + (1 - u) * 0.38 : v >= 0.36 && v <= 0.78)
+        : LST === 'modern' ? (front ? u >= (1 - v) * 0.32 : true)
+        : LST === 'round' ? Math.pow((u - 0.5) * rw / Math.min(rw, rh), 2) + Math.pow(v - 0.5, 2) <= 0.25 : true;
+      for (let x = Math.floor(rx); x < rx + rw; x++) for (let k = k0; k < k0 + rh; k++) {
+        const m = mAt(x, k); if (m !== M_BODY && m !== M_LIGHT) continue;
+        const u = front ? (x + 0.5 - rx) / rw : 1 - (x + 0.5 - rx) / rw, v = (k + 0.5 - k0) / rh;
+        if (shape(u, v)) cells.set(x + ',' + k, [x, k, u, v]);
+      }
+      const has = (x, k) => cells.has(x + ',' + k);
+      for (const [x, k, u, v] of cells.values()) {
+        const inner = front ? x - 1 : x + 1, edge = !has(inner, k) || !has(x, k + 1) || !has(x, k - 1);
+        const pr = Math.max(1.2, rh * 0.3), pdx = x + 0.5 - (front ? rx + rw * 0.66 : rx), pdk = k + 0.5 - (k0 + rh * 0.42), pd = Math.sqrt(pdx * pdx + pdk * pdk);
+        let c;
+        if (front) {
+          const lit = opt.lights;
+          if (LST === 'led') c = edge ? '#16181f' : v > 0.84 ? (lit ? '#ffffff' : '#e6f6ff') : (u > 0.45 && pd < pr * 0.7) ? (lit ? '#fff6d0' : '#aac4e0') : (lit ? '#f6e8b0' : '#323a4c');
+          else if (LST === 'round') { const e = Math.sqrt(Math.pow((u - 0.5) * rw / Math.min(rw, rh), 2) + Math.pow(v - 0.5, 2));
+            c = e > 0.42 ? (v < 0.4 ? '#8a8e98' : '#e6eaf0') : e < 0.14 ? '#ffffff' : (lit ? '#fff6c8' : (v > 0.55 ? '#e8f0f6' : '#b8c6d2')); }
+          else if (LST === 'boxy') c = edge ? '#2a2c36' : Math.abs(u - 0.5) * rw < 0.5 ? '#3a3c48' : v < 0.32 ? '#ffa030' : (lit ? '#fff8c8' : (v > 0.7 ? '#f0f6fc' : '#c8d4de'));
+          else c = edge ? '#22242e' : v > 0.8 ? (lit ? '#ffffff' : '#eef8ff') : pd < pr ? (pd < pr * 0.45 ? '#ffffff' : pd > pr * 0.78 ? '#dfe6ee' : (lit ? '#fff2b8' : '#7e8c9e')) : (u < 0.3 && v < 0.4) ? '#ff9a28' : (lit ? '#fff8c0' : '#c4d0dc');
+        } else {
+          const br = opt.brake, red = br ? '#ff3a52' : '#c01830', hi = br ? '#ffd0d8' : '#ff6a7a', dk = '#3c0a12';
+          if (LST === 'led') c = edge ? dk : (Math.floor((x - rx) / Q) % 2 === 0 ? (br ? '#ff8094' : '#ff3048') : (br ? '#e02040' : '#7a0c1c'));
+          else if (LST === 'round') { const e = Math.sqrt(Math.pow((u - 0.5) * rw / Math.min(rw, rh), 2) + Math.pow(v - 0.5, 2)); c = e > 0.42 ? '#4a0a14' : e < 0.16 ? hi : red; }
+          else if (LST === 'boxy') c = edge && v > 0.1 ? dk : v > 0.55 ? (v > 0.86 ? hi : red) : v > 0.3 ? '#e88a20' : '#dcdce6';
+          else c = edge ? dk : v > 0.78 ? hi : (rh >= 4 * Q && v < 0.26) ? (br ? '#f4f4f8' : '#d8d8e2') : red;
+        }
+        put(x, k, Chex(c), M_LIGHT);
+      }
+    };
+    { const [hx, hy, hw, hh] = B.head; lamp(hx, hy, hw, hh, true); }
+    { const [tx, ty, tw, th] = B.tail; lamp(tx, ty, tw + Q, th, false); }
+  }
   // Kühlergrill / Frontlufteinlass
   if (!ART) { const [gx, gyy, gw, gh] = B.grille;
     for (let x = gx; x < gx + gw; x++) for (let k = Math.floor(gyy + by); k < Math.floor(gyy + by) + gh; k++) {
@@ -634,7 +683,7 @@ function drawCarSprite(d, opt) {
     const orig = pb.d.slice();
     for (let sy = 1; sy < H - 1; sy++) for (let sx = 1; sx < W - 1; sx++) {
       const i = sy * W + sx, m = mask[i];
-      if (m === M_LIGHT) {                                                  // Glas: oben hell, unten dunkler, Rand dunkel
+      if (m === M_LIGHT && ART) {                                           // Glas: oben hell, unten dunkler, Rand dunkel
         const up = mask[i - W] === M_LIGHT, dn = mask[i + W] === M_LIGHT, lf = mask[i - 1] === M_LIGHT, rt = mask[i + 1] === M_LIGHT;
         if (!up) shadeAt(i, 0.22); else if (!dn) shadeAt(i, -0.22); else if (!lf || !rt) shadeAt(i, -0.1);
         else if (mask[i - 2 * W] !== M_LIGHT && mask[i - 2] === M_LIGHT && mask[i - 3] !== M_LIGHT) pb.d[i] = Chex('#ffffff');
