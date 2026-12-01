@@ -1906,14 +1906,15 @@ function drawCarSprite(d, opt) {
   const Q = opt.sc || CAR_SC;                          // Auflösungsfaktor (2 = HD)
   const B = scaledBody(d.body, Q);
   const L = B.L, ti = clamp(d.tire | 0, 0, 6);
-  const R = (B.art ? B.art.R + 0.3 + (ti >= 4 ? 0.2 : 0) + (ti >= 6 ? 0.2 : 0) : CLASSES[B.cls].r + (ti >= 4 ? 0.3 : 0) + (ti >= 6 ? 0.3 : 0)) * Q;
-  const rimR = R * (B.art ? Math.min(0.84, RIM_FRAC[ti] + 0.1) : RIM_FRAC[ti]);
+  let R = (B.art ? B.art.R + 0.3 + (ti >= 4 ? 0.2 : 0) + (ti >= 6 ? 0.2 : 0) : CLASSES[B.cls].r + (ti >= 4 ? 0.3 : 0) + (ti >= 6 ? 0.3 : 0)) * Q;
+  const rimFrac = B.art ? Math.min(0.84, RIM_FRAC[ti] + 0.1) : RIM_FRAC[ti];
+  let rimR = R * rimFrac;
   const minBot = Math.min(...B.bot.map(p => p[1]));
-  const by = B.art ? Math.round(Math.max(clamp(d.ride | 0, -5, 2) * 0.5, 0.5 - B.art.minY) * Q) : Math.max(clamp(d.ride | 0, -5, 2) * Q, 0.6 * Q - minBot);                 // Fahrhöhe verschiebt die Karosserie
-  const ra = R + (B.sharp ? 0.5 : 1.0) * Q;                // Radlauf-Radius (neue Karosserien: eng wie tiefergelegt)
+  let by = B.art ? Math.round(Math.max(clamp(d.ride | 0, -5, 2) * 0.5, 0.5 - B.art.minY) * Q) : Math.max(clamp(d.ride | 0, -5, 2) * Q, 0.6 * Q - minBot);                 // Fahrhöhe verschiebt die Karosserie
+  let ra = R + (B.sharp ? 0.5 : 1.0) * Q;                // Radlauf-Radius (neue Karosserien: eng wie tiefergelegt)
   const top = profileArr(B.top, L, B.sharp), bot = profileArr(B.bot, L, B.sharp);
   for (let x = 0; x < L; x++) { top[x] += by; bot[x] += by; }
-  const beltY = B.belt + by;
+  let beltY = B.belt + by;
   // Haifischflosse: verlängert die Silhouette über dem Motordeckel
   if (B.fin) {
     const fx1 = B.glass[0] - 2 * Q, fx0 = 6 * Q;
@@ -1925,11 +1926,34 @@ function drawCarSprite(d, opt) {
   const H = Math.ceil(maxTop) + 18 * Q, W = L + ox + 8 * Q, gy = H - 3 * Q;
   const pb = new PB(W, H), mask = new Uint8Array(W * H);
   // gezeichnete Kontur: Ober-/Unterkante pro Spalte aus der Rasterung übernehmen
-  const ART = B.art ? artRaster(B.art, Q, by, W, H, ox, gy) : null;
-  if (ART) for (let x = 0; x < L; x++) {
+  let ART = B.art ? artRaster(B.art, Q, by, W, H, ox, gy) : null;
+  const artTop = () => { for (let x = 0; x < L; x++) {
     let lo = 1e9, hi = -1e9;
     for (let sy = 0; sy < H; sy++) if (ART.body[sy * W + ox + x]) { const k = gy - 1 - sy; if (k < lo) lo = k; if (k > hi) hi = k; }
     if (hi > -1e9) { top[x] = hi + 1; bot[x] = lo; } else { top[x] = bot[x] = 0; }
+  } };
+  if (ART) artTop();
+  // Rad nie grösser als die Karosserie: über dem Reifen bleibt immer Kotflügel stehen.
+  // Gezeichnete Formen: Kotflügel wölbt sich über dem Rad hoch (wie bei Supersportlern);
+  // Pixel-Art-Karosserien: Rad wird, wenn nötig, etwas kleiner.
+  if (!B.art) {
+    for (const wx of [B.wr, B.wf]) {
+      const need = 2 * R + 2.4 * Q, span = R * 1.4;
+      for (let x = Math.max(0, Math.floor(wx - span)); x <= Math.min(L - 1, Math.ceil(wx + span)); x++) {
+        if (top[x] >= need || top[x] <= 0) continue;
+        const f = 1 - Math.pow(Math.abs(x + 0.5 - wx) / span, 2); if (f <= 0) continue;
+        top[x] += (need - top[x]) * Math.min(1, f * 1.7);
+      }
+    }
+  } else {
+    const fit = () => { let m = 1e9; for (const wx of [B.wr, B.wf]) for (let x = Math.max(0, Math.round(wx - R * 0.55)); x <= Math.min(L - 1, Math.round(wx + R * 0.55)); x++) if (top[x] > 0) m = Math.min(m, top[x]); return m; };
+    let minTop = fit(); const need = 2 * R + 2.5 * Q;
+    if (minTop < need) {                                    // zuerst: nur so tief legen, wie das Rad Platz hat
+      const by0 = Math.round(Math.max(0, 0.5 - B.art.minY) * Q), lift = Math.min(Math.ceil(need - minTop), Math.max(0, by0 - by));
+      if (lift > 0) { by += lift; beltY = B.belt + by; ART = artRaster(B.art, Q, by, W, H, ox, gy); artTop(); minTop = fit(); }
+    }
+    const Rmax = (minTop - 2.5 * Q) / 2;
+    if (minTop < 1e9 && R > Rmax) { R = Math.max(Rmax, R * 0.75); rimR = R * rimFrac; ra = R + (B.sharp ? 0.5 : 1.0) * Q; }
   }
   const row = k => gy - 1 - k;                         // lokale Zeile -> Bildschirmzeile
   const put = (x, k, c, m) => { const sx = ox + x, sy = row(k); if (sx < 0 || sy < 0 || sx >= W || sy >= H) return; pb.d[sy * W + sx] = c; if (m) mask[sy * W + sx] = m; };
