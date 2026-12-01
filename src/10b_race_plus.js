@@ -179,11 +179,13 @@ function makeVoice(car, eng, vol, pan) {
     V.b = osc('triangle', 0.25); V.b.g.connect(lp);
     V.c = osc('sine', 0.12); V.c.g.connect(lp);                            // hohes Inverter-Surren
   } else {
-    V.a = osc('sawtooth', 0.55); V.b = osc('square', 0.3); V.c = osc('sawtooth', 0.18);
+    const TN = (typeof ENGINE_TONE !== 'undefined' && ENGINE_TONE[V.type]) || { w: ['sawtooth', 'square', 'sawtooth'], g: [0.55, 0.3, 0.18], lfo: 0.12, lp: [380, 1300], q: 2 };
+    V.tone = TN; lp.Q.value = TN.q;
+    V.a = osc(TN.w[0], TN.g[0]); V.b = osc(TN.w[1], TN.g[1]); V.c = osc(TN.w[2], TN.g[2]);
     // Brummen: Lautstärke schwankt mit halber Zündfrequenz (V6/V8/V10/V12 klingen „unrund“)
     const am = AUD.createGain(); am.gain.value = 0.7;
     V.a.g.connect(am); V.b.g.connect(am); V.c.g.connect(am); am.connect(lp);
-    const lfo = osc('sine', /^v|w|flat/.test(V.type) ? 0.35 : V.type === 'rotary' ? 0.05 : 0.12); lfo.g.connect(am.gain); V.lfo = lfo;
+    const lfo = osc('sine', TN.lfo); lfo.g.connect(am.gain); V.lfo = lfo;
     if (V.ind === 'turbo' || V.ind === 'twin') { V.t = osc('sine', 0); V.t.g.connect(dst); }
     if (V.ind === 'super') { V.t = osc('sawtooth', 0); const hp = AUD.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; V.t.g.connect(hp); hp.connect(dst); }
   }
@@ -199,7 +201,8 @@ function voiceUpdate(V, veh, thr, mute, now) {
     const fire = Math.max(18, rpm / 60 * Math.max(2, V.cyl / 2));
     V.a.o.frequency.setTargetAtTime(fire, now, 0.025); V.b.o.frequency.setTargetAtTime(fire * 0.5, now, 0.025); V.c.o.frequency.setTargetAtTime(fire * 2.01, now, 0.025);
     V.lfo.o.frequency.setTargetAtTime(fire / 2, now, 0.03);
-    V.lp.frequency.setTargetAtTime(380 + thr * 1300 + rpm / 8, now, 0.05);
+    const LP = V.tone ? V.tone.lp : [380, 1300];
+    V.lp.frequency.setTargetAtTime(LP[0] + thr * LP[1] + rpm / 8, now, 0.05);
     if (V.t) {
       const boost = clamp((u - 0.35) * 1.6, 0, 1) * (0.4 + thr * 0.6);
       V.t.o.frequency.setTargetAtTime(V.ind === 'super' ? 900 + rpm * 0.9 : 1800 + rpm * 0.55, now, 0.08);
@@ -242,7 +245,7 @@ function audioStart() {
 function audioUpdate() {
   const R = RACE; if (!R || !R.snd || !AUD) return;
   const now = AUD.currentTime, m = R.muted;
-  voiceUpdate(R.snd.p, R.pv, R.inp.gas ? 1 : 0.1, m, now);
+  voiceUpdate(R.snd.p, R.pv, Math.max(0.1, R.thrF || 0), m, now);
   const near = clamp(1 - Math.abs(R.ov.x - R.pv.x) / 60, 0.15, 1);
   voiceUpdate(R.snd.o, R.ov, R.ov.launched && !R.o.fin ? 1 : 0.3, m, now);
   R.snd.o.out.gain.setTargetAtTime(m || (R.cruise && !(R.street && R.ov.x > -1e5)) ? 0 : R.snd.o.vol * near, now, 0.1);

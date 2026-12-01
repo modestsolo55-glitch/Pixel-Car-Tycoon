@@ -37,7 +37,7 @@ function cruiseWorldStep(R, dt) {
   // Tank: leert sich mit Strecke und Gas
   const dx = pv.v * dt;
   R.fuel = Math.max(0, R.fuel - dx / CW_TANK_M * (R.inp.gas ? 1 : 0.35));
-  if (R.fuel < 0.2 && !R.fuelWarn) { R.fuelWarn = true; raceMsg('TANK FAST LEER! NÄCHSTE TANKSTELLE ANFAHREN', '#ffcd75', 3); popSound(0.08, 600); }
+  if (R.fuel < 0.2 && !R.fuelWarn) { R.fuelWarn = true; raceMsg('TANK FAST LEER! NÄCHSTE TANKSTELLE ANFAHREN', '#ffcd75', 3); popSound(0.08, 600); tipOnce('fuel', 'Tank fast leer: Die nächste <b>Tankstelle</b> kommt bald. Brems und halte im <b>gelben Feld</b> an.'); }
   if (R.fuel > 0.3) R.fuelWarn = false;
   // Kilometer für Ziele und Erfolge
   W_.kmAcc += dx; if (W_.kmAcc >= 1000) { W_.kmAcc -= 1000; cruiseStat('ckm', 1); }
@@ -59,6 +59,7 @@ function cruiseWorldStep(R, dt) {
     }
   }
   R.inTunnel = !!cwFeat(R, 'tunnel', pv.x - 2);
+  cruiseWeatherStep(R, dt);
   cwOncoming(R, dt);
 }
 
@@ -149,7 +150,7 @@ function cwBuy(id) {
   if (id === 'bottle' && !has) { upd({ nos: { mul: 0.3, dur: 4 } }); R.pv.nosUsed = false; const b = $('#rb-nos'); if (b) b.disabled = false; raceMsg('NOS EINGEBAUT – TASTE N', '#73eff7', 1.5); }
   if (id === 'wash') { R.washed = true; addRep(0.3); raceMsg('BLITZBLANK!', '#73eff7', 1.2); }
   if (id === 'chip') { R.chip = true; const tq0 = R.pc.E.torque; upd({ E: Object.assign({}, R.pc.E, { torque: r => tq0(r) * 1.1 }) }); raceMsg('CHIP DRIN: +10 % LEISTUNG', '#ff9bf0', 1.5); }
-  if (id === 'tires') { R.tires = true; upd({ grip: R.pc.grip * 1.08 }); R.pv.heat = 0.85; raceMsg('SPORTREIFEN DRAUF', '#a7f070', 1.2); }
+  if (id === 'tires') { R.tires = true; if (R.gripBase != null) R.gripBase *= 1.08; upd({ grip: R.pc.grip * 1.08 }); R.pv.heat = 0.85; raceMsg('SPORTREIFEN DRAUF', '#a7f070', 1.2); }
   cwRenderStop();
 }
 
@@ -162,9 +163,12 @@ function cruiseWorldBack(ctx, W, camX) {
     const a = W(f.x0), b = W(f.x1);
     if (b < -140 || a > RW_ + 140) continue;
     if (f.kind === 'gas' || f.kind === 'shop') cwDrawBay(ctx, W, f, R);
+    ctx.save(); ctx.translate(0, R.bgDy || 0);
     if (f.kind === 'gas') cwDrawGas(ctx, a, night, R.t);
     else if (f.kind === 'shop') cwDrawShop(ctx, a, night, R.t);
     else if (f.kind === 'tunnel') cwDrawTunnelBack(ctx, W, f, night);
+    ctx.restore();
+    if (f.kind === 'tunnel') continue;
     else if (f.kind === 'country') cwDrawCountry(ctx, W, f, camX);
   }
 }
@@ -172,11 +176,12 @@ function cwDrawBay(ctx, W, f, R) {
   if (f.used) return;
   const pl = R.sprites.p ? R.sprites.p.L / PPM : 4.5, x0 = W(f.x0 + CW_BAY[0] - pl), x1 = W(f.x0 + CW_BAY[1]);
   const gas = f.kind === 'gas', rgb = gas ? '255,205,117' : '115,239,247', pulse = 0.12 + 0.06 * Math.sin(R.t * 5);
-  ctx.fillStyle = `rgba(${rgb},${pulse.toFixed(3)})`; ctx.fillRect(x0, 77, x1 - x0, 47);
+  const yt = CR_TOP + 2, hh = 124 - yt;
+  ctx.fillStyle = `rgba(${rgb},${pulse.toFixed(3)})`; ctx.fillRect(x0, yt, x1 - x0, hh);
   ctx.fillStyle = `rgba(${rgb},0.85)`;
-  for (let x = x0; x < x1; x += 6) { ctx.fillRect(x, 77, 3, 1); ctx.fillRect(x, 123, 3, 1); }
-  ctx.fillRect(x0, 77, 1, 47); ctx.fillRect(x1 - 1, 77, 1, 47);
-  cxText(ctx, gas ? 'TANKEN' : 'TUNING', (x0 + x1) / 2, 98, gas ? '#ffcd75' : '#73eff7', 1, 'c', '#000');
+  for (let x = x0; x < x1; x += 6) { ctx.fillRect(x, yt, 3, 1); ctx.fillRect(x, 123, 3, 1); }
+  ctx.fillRect(x0, yt, 1, hh); ctx.fillRect(x1 - 1, yt, 1, hh);
+  cxText(ctx, gas ? 'TANKEN' : 'TUNING', (x0 + x1) / 2, Math.round((yt + 124) / 2) - 3, gas ? '#ffcd75' : '#73eff7', 1, 'c', '#000');
 }
 function cwSignPost(ctx, x, top, w, h, bg, fg, txt) {
   ctx.fillStyle = '#3a3e48'; ctx.fillRect(x + Math.floor(w / 2), top + h, 2, 75 - top - h);
@@ -223,7 +228,7 @@ function cwDrawTunnelBack(ctx, W, f, night) {
   const a = Math.max(-4, W(f.x0)), b = Math.min(RW_ + 4, W(f.x1));
   cwHill(ctx, W(f.x0), -1, night); cwHill(ctx, W(f.x1), 1, night);
   if (b <= a) return;
-  ctx.fillStyle = night ? '#1a3a28' : '#2f6a48'; ctx.fillRect(a, 0, b - a, 8);                                         // Berg über der Röhre
+  ctx.fillStyle = night ? '#1a3a28' : '#2f6a48'; ctx.fillRect(a, -30, b - a, 38);                                       // Berg über der Röhre
   ctx.fillStyle = '#26282f'; ctx.fillRect(a, 8, b - a, 14);                                                             // Decke
   ctx.fillStyle = '#3a3d48'; ctx.fillRect(a, 22, b - a, 53);                                                            // Wand
   ctx.fillStyle = '#33363f'; for (let y = 28; y < 70; y += 6) ctx.fillRect(a, y, b - a, 1);
@@ -241,12 +246,14 @@ function cwDrawCountry(ctx, W, f, camX) {
     }
     for (let k = Math.ceil(f.x0 / 30); k * 30 < f.x1; k++) {                                                               // Pfeile auf der Gegenspur
       const x = W(k * 30); if (x < a || x > b - 10) continue;
-      ctx.fillStyle = 'rgba(240,240,240,0.55)'; ctx.fillRect(x + 3, 84, 7, 1); ctx.fillRect(x + 1, 83, 2, 3); ctx.fillRect(x, 84, 1, 1); ctx.fillRect(x + 2, 82, 1, 1); ctx.fillRect(x + 2, 86, 1, 1);
+      const ay = Math.round(laneY(0)) - 4; ctx.fillStyle = 'rgba(240,240,240,0.55)'; ctx.fillRect(x + 3, ay, 7, 1); ctx.fillRect(x + 1, ay - 1, 2, 3); ctx.fillRect(x, ay, 1, 1); ctx.fillRect(x + 2, ay - 2, 1, 1); ctx.fillRect(x + 2, ay + 2, 1, 1);
     }
   }
+  ctx.save(); ctx.translate(0, RACE.bgDy || 0);
   const s0 = W(f.x0 - 20), s1 = W(f.x1);
   if (s0 > -30 && s0 < RW_ + 10) { cwSignPost(ctx, s0, 40, 22, 12, '#f4f4f4', '#d82838', '! !'); cxText(ctx, 'GEGENVERKEHR', s0 + 12, 32, '#ffcd75', 1, 'c', '#000'); }
   if (s1 > -30 && s1 < RW_ + 10) { cwSignPost(ctx, s1, 44, 24, 10, '#f4f4f4', '#566c86', 'ENDE'); }
+  ctx.restore();
 }
 /** Gegenverkehr in die Spur-Sortierung einreihen (gespiegelt, fährt nach links) */
 function cruiseWorldCars(items, ctx, W) {
@@ -269,13 +276,14 @@ function cruiseWorldFront(ctx, W) {
     if (f.kind !== 'tunnel') continue;
     const a = Math.max(0, W(f.x0)), b = Math.min(RW_, W(f.x1));
     if (b <= a) continue;
-    ctx.fillStyle = 'rgba(4,4,14,0.4)'; ctx.fillRect(a, 22, b - a, 104);
+    const dy = R.bgDy || 0, ry = Math.round((CR_TOP + 124) / 2);
+    ctx.fillStyle = 'rgba(4,4,14,0.4)'; ctx.fillRect(a, 22 + dy, b - a, 104 - dy);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let k = Math.ceil(f.x0 / 4); k * 4 < f.x1; k++) {
       const x = W(k * 4) + 2; if (x < a - 30 || x > b + 30) continue;
-      const g = ctx.createRadialGradient(x, 26, 0, x, 26, 22); g.addColorStop(0, 'rgba(255,180,90,0.22)'); g.addColorStop(1, 'rgba(255,180,90,0)');
-      ctx.fillStyle = g; ctx.fillRect(x - 22, 24, 44, 24);
-      ctx.fillStyle = 'rgba(255,170,80,0.05)'; ctx.beginPath(); ctx.ellipse(x, 104, 26, 16, 0, 0, Math.PI * 2); ctx.fill();
+      const g = ctx.createRadialGradient(x, 26 + dy, 0, x, 26 + dy, 22); g.addColorStop(0, 'rgba(255,180,90,0.22)'); g.addColorStop(1, 'rgba(255,180,90,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - 22, 24 + dy, 44, 24);
+      const gr = ctx.createRadialGradient(x, ry, 0, x, ry, 34); gr.addColorStop(0, 'rgba(255,170,80,0.07)'); gr.addColorStop(1, 'rgba(255,170,80,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 34, ry - 34, 68, 68);
     }
     ctx.restore();
   }
@@ -288,10 +296,11 @@ function cruiseWorldTop(ctx, W) {
     if (f.kind !== 'tunnel') continue;
     const a = Math.max(-4, W(f.x0)), b = Math.min(RW_ + 4, W(f.x1));
     if (b <= a) continue;
-    ctx.fillStyle = night ? '#1a3a28' : '#2f6a48'; ctx.fillRect(a, 0, b - a, 8);
+    ctx.save(); ctx.translate(0, R.bgDy || 0); ctx.fillStyle = night ? '#1a3a28' : '#2f6a48'; ctx.fillRect(a, -30, b - a, 38);
     ctx.fillStyle = night ? '#24503a' : '#4a8a5a'; ctx.fillRect(a, 0, b - a, 2);
     ctx.fillStyle = '#26282f'; ctx.fillRect(a, 8, b - a, 14); ctx.fillStyle = '#1c1d22'; ctx.fillRect(a, 21, b - a, 1);
     for (const px of [W(f.x0), W(f.x1)]) if (px > -4 && px < RW_ + 4) { ctx.fillStyle = '#7a7e8a'; ctx.fillRect(px - 3, 4, 6, 18); ctx.fillStyle = '#9a9eaa'; ctx.fillRect(px - 3, 4, 6, 2); }
+    ctx.restore();
   }
 }
 /** Tankanzeige oben links */

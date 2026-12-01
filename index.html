@@ -5112,6 +5112,8 @@ TABS.race = {
         </div>
         <div class="panel"><h3>${ico('car')}Cruisen – einfach fahren</h3>
           <div class="hint" style="color:var(--text)">Ohne Gegner, Ziel und Zeit: fahren, Spur wechseln und den Verkehr überholen – auf der oben gewählten Strecke und Tageszeit.<br><b>Leertaste/→</b> Gas · <b>←</b> Bremse · <b>↑/↓</b> Spur · <b>M</b> Automatik an/aus · <b>E/Q</b> schalten · <b>H</b> Hupe · <b>N</b> NOS</div>
+          <div class="lbl">Spuren</div><div class="opts">${CR_LANE_OPTS.map(n => `<button class="btn sm ${n === (SET.cruiseLanes || 4) ? 'sel' : ''}" data-act="crLanes" data-v="${n}">${n} Spuren</button>`).join('')}</div>
+          <div class="hint">Mehr Spuren = mehr Platz zum Ausweichen bei hohem Tempo. Unterwegs: Tankstellen und Tuning-Shops (im Feld anhalten), Tunnel, Landstrasse mit Gegenverkehr, Regen. <b>Z</b> oder Zoom-Knopf = mehr Übersicht.</div>
           <button class="btn green" data-act="cruise">${ico('car')} Losfahren</button>
         </div>
         <div class="panel"><h3>${ico('car')}Eigene Autos gegeneinander</h3>
@@ -7030,7 +7032,7 @@ function drawScene(p, T, x) {
 /** Wetter & Effekte der Strecke: Regen, Schnee, Asche, Tiefflieger */
 function drawWeather(ctx, camX) {
   const T = _raceBG.T, t = RACE.t;
-  { const TH = THEMES[T.scene]; if (TH && TH.ambient) TH.ambient(ctx, camX, t); }
+  { const TH = THEMES[T.scene]; if (TH && TH.ambient) { ctx.save(); ctx.translate(0, RACE.cruise ? RACE.bgDy || 0 : 0); TH.ambient(ctx, camX, t); ctx.restore(); } }
   if (T.plane) {
     const ph = (t % 16) / 16, px = Math.round(RW_ + 40 - ph * (RW_ + 140)), py = 16 + Math.round(Math.sin(ph * 3) * 2);
     ctx.fillStyle = 'rgba(244,244,244,0.5)'; ctx.fillRect(px + 20, py + 1, Math.round(ph * 160), 1);
@@ -7043,7 +7045,7 @@ function drawWeather(ctx, camX) {
     ctx.globalAlpha = 1;
     drawEruption(ctx, camX);
   }
-  if (T.weather === 'rain') {
+  if (T.weather === 'rain' || (RACE.cruise && RACE.rainK > 0.02)) {
     drawRain(ctx, camX);
   } else if (T.weather === 'snow') {
     drawSnowGusts(ctx, camX);
@@ -7097,7 +7099,9 @@ function buildRaceBG(id, tod) {
     if (b > 0.45 && (x % 3 === 1)) for (let y = 30 - bh + 2; y < 29; y += 3) if (hash2(x, y) > (T.night ? 0.4 : 0.55)) skyline.set(x, y, Chex(T.win[Math.floor(hash2(x >> 2, y) * T.win.length)]));
   }
   // Tribüne (2 Frames für jubelnde Zuschauer, nachts mit Handy-Blitzen)
-  const stands = T.town && THEMES[T.scene] ? [0, 1].map(fr => THEMES[T.scene].tile(fr)) : [0, 1].map(fr => {
+  let standsV = null;
+  if (T.town && THEMES[T.scene]) { standsV = [0, 1, 2].map(v => { TILE_SEED = v * 53; return [0, 1].map(fr => THEMES[T.scene].tile(fr)); }); TILE_SEED = 0; }
+  const stands = standsV ? standsV[0] : [0, 1].map(fr => {
     const p = new PB(192, 34);
     p.rect(0, 0, 192, 2, Chex('#566c86')); p.rect(0, 2, 192, 2, Chex(T.night ? '#c040ff' : '#b13e53'));
     for (let x = 0; x < 192; x += 24) p.rect(x, 0, 2, 34, Chex('#3a3e48'));
@@ -7122,7 +7126,7 @@ function buildRaceBG(id, tod) {
   // Asphalt-Kachel
   const asph = new PB(64, 40), base = T.asph || (T.night ? [34, 36, 50] : id === 'desert' ? [74, 70, 70] : [54, 56, 68]);
   for (let y = 0; y < 40; y++) for (let x = 0; x < 64; x++) asph.set(x, y, Crgb(shadeRGB(base, (hash2(x, y) - 0.5) * 0.18)));
-  return { sky: sky.canvas(), skyline: skyline.canvas(), stands, asph: asph.canvas(), T };
+  return { sky: sky.canvas(), skyline: skyline.canvas(), stands, standsV, asph: asph.canvas(), T };
 }
 let _raceBG = null;
 
@@ -7178,7 +7182,7 @@ function preloadRace(R) {
 }
 function drawLoading(R, f) {
   const cv = $('#racecv'); if (!cv) return;
-  const ctx = hdCtx(cv, R.cruise ? 3 : 2);
+  const ctx = hdCtx(cv, R.cruise && SET.gfx !== 'low' ? 3 : 2);
   ctx.drawImage(_raceBG.sky, 0, 0); ctx.drawImage(_raceBG.skyline, 0, 10);
   ctx.fillStyle = 'rgba(7,8,15,0.72)'; ctx.fillRect(0, 0, RW_, RH_);
   cxText(ctx, _raceBG.T.name.toUpperCase(), RW_ / 2, 62, '#ffcd75', 3, 'c', '#000');
@@ -7306,7 +7310,8 @@ function raceShift(dir) {
     R.p.shifts.push(q);
     const M = { perfect: ['PERFEKT!', '#a7f070'], good: ['GUT', '#73eff7'], early: ['ZU FRÜH', '#ffcd75'], late: ['ZU SPÄT!', '#ef7d57'] }[q];
     raceMsg(M[0], M[1], 0.8);
-  } else R.pv.shiftDown();
+    shiftFeel(R, q);
+  } else if (R.pv.shiftDown()) { popSound(0.08, 150); R.pv.vR = (R.pv.vR || 0) - 1.2; }
 }
 function raceNos() {
   const R = RACE; if (!R || !R.pv.launched || R.p.fin) return;
@@ -7317,6 +7322,7 @@ function raceNos() {
 function raceLoop(now) {
   const R = RACE; if (!R) return;
   RW_ = RW0;
+  perfTrack(R, now);
   R.raf = requestAnimationFrame(raceLoop);                 // zuerst neu anmelden: ein Fehler darf das Rennen nie einfrieren
   // Zeitschritt nie negativ (der Zeitstempel des ersten Bildes kann vor R.last liegen) und höchstens 50 ms
   const dt = clamp((now - R.last) / 1000, 0, 0.05) * photoFactor(R); R.last = Math.max(R.last, now);
@@ -7410,6 +7416,7 @@ function raceStep(dt) {
     if (v.x >= R.D) { rec.et = el; rec.fin = R.t; rec.trap = v.v * 3.6; if (rec.trap > 230) rec.chuteT = R.t + 0.35; }
   }
   if (R.p.fin && !R.p.announced) { R.p.announced = true; const win = playerWins(); raceMsg(win ? 'SIEG!' : 'NIEDERLAGE', win ? '#a7f070' : '#ff4b55', 5); if (win) R.fwT = 3; }
+  speedShake(R);
   // Partikel
   if (R.fwT > 0) { R.fwT -= dt; if (Math.random() < dt * 3.5) fxFirework(); }
   fxStep(R, dt);
@@ -7449,7 +7456,7 @@ function emitSmoke(who, amount, black) {
 // ---------- Zeichnen ----------
 function drawRace() {
   const R = RACE, cv = $('#racecv'); if (!cv) return;
-  const ctx = hdCtx(cv, R.cruise ? 3 : 2);
+  const ctx = hdCtx(cv, R.cruise && SET.gfx !== 'low' ? 3 : 2);
   const pv = R.pv, ov = R.ov;
   // Cruise-Zoom: mehr Strasse sichtbar (Szene wird verkleinert, Cockpit bleibt gleich)
   const z = R.cruise ? (R.zoom || 1) : 1;
@@ -7466,15 +7473,17 @@ function drawRace() {
     ctx.translate(0, HUD_Y); ctx.scale(z, z); ctx.translate(0, -HUD_Y);
   }
   ctx.translate(0, shy);
+  const bgDy = R.cruise ? (R.bgDy || 0) : 0;
+  ctx.save(); ctx.translate(0, bgDy);                                   // mehr Spuren: Kulisse rückt nach oben
   // Himmel & Parallax
   ctx.drawImage(_raceBG.sky, 0, 0, RW_, 80);
   drawFxSky(ctx, camX, R.t);
   { const TH = THEMES[_raceBG.T.scene]; if (TH && TH.landmark) { if (_raceBG.T.night) ctx.filter = 'brightness(0.4) saturate(0.75)'; TH.landmark(ctx, R.t); ctx.filter = 'none'; } }
   const sl = -((camX * PPM * 0.05) % RW0);
   for (let x = Math.round(sl); x < RW_; x += RW0) ctx.drawImage(_raceBG.skyline, x, 10);
-  const st = _raceBG.T.town ? _raceBG.stands[_raceBG.T.night ? 1 : 0] : _raceBG.stands[Math.abs(Math.floor(R.t * 4)) % 2];
-  const so = -((camX * PPM * 0.35) % 192);
-  for (let x = Math.round(so) - 192; x < RW_; x += 192) ctx.drawImage(st, x, 34);
+  const stF = _raceBG.T.town ? (_raceBG.T.night ? 1 : 0) : Math.abs(Math.floor(R.t * 4)) % 2, sPos = camX * PPM * 0.35;
+  const so = -(sPos % 192), sBase = Math.floor(sPos / 192);
+  for (let x = Math.round(so) - 192, j = -1; x < RW_; x += 192, j++) { const V = _raceBG.standsV ? _raceBG.standsV[Math.floor(hash2(sBase + j, 77) * _raceBG.standsV.length)] : _raceBG.stands; ctx.drawImage(V[stF], x, 34); }
   // Mauer mit Werbebannern
   const TW = _raceBG.T.wall, NIGHT = _raceBG.T.night;
   ctx.fillStyle = TW[0]; ctx.fillRect(0, 66, RW_, 9); ctx.fillStyle = TW[1]; ctx.fillRect(0, 66, RW_, 1); ctx.fillStyle = TW[2]; ctx.fillRect(0, 74, RW_, 1);
@@ -7489,10 +7498,12 @@ function drawRace() {
   if (!R.cruise) for (let m = 0; m <= R.D; m += R.D > 500 ? 100 : 50) { if (m === 0) continue; const x = W(m); if (x < -20 || x > RW_ + 20) continue; ctx.fillStyle = '#1a1c2c'; ctx.fillRect(x - 9, 58, 19, 8); cxText(ctx, m + 'M', x, 59, '#ffcd75', 1, 'c'); ctx.fillStyle = '#566c86'; ctx.fillRect(x, 66, 1, 2); }
   // Reifenstapel hinten
   for (let i = Math.floor(camX / 14); i < camX / 14 + RW_ / PPM / 14 + 1; i++) { const x = W(i * 14 + 6); for (let k = 0; k < 3; k++) { ctx.fillStyle = '#1e1e24'; ctx.fillRect(x, 72 - k * 3, 10, 3); ctx.fillStyle = k === 1 ? '#f4f4f4' : '#3a3a44'; ctx.fillRect(x, 72 - k * 3, 10, 1); } }
+  ctx.restore();
   // Fahrbahn
   const ao = -(((camX * PPM) % 64) + 64) % 64;
-  if (R.cruise) {                                                       // Landstrasse: 3 Spuren, gestrichelte Trennlinien
-    for (let x = Math.round(ao) + sh - 64; x < RW_; x += 64) { ctx.drawImage(_raceBG.asph, x, 75, 64, 26); ctx.drawImage(_raceBG.asph, x, 100, 64, 26); }
+  if (R.cruise) {                                                       // Landstrasse: 3–6 Spuren, gestrichelte Trennlinien
+    for (let x = Math.round(ao) + sh - 64; x < RW_; x += 64) for (let y = CR_TOP; y < 126; y += 26) { const hh = Math.min(26, 126 - y); ctx.drawImage(_raceBG.asph, 0, 0, 64, hh, x, y, 64, hh); }
+    ctx.fillStyle = '#c8ccd4'; ctx.fillRect(0, CR_TOP, RW_, 1); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(0, CR_TOP + 1, RW_, 1);
     for (const ly of CR_DIVIDERS) for (let i = Math.floor(camX / 6) - 1; i < camX / 6 + RW_ / PPM / 6 + 1; i++) {
       const x = W(i * 6); ctx.fillStyle = '#e4e6ec'; ctx.fillRect(x, ly, 3 * PPM, 1); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x, ly + 1, 3 * PPM, 1);
     }
@@ -7511,16 +7522,20 @@ function drawRace() {
   if (!R.cruise) { const x = W(0) - 6; ctx.fillStyle = '#2a2b33'; ctx.fillRect(x, 62, 3, 34); ctx.fillStyle = '#1a1c2c'; ctx.fillRect(x - 3, 58, 9, 10); const lit = treeState(); ctx.fillStyle = lit.green ? '#38b764' : lit.red ? '#ff4b55' : lit.amber ? '#ffcd75' : '#333'; ctx.fillRect(x - 1, 60, 5, 5); }
   // Nacht: Szene abdunkeln, Flutlichtmasten mit Lichtkegeln
   if (NIGHT) {
-    ctx.fillStyle = 'rgba(4,6,20,0.42)'; ctx.fillRect(0, 30, RW_, 96);
+    ctx.fillStyle = 'rgba(4,6,20,0.42)'; ctx.fillRect(0, 30 + bgDy, RW_, 96 - bgDy);
+    ctx.save(); ctx.translate(0, bgDy);
     for (let i = Math.floor(camX / 40) - 1; i < camX / 40 + RW_ / PPM / 40 + 1; i++) {
       const x = W(i * 40 + 20);
       ctx.fillStyle = '#3a3e48'; ctx.fillRect(x, 26, 2, 40); ctx.fillStyle = '#fff8d0'; ctx.fillRect(x - 3, 24, 8, 2);
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(lightCone('flood'), x + 1 - 30, 26, 60, 100); ctx.restore();
     }
+    ctx.restore();
   }
   if (_raceBG.T.wet) drawWetRoad(ctx, W, camX);
-  { const TH = THEMES[_raceBG.T.scene]; if (TH && TH.front) { if (NIGHT) ctx.filter = 'brightness(0.55) saturate(0.85)'; TH.front(ctx, W, camX, R.t); ctx.filter = 'none'; } }
+  if (R.cruise) drawCruiseWet(ctx, W, camX);
+  { const TH = THEMES[_raceBG.T.scene]; if (TH && TH.front) { ctx.save(); ctx.translate(0, bgDy); if (NIGHT) ctx.filter = 'brightness(0.55) saturate(0.85)'; TH.front(ctx, W, camX, R.t); ctx.filter = 'none'; ctx.restore(); } }
   if (!R.cruise) { drawRubber(ctx, W, camX); drawScoreboard(ctx, W(R.D + 70)); } else cruiseDrawScenery(ctx, W);
+  drawSpeedFx(ctx, W, camX);
   // Autos
   if (R.cruise) cruiseDrawCars(ctx, W, camX, sh);
   else {
@@ -7531,8 +7546,9 @@ function drawRace() {
     drawSmoke(ctx, 'p', camX, sh);
   }
   drawSpray(ctx);
-  // Reifenstapel vorne
-  for (let i = Math.floor(camX / 20); i < camX / 20 + RW_ / PPM / 20 + 1; i++) { const x = W(i * 20 + 11); for (let k = 0; k < 2; k++) { ctx.fillStyle = '#1e1e24'; ctx.fillRect(x, 123 - k * 2, 12, 2); ctx.fillStyle = k ? '#b13e53' : '#3a3a44'; ctx.fillRect(x, 123 - k * 2, 12, 1); } }
+  // Reifenstapel vorne (beim Cruisen: Leitpfosten)
+  drawSpeedFxFront(ctx, W, camX);
+  if (!R.cruise) for (let i = Math.floor(camX / 20); i < camX / 20 + RW_ / PPM / 20 + 1; i++) { const x = W(i * 20 + 11); for (let k = 0; k < 2; k++) { ctx.fillStyle = '#1e1e24'; ctx.fillRect(x, 123 - k * 2, 12, 2); ctx.fillStyle = k ? '#b13e53' : '#3a3a44'; ctx.fillRect(x, 123 - k * 2, 12, 1); } }
   if (_raceBG.T.snow) { ctx.fillStyle = '#f4f8fc'; ctx.fillRect(0, 124, RW_, 2); for (let x = 0; x < RW_; x += 3) ctx.fillRect(x, 123 - (((x + Math.round(camX * PPM)) >> 2) % 2), 2, 1); ctx.fillRect(0, 63, RW_, 3); }
   // Zielbogen
   if (fx > -30 && fx < RW_ + 30) {
@@ -8119,11 +8135,13 @@ function makeVoice(car, eng, vol, pan) {
     V.b = osc('triangle', 0.25); V.b.g.connect(lp);
     V.c = osc('sine', 0.12); V.c.g.connect(lp);                            // hohes Inverter-Surren
   } else {
-    V.a = osc('sawtooth', 0.55); V.b = osc('square', 0.3); V.c = osc('sawtooth', 0.18);
+    const TN = (typeof ENGINE_TONE !== 'undefined' && ENGINE_TONE[V.type]) || { w: ['sawtooth', 'square', 'sawtooth'], g: [0.55, 0.3, 0.18], lfo: 0.12, lp: [380, 1300], q: 2 };
+    V.tone = TN; lp.Q.value = TN.q;
+    V.a = osc(TN.w[0], TN.g[0]); V.b = osc(TN.w[1], TN.g[1]); V.c = osc(TN.w[2], TN.g[2]);
     // Brummen: Lautstärke schwankt mit halber Zündfrequenz (V6/V8/V10/V12 klingen „unrund“)
     const am = AUD.createGain(); am.gain.value = 0.7;
     V.a.g.connect(am); V.b.g.connect(am); V.c.g.connect(am); am.connect(lp);
-    const lfo = osc('sine', /^v|w|flat/.test(V.type) ? 0.35 : V.type === 'rotary' ? 0.05 : 0.12); lfo.g.connect(am.gain); V.lfo = lfo;
+    const lfo = osc('sine', TN.lfo); lfo.g.connect(am.gain); V.lfo = lfo;
     if (V.ind === 'turbo' || V.ind === 'twin') { V.t = osc('sine', 0); V.t.g.connect(dst); }
     if (V.ind === 'super') { V.t = osc('sawtooth', 0); const hp = AUD.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; V.t.g.connect(hp); hp.connect(dst); }
   }
@@ -8139,7 +8157,8 @@ function voiceUpdate(V, veh, thr, mute, now) {
     const fire = Math.max(18, rpm / 60 * Math.max(2, V.cyl / 2));
     V.a.o.frequency.setTargetAtTime(fire, now, 0.025); V.b.o.frequency.setTargetAtTime(fire * 0.5, now, 0.025); V.c.o.frequency.setTargetAtTime(fire * 2.01, now, 0.025);
     V.lfo.o.frequency.setTargetAtTime(fire / 2, now, 0.03);
-    V.lp.frequency.setTargetAtTime(380 + thr * 1300 + rpm / 8, now, 0.05);
+    const LP = V.tone ? V.tone.lp : [380, 1300];
+    V.lp.frequency.setTargetAtTime(LP[0] + thr * LP[1] + rpm / 8, now, 0.05);
     if (V.t) {
       const boost = clamp((u - 0.35) * 1.6, 0, 1) * (0.4 + thr * 0.6);
       V.t.o.frequency.setTargetAtTime(V.ind === 'super' ? 900 + rpm * 0.9 : 1800 + rpm * 0.55, now, 0.08);
@@ -8182,7 +8201,7 @@ function audioStart() {
 function audioUpdate() {
   const R = RACE; if (!R || !R.snd || !AUD) return;
   const now = AUD.currentTime, m = R.muted;
-  voiceUpdate(R.snd.p, R.pv, R.inp.gas ? 1 : 0.1, m, now);
+  voiceUpdate(R.snd.p, R.pv, Math.max(0.1, R.thrF || 0), m, now);
   const near = clamp(1 - Math.abs(R.ov.x - R.pv.x) / 60, 0.15, 1);
   voiceUpdate(R.snd.o, R.ov, R.ov.launched && !R.o.fin ? 1 : 0.3, m, now);
   R.snd.o.out.gain.setTargetAtTime(m || (R.cruise && !(R.street && R.ov.x > -1e5)) ? 0 : R.snd.o.vol * near, now, 0.1);
@@ -8250,7 +8269,7 @@ function drawWetRoad(ctx, W, camX) {
 
 // ---------- Gischt / Pulverschnee hinter den Hinterrädern ----------
 function sprayEmit(R, who, v, s, x0, y0) {
-  const T = _raceBG.T; if (!(T.wet || T.snow) || v.v < 2) return;
+  const T = _raceBG.T; if (!(T.wet || T.snow || (R.cruise && R.rainK > 0.4)) || v.v < 2) return;
   R.spray = R.spray || [];
   const rw = s.wheels[0], wx = x0 + rw.x - rw.r * 0.6, wy = y0 + rw.y + rw.r - 1;
   const n = Math.min(6, Math.floor(v.v / 9) + (Math.random() < (v.v % 9) / 9 ? 1 : 0)) + (v.slip > 0.2 ? 3 : 0);
@@ -8272,16 +8291,16 @@ function drawSpray(ctx) {
 
 // ---------- nach der Szene: Regen, Blitze, Linsentropfen ----------
 function drawRain(ctx, camX) {
-  const R = RACE, t = R.t;
+  const R = RACE, t = R.t, K = R.cruise && _raceBG.T.weather !== 'rain' ? (R.rainK || 0) : 1;
   // Wolkenbänder, die über den Himmel ziehen
   for (let i = 0; i < 7; i++) {
     const x = ((hash2(i, 31) * (RW_ + 120) - t * (4 + i) - camX * PPM * 0.03) % (RW_ + 120) + RW_ + 120) % (RW_ + 120) - 60;
-    ctx.fillStyle = 'rgba(30,36,52,0.45)'; ctx.beginPath(); ctx.ellipse(x, 6 + hash2(i, 32) * 18, 40 + hash2(i, 33) * 30, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(30,36,52,${(0.45 * K).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x, 6 + hash2(i, 32) * 18, 40 + hash2(i, 33) * 30, 7, 0, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = 'rgba(18,26,44,0.26)'; ctx.fillRect(0, 0, RW_, HUD_Y);
+  ctx.fillStyle = `rgba(18,26,44,${(0.26 * K).toFixed(3)})`; ctx.fillRect(0, 0, RW_, HUD_Y);
   // Blitz: zufällig alle 5–11 s, doppeltes Aufflackern, Donner kommt verzögert
   if (R.boltNext == null) R.boltNext = t + 2.5 + Math.random() * 4;
-  if (t >= R.boltNext) { R.boltT = t; R.boltX = 30 + Math.random() * (RW_ - 60); R.boltSeed = Math.random() * 1000; R.boltNext = t + 5 + Math.random() * 6; thunderSound(0.25 + Math.random() * 0.8); }
+  if (t >= R.boltNext && K > 0.75) { R.boltT = t; R.boltX = 30 + Math.random() * (RW_ - 60); R.boltSeed = Math.random() * 1000; R.boltNext = t + 5 + Math.random() * 6; thunderSound(0.25 + Math.random() * 0.8); }
   const bt = R.boltT != null ? t - R.boltT : 99;
   const flash = bt < 0.6 ? Math.max(0, (bt < 0.08 ? 1 : bt < 0.14 ? 0.25 : bt < 0.22 ? 0.85 : 1 - (bt - 0.22) / 0.38)) : 0;
   if (flash > 0.3 && bt < 0.3) {
@@ -8293,17 +8312,17 @@ function drawRain(ctx, camX) {
   // Regen: hinten fein und langsamer, vorne lange schräge Striche
   const wind = 0.28;
   ctx.fillStyle = 'rgba(170,200,235,0.35)';
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 90 * K; i++) {
     const y = (hash2(i, 2) * 150 + t * 190) % 150 - 12, x = ((hash2(i, 1) * RW_ - y * wind - t * 40 + camX * PPM * 0.2) % RW_ + RW_) % RW_;
     ctx.fillRect(Math.round(x), Math.round(y), 0.5, 3);
   }
   ctx.fillStyle = 'rgba(205,225,250,0.6)';
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 110 * K; i++) {
     const y = (hash2(i, 12) * 150 + t * 330) % 150 - 12, x = ((hash2(i, 11) * RW_ - y * wind - t * 70 + camX * PPM * 0.45) % RW_ + RW_) % RW_;
     ctx.fillRect(Math.round(x), Math.round(y), 1, 3); ctx.fillRect(Math.round(x - 1), Math.round(y + 3), 1, 3);
   }
   // Aufspritzende Tropfen auf der Fahrbahn
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 34 * K; i++) {
     const ph = (t * 3 + hash2(i, 40)) % 1, cyc = Math.floor(t * 3 + hash2(i, 40));
     const x = Math.round(hash2(i, cyc) * RW_), y = hash2(i + 50, cyc) > 0.5 ? 78 + Math.round(hash2(i + 60, cyc) * 16) : 99 + Math.round(hash2(i + 70, cyc) * 25);
     if (ph > 0.35) continue;
@@ -8314,7 +8333,7 @@ function drawRain(ctx, camX) {
   // Blitz erhellt die ganze Szene
   if (flash > 0) { ctx.fillStyle = `rgba(225,235,255,${(flash * 0.5).toFixed(3)})`; ctx.fillRect(0, 0, RW_, HUD_Y); }
   // Tropfen auf der Kameralinse: laufen langsam herunter
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 7 * K; i++) {
     const life = (t * (0.08 + hash2(i, 90) * 0.06) + hash2(i, 91)) % 1, cyc = Math.floor(t * (0.08 + hash2(i, 90) * 0.06) + hash2(i, 91));
     const x = 10 + hash2(i, cyc + 100) * (RW_ - 20), y = 4 + hash2(i, cyc + 200) * 50 + life * life * 50, r = 1.5 + hash2(i, 92) * 2;
     ctx.fillStyle = 'rgba(200,220,255,0.13)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
@@ -9120,15 +9139,23 @@ const TRAFFIC_IDS = ['hatch3', 'hatch5', 'city', 'sedan', 'wagon', 'mpv', 'suv',
 const TRAFFIC_COLS = ['#f4f4f4', '#1a1c2c', '#94b0c2', '#b13e53', '#3b5dc9', '#38b764', '#8a8e98', '#ef7d57', '#29366f'];
 const trafficAng = k => k / 4 * Math.PI * 2;
 // Drei Spuren: 0 = oben (hinten), 1 = Mitte, 2 = unten (vorne). Boden-y je Spur, Trennlinien dazwischen
-const CR_LANES = 3, CR_Y0 = 88, CR_DY = 16.5, CR_DIVIDERS = [91, 108];
+let CR_LANES = 3, CR_Y0 = 88, CR_DY = 16.5, CR_DIVIDERS = [91, 108], CR_TOP = 75, LANE_NAMES = ['OBEN', 'MITTE', 'UNTEN'];
+const CR_LANE_OPTS = [3, 4, 5, 6];
 const laneY = f => CR_Y0 + CR_DY * f;
-const LANE_NAMES = ['OBEN', 'MITTE', 'UNTEN'];
+/** Spurzahl setzen: mehr Spuren = breitere Strasse, die Kulisse rückt nach oben */
+function crSetLanes(n) {
+  CR_LANES = n; const h = { 3: 16.33, 4: 14.5, 5: 13.4, 6: 12.5 }[n] || 16.33;
+  CR_TOP = Math.round(124 - h * n); CR_DY = h; CR_Y0 = CR_TOP + h - 3;
+  CR_DIVIDERS = Array.from({ length: n - 1 }, (_, i) => Math.round(CR_TOP + h * (i + 1)));
+  LANE_NAMES = n === 3 ? ['OBEN', 'MITTE', 'UNTEN'] : Array.from({ length: n }, (_, i) => 'SPUR ' + (i + 1));
+}
+ACTIONS.crLanes = d => { SET.cruiseLanes = +d.v; saveSettings(); rerender(); };
 
 function startCruise() {
   const m = raceEntry(RSEL.modelId); if (!m) return;
   // Verkehr vorab zeichnen (4 Autos × 4 Radstellungen), damit die Fahrt nicht ruckelt
   const tdesigns = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     const id = TRAFFIC_IDS[(i * 3 + randi(0, 8)) % TRAFFIC_IDS.length];
     tdesigns.push(Object.assign(defaultDesign(), { body: id, cls: BODIES[id].cls, color: pick(TRAFFIC_COLS), rim: 'steel', rimColor: '#c8ccd4', tire: 2, stripe: 'none', sticker: 'none', spoiler: 'none', ride: 0 }));
   }
@@ -9136,9 +9163,12 @@ function startCruise() {
   const pl = { design: m.design, engine: m.engine, name: m.name, brand: m.brand };
   startRace({ player: pl, opp: Object.assign({}, pl, { name: '', react: [0.2, 0.3], skill: 1 }), dist: 'mile', prize: 0, xp: 0, rep: 0, fee: 0, own: true, cruise: true, track: RSEL.track, tod: RSEL.tod });
   const R = RACE;
-  Object.assign(R, { D: 1e9, phase: 'cruise', traffic: [], tdesigns, lane: 1, laneF: 1, pY: laneY(1), auto: true, vmax: 0, passed: 0, crashes: 0, nosRefill: 0, spawnT: 1 });
+  crSetLanes(CR_LANE_OPTS.includes(SET.cruiseLanes) ? SET.cruiseLanes : 4);
+  const l0 = Math.floor(CR_LANES / 2);
+  Object.assign(R, { bgDy: CR_TOP - 75, D: 1e9, phase: 'cruise', traffic: [], tdesigns, lane: l0, laneF: l0, pY: laneY(l0), auto: true, vmax: 0, passed: 0, crashes: 0, nosRefill: 0, spawnT: 1 });
   raceMsg('FREIE FAHRT!', '#a7f070', 3);
   cruiseWorldInit(R);
+  tipOnce('cruise2', '<b>Cruisen:</b> rechtes Pedal = Gas, linkes = Bremse, SPUR ↑↓ zum Ausweichen, <b>Zoom</b> oben für mehr Übersicht. Behalte den <b>Tank</b> im Blick!', 10000);
   R.pv.x = 0; R.pv.launched = true; R.pv.locked = false; R.ov.x = -1e6;
   R.inp.brake = false;
   const top = $('#race .rtop .hf'); if (top) top.textContent = `${m.name} · CRUISEN · ${_raceBG.T.name}`;
@@ -9177,8 +9207,8 @@ function cruiseZoom() {
 /** Warnschilder am Bildrand: nächstes Auto vor dir pro Spur mit Meterangabe, Polizei hinter dir */
 function cruiseDrawRadar(ctx, z, camX) {
   const R = RACE, pv = R.pv;
-  const boxY = lane => 84 + 13 * clamp(Math.round(lane), 0, CR_LANES - 1);          // feste Zeilen je Spur (bei jedem Zoom gut lesbar, unter den Meldungen)
-  const cands = R.traffic.map(c => ({ lane: c.lane, d: c.x - c.len - pv.x, c, tag: '' }));
+  const pitch = Math.min(13, 55 / Math.max(1, CR_LANES - 1)), boxY = lane => Math.round(110 - pitch * (CR_LANES - 1) + pitch * clamp(Math.round(lane), 0, CR_LANES - 1));          // feste Zeilen je Spur (bei jedem Zoom gut lesbar, unter den Meldungen)
+  const cands = R.traffic.map(c => ({ lane: Math.round(c.laneF ?? c.lane), d: c.x - c.len - pv.x, c, tag: '' }));
   if (R.street && R.ov && R.ov.x > -1e5 && R.street.st !== 'race') cands.push({ lane: R.street.lane, d: R.ov.x - (R.sprites.o ? R.sprites.o.L / PPM : 4.5) - pv.x, tag: 'RIVALE ' });
   if (R.world) for (const o of R.world.onc) if (o.crashT == null) cands.push({ lane: 0, d: o.x - pv.x, c: o, tag: 'GEGEN ', onc: true });
   for (let lane = 0; lane < CR_LANES; lane++) {
@@ -9267,6 +9297,7 @@ function cruiseStep(dt) {
   cruiseTraffic(dt);
   cruisePlusStep(dt);
   cruiseWorldStep(R, dt);
+  speedShake(R);
   suspStep(pv, dt, { idle: pv.v < 0.5 && I.gas ? 0.4 : 0 });
   if (pv.slip > 0.25 && pv.v < 60) emitSmoke('p', pv.slip);
   fxStep(R, dt);
@@ -9275,6 +9306,7 @@ function cruiseStep(dt) {
 /** Verkehr: langsamere Autos auf beiden Spuren, die man überholen kann */
 function cruiseTraffic(dt) {
   const R = RACE, pv = R.pv;
+  trafficAI(R, dt);
   for (const c of R.traffic) {                                         // nicht in den Vordermann fahren
     const front = R.traffic.filter(o => o !== c && o.lane === c.lane && o.x > c.x).sort((a, b) => a.x - b.x)[0];
     if (front && front.x - front.len - c.x < 3) c.v = Math.min(c.v, front.v);
@@ -9282,21 +9314,22 @@ function cruiseTraffic(dt) {
   }
   R.traffic = R.traffic.filter(c => c.x > pv.x - 40 && c.x < pv.x + 300);
   R.spawnT -= dt;
-  if (R.traffic.length < 6 && R.spawnT <= 0 && pv.v > 3 && !(R.street && ['count', 'race'].includes(R.street.st))) {
+  if (R.traffic.length < CR_LANES * 2 && R.spawnT <= 0 && pv.v > 3 && !(R.street && ['count', 'race'].includes(R.street.st))) {
     let lane = randi(0, CR_LANES - 1); const x = pv.x + rand(30, 70);
     if (lane === 0 && (cwCountryAt(x) || cwCountryAt(x + 80))) lane = randi(1, 2);          // obere Spur der Landstrasse = Gegenverkehr
     // nie alle drei Spuren gleichzeitig zustellen, und nicht in die Spur des Herausforderers
     const blocked = new Set(R.traffic.filter(c => c.lane !== lane && Math.abs(c.x - x) < 22).map(c => c.lane));
     if (!R.traffic.some(c => c.lane === lane && Math.abs(c.x - x) < 18) && blocked.size < CR_LANES - 1 && !(R.street && R.street.lane === lane)) {
-      const d = pick(R.tdesigns), s = renderCar(d, { angle: 0 });
-      R.traffic.push({ x, lane, v: rand(12, 24), d, len: s.L / PPM, passed: false });
+      const rk = Math.random(), kind = rk < 0.1 ? 'truck' : rk < 0.16 ? 'bus' : rk < 0.27 ? 'bike' : 'car';
+      if (kind === 'car') { const d = pick(R.tdesigns), s = renderCar(d, { angle: 0 }); R.traffic.push({ x, lane, laneF: lane, v: rand(12, 24), d, len: s.L / PPM, passed: false, kind }); }
+      else { const B = BIG_KINDS[kind]; R.traffic.push({ x: x + B.len * 0.5, lane, laneF: lane, v: rand(B.v[0], B.v[1]), col: pick(TRAFFIC_COLS), len: B.len, passed: false, kind }); }
     }
     R.spawnT = rand(0.9, 2.8);
   }
   for (const c of R.traffic) {
     const rear = c.x - c.len;
     if (!c.passed && pv.x - (R.sprites.p ? R.sprites.p.L / PPM : 4.5) > c.x) { c.passed = true; R.passed++; cruiseStat('cpass', 1); }
-    if (Math.abs(c.lane - R.laneF) > 0.45) continue;
+    if (Math.abs((c.laneF ?? c.lane) - R.laneF) > 0.45) continue;
     if (pv.x > rear && pv.x < c.x && pv.v > c.v) {                                 // aufgefahren
       const dv = pv.v - c.v;
       pv.v = Math.max(0, c.v - 1); pv.x = rear - 0.05;
@@ -9309,14 +9342,15 @@ function cruiseTraffic(dt) {
 /** Autos nach Spur sortiert zeichnen (hintere Spur zuerst) */
 function cruiseDrawCars(ctx, W, camX, sh) {
   const R = RACE, items = [];
-  for (const c of R.traffic) items.push({ y: laneY(c.lane), f: () => {
+  for (const c of R.traffic) items.push({ y: laneY(c.laneF ?? c.lane), f: () => {
     const k = Math.floor((((c.x / 0.31) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2) * 4) % 4;
-    const s = renderCar(c.d, { angle: trafficAng(k) }), gy = Math.round(laneY(c.lane));
+    const lit = !!(_raceBG.T.night || _raceBG.T.lights || R.inTunnel), s = c.kind && c.kind !== 'car' ? bigVehicle(c.kind, c.col, lit) : renderCar(c.d, { angle: trafficAng(k) }), gy = Math.round(laneY(c.laneF ?? c.lane));
     const x0 = W(c.x) - (s.ox + s.L);
     if (x0 > RW_ + 10 || x0 + s.W < -10) return;
     if (_raceBG.T.night) ctx.filter = 'brightness(0.55) saturate(0.8)';
     ctx.drawImage(s.cv, x0, gy - s.gy, s.W, s.H); ctx.filter = 'none';
     if (_raceBG.T.night || _raceBG.T.lights) { ctx.fillStyle = 'rgba(255,60,80,0.8)'; ctx.fillRect(x0 + s.ox - 1, gy - 7, 2, 2); }
+    drawBlinker(ctx, c, x0 + s.ox, W(c.x), gy);
   } });
   items.push({ y: R.pY + 0.01, f: () => { drawRaceCar(ctx, 'p', R.pv, W(R.pv.x), Math.round(R.pY * 2) / 2); drawSmoke(ctx, 'p', camX, sh); } });
   cruisePlusCars(items, ctx, W, camX, sh);
@@ -9482,7 +9516,8 @@ function drawFxLights(ctx, W, camX, t) {
   const R = RACE, T = _raceBG.T, NIGHT = T.night;
   if (NIGHT) for (let i = Math.floor(camX / 40) - 1; i < camX / 40 + RW_ / PPM / 40 + 1; i++) {
     const x = W(i * 40 + 20) + 1;
-    fxLightPool(ctx, x, 85, 34, 7, '255,236,190', 0.16); fxLightPool(ctx, x, 112, 40, 9, '255,236,190', 0.12);
+    if (R.cruise) { fxLightPool(ctx, x, CR_TOP + 6, 34, 6, '255,236,190', 0.16); fxLightPool(ctx, x, Math.round((CR_TOP + 124) / 2) + 4, 42, 12, '255,236,190', 0.1); }
+    else { fxLightPool(ctx, x, 85, 34, 7, '255,236,190', 0.16); fxLightPool(ctx, x, 112, 40, 9, '255,236,190', 0.12); }
   }
   if (SET.gfx === 'low') return;
   // Blitzlichter im Publikum (mehr bei Nacht und kurz vor dem Ziel)
@@ -9579,7 +9614,7 @@ function streetStep(R, dt) {
       R.cfg.opp = { design: o.design, engine: o.engine, name: o.name, brand: o.brand, react: o.react, skill: o.skill };
       R.oc = computeCar(o.design, o.engine);
       const ov = R.ov = new Vehicle(R.oc); ov.launched = true; ov.locked = true; ov.x = pv.x - 14; ov.v = pv.v + 4; ov.gear = Math.max(1, pv.gear);
-      const lane = R.lane === 1 ? pick([0, 2]) : 1;                              // Herausforderer kommt auf der Nachbarspur
+      const lane = pick([R.lane - 1, R.lane + 1].filter(l => l >= 0 && l < CR_LANES));                              // Herausforderer kommt auf der Nachbarspur
       R.street = { st: 'approach', lane, o, t: 0 };
       R.traffic = R.traffic.filter(cc => cc.lane !== lane);
     }
@@ -9691,6 +9726,7 @@ function cruisePlusCars(items, ctx, W, camX, sh) {
 function cruiseDrawScenery(ctx, W) {
   const R = RACE;
   cruiseWorldBack(ctx, W, -W(0) / PPM);
+  ctx.save(); ctx.translate(0, R.bgDy || 0);
   const mx = R.nextMeet, x = W(mx);
   if (x > -140 && x < RW_ + 40) {
     const night = _raceBG.T.night;
@@ -9701,12 +9737,13 @@ function cruiseDrawScenery(ctx, W) {
     guests.forEach((d, i) => { d.cls = BODIES[d.body].cls; const m = miniCar(d); ctx.drawImage(m.cv, x + i * 26, 74 - m.gy * 0.5, m.W * 0.5, m.H * 0.5); });
     if (night) fxLightPool(ctx, x + 50, 72, 60, 6, '255,75,208', 0.2);
   }
+  ctx.restore();
   const s = R.street;
   if (s && s.target && (s.st === 'race' || s.st === 'leave')) {
     const fx = W(s.target);
     if (fx > -20 && fx < RW_ + 20) {
-      for (let y = 75; y < 124; y += 2) for (let k = 0; k < 3; k++) { ctx.fillStyle = ((y >> 1) + k) % 2 ? '#f4f4f4' : '#1a1c2c'; ctx.fillRect(fx + k * 2, y, 2, 2); }
-      cxText(ctx, 'ZIEL', fx + 3, 64, '#ffcd75', 1, 'c', '#000');
+      for (let y = CR_TOP; y < 124; y += 2) for (let k = 0; k < 3; k++) { ctx.fillStyle = ((y >> 1) + k) % 2 ? '#f4f4f4' : '#1a1c2c'; ctx.fillRect(fx + k * 2, y, 2, 2); }
+      cxText(ctx, 'ZIEL', fx + 3, CR_TOP - 11, '#ffcd75', 1, 'c', '#000');
     }
   }
 }
@@ -9763,7 +9800,7 @@ function cruiseWorldStep(R, dt) {
   // Tank: leert sich mit Strecke und Gas
   const dx = pv.v * dt;
   R.fuel = Math.max(0, R.fuel - dx / CW_TANK_M * (R.inp.gas ? 1 : 0.35));
-  if (R.fuel < 0.2 && !R.fuelWarn) { R.fuelWarn = true; raceMsg('TANK FAST LEER! NÄCHSTE TANKSTELLE ANFAHREN', '#ffcd75', 3); popSound(0.08, 600); }
+  if (R.fuel < 0.2 && !R.fuelWarn) { R.fuelWarn = true; raceMsg('TANK FAST LEER! NÄCHSTE TANKSTELLE ANFAHREN', '#ffcd75', 3); popSound(0.08, 600); tipOnce('fuel', 'Tank fast leer: Die nächste <b>Tankstelle</b> kommt bald. Brems und halte im <b>gelben Feld</b> an.'); }
   if (R.fuel > 0.3) R.fuelWarn = false;
   // Kilometer für Ziele und Erfolge
   W_.kmAcc += dx; if (W_.kmAcc >= 1000) { W_.kmAcc -= 1000; cruiseStat('ckm', 1); }
@@ -9785,6 +9822,7 @@ function cruiseWorldStep(R, dt) {
     }
   }
   R.inTunnel = !!cwFeat(R, 'tunnel', pv.x - 2);
+  cruiseWeatherStep(R, dt);
   cwOncoming(R, dt);
 }
 
@@ -9875,7 +9913,7 @@ function cwBuy(id) {
   if (id === 'bottle' && !has) { upd({ nos: { mul: 0.3, dur: 4 } }); R.pv.nosUsed = false; const b = $('#rb-nos'); if (b) b.disabled = false; raceMsg('NOS EINGEBAUT – TASTE N', '#73eff7', 1.5); }
   if (id === 'wash') { R.washed = true; addRep(0.3); raceMsg('BLITZBLANK!', '#73eff7', 1.2); }
   if (id === 'chip') { R.chip = true; const tq0 = R.pc.E.torque; upd({ E: Object.assign({}, R.pc.E, { torque: r => tq0(r) * 1.1 }) }); raceMsg('CHIP DRIN: +10 % LEISTUNG', '#ff9bf0', 1.5); }
-  if (id === 'tires') { R.tires = true; upd({ grip: R.pc.grip * 1.08 }); R.pv.heat = 0.85; raceMsg('SPORTREIFEN DRAUF', '#a7f070', 1.2); }
+  if (id === 'tires') { R.tires = true; if (R.gripBase != null) R.gripBase *= 1.08; upd({ grip: R.pc.grip * 1.08 }); R.pv.heat = 0.85; raceMsg('SPORTREIFEN DRAUF', '#a7f070', 1.2); }
   cwRenderStop();
 }
 
@@ -9888,9 +9926,12 @@ function cruiseWorldBack(ctx, W, camX) {
     const a = W(f.x0), b = W(f.x1);
     if (b < -140 || a > RW_ + 140) continue;
     if (f.kind === 'gas' || f.kind === 'shop') cwDrawBay(ctx, W, f, R);
+    ctx.save(); ctx.translate(0, R.bgDy || 0);
     if (f.kind === 'gas') cwDrawGas(ctx, a, night, R.t);
     else if (f.kind === 'shop') cwDrawShop(ctx, a, night, R.t);
     else if (f.kind === 'tunnel') cwDrawTunnelBack(ctx, W, f, night);
+    ctx.restore();
+    if (f.kind === 'tunnel') continue;
     else if (f.kind === 'country') cwDrawCountry(ctx, W, f, camX);
   }
 }
@@ -9898,11 +9939,12 @@ function cwDrawBay(ctx, W, f, R) {
   if (f.used) return;
   const pl = R.sprites.p ? R.sprites.p.L / PPM : 4.5, x0 = W(f.x0 + CW_BAY[0] - pl), x1 = W(f.x0 + CW_BAY[1]);
   const gas = f.kind === 'gas', rgb = gas ? '255,205,117' : '115,239,247', pulse = 0.12 + 0.06 * Math.sin(R.t * 5);
-  ctx.fillStyle = `rgba(${rgb},${pulse.toFixed(3)})`; ctx.fillRect(x0, 77, x1 - x0, 47);
+  const yt = CR_TOP + 2, hh = 124 - yt;
+  ctx.fillStyle = `rgba(${rgb},${pulse.toFixed(3)})`; ctx.fillRect(x0, yt, x1 - x0, hh);
   ctx.fillStyle = `rgba(${rgb},0.85)`;
-  for (let x = x0; x < x1; x += 6) { ctx.fillRect(x, 77, 3, 1); ctx.fillRect(x, 123, 3, 1); }
-  ctx.fillRect(x0, 77, 1, 47); ctx.fillRect(x1 - 1, 77, 1, 47);
-  cxText(ctx, gas ? 'TANKEN' : 'TUNING', (x0 + x1) / 2, 98, gas ? '#ffcd75' : '#73eff7', 1, 'c', '#000');
+  for (let x = x0; x < x1; x += 6) { ctx.fillRect(x, yt, 3, 1); ctx.fillRect(x, 123, 3, 1); }
+  ctx.fillRect(x0, yt, 1, hh); ctx.fillRect(x1 - 1, yt, 1, hh);
+  cxText(ctx, gas ? 'TANKEN' : 'TUNING', (x0 + x1) / 2, Math.round((yt + 124) / 2) - 3, gas ? '#ffcd75' : '#73eff7', 1, 'c', '#000');
 }
 function cwSignPost(ctx, x, top, w, h, bg, fg, txt) {
   ctx.fillStyle = '#3a3e48'; ctx.fillRect(x + Math.floor(w / 2), top + h, 2, 75 - top - h);
@@ -9949,7 +9991,7 @@ function cwDrawTunnelBack(ctx, W, f, night) {
   const a = Math.max(-4, W(f.x0)), b = Math.min(RW_ + 4, W(f.x1));
   cwHill(ctx, W(f.x0), -1, night); cwHill(ctx, W(f.x1), 1, night);
   if (b <= a) return;
-  ctx.fillStyle = night ? '#1a3a28' : '#2f6a48'; ctx.fillRect(a, 0, b - a, 8);                                         // Berg über der Röhre
+  ctx.fillStyle = night ? '#1a3a28' : '#2f6a48'; ctx.fillRect(a, -30, b - a, 38);                                       // Berg über der Röhre
   ctx.fillStyle = '#26282f'; ctx.fillRect(a, 8, b - a, 14);                                                             // Decke
   ctx.fillStyle = '#3a3d48'; ctx.fillRect(a, 22, b - a, 53);                                                            // Wand
   ctx.fillStyle = '#33363f'; for (let y = 28; y < 70; y += 6) ctx.fillRect(a, y, b - a, 1);
@@ -9967,12 +10009,14 @@ function cwDrawCountry(ctx, W, f, camX) {
     }
     for (let k = Math.ceil(f.x0 / 30); k * 30 < f.x1; k++) {                                                               // Pfeile auf der Gegenspur
       const x = W(k * 30); if (x < a || x > b - 10) continue;
-      ctx.fillStyle = 'rgba(240,240,240,0.55)'; ctx.fillRect(x + 3, 84, 7, 1); ctx.fillRect(x + 1, 83, 2, 3); ctx.fillRect(x, 84, 1, 1); ctx.fillRect(x + 2, 82, 1, 1); ctx.fillRect(x + 2, 86, 1, 1);
+      const ay = Math.round(laneY(0)) - 4; ctx.fillStyle = 'rgba(240,240,240,0.55)'; ctx.fillRect(x + 3, ay, 7, 1); ctx.fillRect(x + 1, ay - 1, 2, 3); ctx.fillRect(x, ay, 1, 1); ctx.fillRect(x + 2, ay - 2, 1, 1); ctx.fillRect(x + 2, ay + 2, 1, 1);
     }
   }
+  ctx.save(); ctx.translate(0, RACE.bgDy || 0);
   const s0 = W(f.x0 - 20), s1 = W(f.x1);
   if (s0 > -30 && s0 < RW_ + 10) { cwSignPost(ctx, s0, 40, 22, 12, '#f4f4f4', '#d82838', '! !'); cxText(ctx, 'GEGENVERKEHR', s0 + 12, 32, '#ffcd75', 1, 'c', '#000'); }
   if (s1 > -30 && s1 < RW_ + 10) { cwSignPost(ctx, s1, 44, 24, 10, '#f4f4f4', '#566c86', 'ENDE'); }
+  ctx.restore();
 }
 /** Gegenverkehr in die Spur-Sortierung einreihen (gespiegelt, fährt nach links) */
 function cruiseWorldCars(items, ctx, W) {
@@ -9995,13 +10039,14 @@ function cruiseWorldFront(ctx, W) {
     if (f.kind !== 'tunnel') continue;
     const a = Math.max(0, W(f.x0)), b = Math.min(RW_, W(f.x1));
     if (b <= a) continue;
-    ctx.fillStyle = 'rgba(4,4,14,0.4)'; ctx.fillRect(a, 22, b - a, 104);
+    const dy = R.bgDy || 0, ry = Math.round((CR_TOP + 124) / 2);
+    ctx.fillStyle = 'rgba(4,4,14,0.4)'; ctx.fillRect(a, 22 + dy, b - a, 104 - dy);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let k = Math.ceil(f.x0 / 4); k * 4 < f.x1; k++) {
       const x = W(k * 4) + 2; if (x < a - 30 || x > b + 30) continue;
-      const g = ctx.createRadialGradient(x, 26, 0, x, 26, 22); g.addColorStop(0, 'rgba(255,180,90,0.22)'); g.addColorStop(1, 'rgba(255,180,90,0)');
-      ctx.fillStyle = g; ctx.fillRect(x - 22, 24, 44, 24);
-      ctx.fillStyle = 'rgba(255,170,80,0.05)'; ctx.beginPath(); ctx.ellipse(x, 104, 26, 16, 0, 0, Math.PI * 2); ctx.fill();
+      const g = ctx.createRadialGradient(x, 26 + dy, 0, x, 26 + dy, 22); g.addColorStop(0, 'rgba(255,180,90,0.22)'); g.addColorStop(1, 'rgba(255,180,90,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - 22, 24 + dy, 44, 24);
+      const gr = ctx.createRadialGradient(x, ry, 0, x, ry, 34); gr.addColorStop(0, 'rgba(255,170,80,0.07)'); gr.addColorStop(1, 'rgba(255,170,80,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 34, ry - 34, 68, 68);
     }
     ctx.restore();
   }
@@ -10014,10 +10059,11 @@ function cruiseWorldTop(ctx, W) {
     if (f.kind !== 'tunnel') continue;
     const a = Math.max(-4, W(f.x0)), b = Math.min(RW_ + 4, W(f.x1));
     if (b <= a) continue;
-    ctx.fillStyle = night ? '#1a3a28' : '#2f6a48'; ctx.fillRect(a, 0, b - a, 8);
+    ctx.save(); ctx.translate(0, R.bgDy || 0); ctx.fillStyle = night ? '#1a3a28' : '#2f6a48'; ctx.fillRect(a, -30, b - a, 38);
     ctx.fillStyle = night ? '#24503a' : '#4a8a5a'; ctx.fillRect(a, 0, b - a, 2);
     ctx.fillStyle = '#26282f'; ctx.fillRect(a, 8, b - a, 14); ctx.fillStyle = '#1c1d22'; ctx.fillRect(a, 21, b - a, 1);
     for (const px of [W(f.x0), W(f.x1)]) if (px > -4 && px < RW_ + 4) { ctx.fillStyle = '#7a7e8a'; ctx.fillRect(px - 3, 4, 6, 18); ctx.fillStyle = '#9a9eaa'; ctx.fillRect(px - 3, 4, 6, 2); }
+    ctx.restore();
   }
 }
 /** Tankanzeige oben links */
@@ -10027,6 +10073,243 @@ function cruiseWorldOverlay(ctx) {
   ctx.fillStyle = 'rgba(13,15,26,0.75)'; ctx.fillRect(3, y - 1, 66, 8);
   cxText(ctx, 'TANK', 5, y, low ? col : '#94b0c2', 1);
   ctx.fillStyle = '#22263a'; ctx.fillRect(27, y + 1, 40, 4); ctx.fillStyle = col; ctx.fillRect(27, y + 1, Math.round(40 * R.fuel), 4);
+}
+/* =============================================================================
+   Teil 10t: Spielgefühl
+   - Schalten mit Ruck, Glocke und Serie bei perfektem Gangwechsel
+   - Reifenquietschen, Fahrtwind, Echo im Tunnel, Motorklang je Motorart
+   - Tempo spüren: Speed-Linien, Leitpfosten, leichtes Rütteln
+   - Verkehr: blinkt und wechselt die Spur, dazu Lastwagen, Busse, Motorräder
+   - Wetter beim Cruisen: Regen zieht auf (weniger Grip) und hört wieder auf
+   - Tipps beim ersten Mal, „Was ist neu“, Grafik passt sich dem Gerät an
+   ============================================================================= */
+
+// ---------- Motorklang je Motorart (Wellenformen, Brummen, Filter) ----------
+const ENGINE_TONE = {
+  i4:     { w: ['sawtooth', 'square', 'sawtooth'], g: [0.5, 0.25, 0.25], lfo: 0.1,  lp: [520, 1700], q: 3 },
+  i6:     { w: ['sawtooth', 'triangle', 'sine'],   g: [0.45, 0.3, 0.2],  lfo: 0.08, lp: [440, 1500], q: 2 },
+  v6:     { w: ['sawtooth', 'square', 'sawtooth'], g: [0.5, 0.3, 0.15],  lfo: 0.25, lp: [420, 1400], q: 3 },
+  v8:     { w: ['sawtooth', 'square', 'triangle'], g: [0.55, 0.42, 0.15], lfo: 0.48, lp: [320, 1150], q: 4 },
+  v10:    { w: ['sawtooth', 'sawtooth', 'square'], g: [0.42, 0.25, 0.2], lfo: 0.14, lp: [620, 2300], q: 2 },
+  v12:    { w: ['sawtooth', 'sawtooth', 'square'], g: [0.4, 0.25, 0.22], lfo: 0.1,  lp: [680, 2500], q: 2 },
+  w16:    { w: ['sawtooth', 'square', 'sine'],     g: [0.55, 0.36, 0.2], lfo: 0.2,  lp: [300, 1050], q: 3 },
+  rotary: { w: ['square', 'sawtooth', 'square'],   g: [0.5, 0.3, 0.22],  lfo: 0.03, lp: [760, 2600], q: 5 },
+  flat6:  { w: ['sawtooth', 'square', 'sawtooth'], g: [0.45, 0.35, 0.25], lfo: 0.32, lp: [520, 2000], q: 6 },
+  hybrid: { w: ['sawtooth', 'square', 'sine'],     g: [0.45, 0.25, 0.2], lfo: 0.1,  lp: [500, 1500], q: 3 }
+};
+
+// ---------- Schalten: Ruck, Klang, Serie ----------
+function shiftFeel(R, q) {
+  const pv = R.pv;
+  pv.vF = (pv.vF || 0) + 3.2; pv.vR = (pv.vR || 0) - 1.6;                        // Zugkraft kurz weg: Nase nickt, dann drückt es wieder
+  pv.camOff = (pv.camOff || 0) - 0.25;
+  popSound(0.09, 170);                                                           // dumpfes Einrasten
+  try { if (navigator.vibrate) navigator.vibrate(q === 'perfect' ? [12, 30, 12] : 10); } catch (e) { /* egal */ }
+  if (q === 'perfect') {
+    R.pStreak = (R.pStreak || 0) + 1; R.flashT = R.t;
+    chime(R.pStreak);
+    if (R.pStreak > 1) raceMsg('PERFEKT x' + R.pStreak + '!', '#a7f070', 0.9);
+  } else R.pStreak = 0;
+}
+/** kurze Glocke, wird mit der Serie höher */
+function chime(n = 1) {
+  if (!AUD || !RACE || RACE.muted) return;
+  try {
+    const now = AUD.currentTime, base = 880 * Math.pow(2, Math.min(n - 1, 5) / 12);
+    [base, base * 1.5].forEach((f, i) => {
+      const o = AUD.createOscillator(), g = AUD.createGain(); o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, now + i * 0.06); g.gain.exponentialRampToValueAtTime(0.05, now + i * 0.06 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.25);
+      o.connect(g); g.connect(AUD.destination); o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.3);
+    });
+  } catch (e) { /* egal */ }
+}
+
+// ---------- Geräusche: Reifen, Wind, Tunnel-Echo ----------
+function feelAudioInit(R) {
+  if (!AUD || !R.snd || R.snd.feel) return;
+  try {
+    const mk = (type, f, q) => { const s = AUD.createBufferSource(), fl = AUD.createBiquadFilter(), g = AUD.createGain(); s.buffer = noiseBuffer(); s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(AUD.destination); s.start(); return { s, fl, g }; };
+    const sq = mk('bandpass', 2000, 9), wind = mk('lowpass', 500, 0.7);
+    const send = AUD.createGain(), dl = AUD.createDelay(0.5), fb = AUD.createGain(), wet = AUD.createGain();
+    send.gain.value = 0; dl.delayTime.value = 0.085; fb.gain.value = 0.42; wet.gain.value = 0.8;
+    send.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(AUD.destination);
+    R.snd.p.out.connect(send); sq.g.connect(send);
+    R.snd.feel = { sq, wind, send };
+  } catch (e) { R.snd.feel = { broken: true }; }
+}
+function feelAudioUpdate(R) {
+  const F = R.snd && R.snd.feel; if (!F || F.broken) return;
+  const now = AUD.currentTime, pv = R.pv, m = R.muted;
+  const burn = !pv.launched && R.inp.burnout && R.inp.gas;
+  const slip = burn ? 0.9 : pv.slip > 0.12 && pv.v > 0.5 ? pv.slip : 0;
+  F.sq.g.gain.setTargetAtTime(m ? 0 : clamp((slip - 0.1) * 1.3, 0, 1) * 0.07, now, 0.04);
+  F.sq.fl.frequency.setTargetAtTime(1700 + slip * 700 + Math.sin(R.t * 23) * 120, now, 0.03);
+  const kmh = pv.v * 3.6;
+  F.wind.g.gain.setTargetAtTime(m ? 0 : Math.min(0.06, Math.pow(kmh / 260, 2) * 0.06), now, 0.2);
+  F.wind.fl.frequency.setTargetAtTime(400 + kmh * 6, now, 0.2);
+  F.send.gain.setTargetAtTime(R.cruise && R.inTunnel && !m ? 0.55 : 0, now, 0.15);
+}
+
+// ---------- Tempo spüren ----------
+function drawSpeedFx(ctx, W, camX) {
+  const R = RACE, kmh = R.pv.v * 3.6, low = SET.gfx === 'low';
+  if (R.cruise) {                                                                  // Leitpfosten vorne und hinten an der Strasse
+    for (let k = Math.floor(camX / 25) - 1; k < camX / 25 + RW_ / PPM / 25 + 1; k++) {
+      const x = W(k * 25 + 7), y = CR_TOP - 7;
+      ctx.fillStyle = '#e8eaf0'; ctx.fillRect(x, y, 1.5, 7); ctx.fillStyle = '#1a1c2c'; ctx.fillRect(x, y + 1, 1.5, 1.5); ctx.fillStyle = '#ffb030'; ctx.fillRect(x, y + 1.5, 1.5, 0.5);
+    }
+  }
+  if (low || kmh < 110) return;
+  const a = clamp((kmh - 110) / 160, 0, 1), n = Math.round(6 + a * 20), len = 14 + kmh / 7;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const sp = 0.6 + hash2(i, 501) * 0.8, y = 6 + hash2(i, 502) * (HUD_Y - 14);
+    const x = RW_ + 40 - ((R.t * kmh * 4.5 * sp + hash2(i, 503) * (RW_ + 80)) % (RW_ + 80));
+    ctx.fillStyle = `rgba(230,240,255,${(0.05 + a * 0.13 * sp).toFixed(3)})`; ctx.fillRect(Math.round(x), Math.round(y), Math.round(len * sp), 0.5);
+  }
+  ctx.restore();
+}
+function drawSpeedFxFront(ctx, W, camX) {
+  const R = RACE;
+  if (R.cruise) for (let k = Math.floor(camX / 25) - 1; k < camX / 25 + RW_ / PPM / 25 + 1; k++) {   // vordere Leitpfosten (laufen schneller vorbei)
+    const x = W(k * 25 + 19), y = 118;
+    ctx.fillStyle = '#f4f4f8'; ctx.fillRect(x, y, 2, 8); ctx.fillStyle = '#1a1c2c'; ctx.fillRect(x, y + 1, 2, 2); ctx.fillStyle = '#ff4b30'; ctx.fillRect(x, y + 2, 2, 0.5);
+  }
+  if (R.flashT != null && R.t - R.flashT < 0.3) {                               // grüner Rand beim perfekten Schalten
+    const a = 1 - (R.t - R.flashT) / 0.3;
+    ctx.strokeStyle = `rgba(167,240,112,${(a * 0.7).toFixed(3)})`; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, RW_ - 3, HUD_Y - 3);
+  }
+}
+/** leichtes Rütteln bei hohem Tempo (nur wenn Kamerawackeln an) */
+function speedShake(R) { const kmh = R.pv.v * 3.6; if (SET.shake && kmh > 170) R.shake = Math.max(R.shake, (kmh - 170) / 230); }
+
+// ---------- Verkehr: Spurwechsel mit Blinker ----------
+function trafficAI(R, dt) {
+  const pv = R.pv;
+  for (const c of R.traffic) {
+    if (c.laneF == null) c.laneF = c.lane;
+    if (c.blink > 0) {
+      c.blink -= dt;
+      if (c.blink <= 0) {
+        const busy = R.traffic.some(o => o !== c && (o.lane === c.want || Math.round(o.laneF) === c.want) && o.x > c.x - c.len - 5 && o.x - o.len < c.x + 6);
+        const pBusy = Math.abs(R.laneF - c.want) < 0.6 && pv.x > c.x - c.len - 4 && pv.x - 4.5 < c.x + 4;
+        if (!busy && !pBusy && !(c.want === 0 && cwCountryAt(c.x))) c.lane = c.want;
+        c.want = null;
+      }
+    } else if (c.kind !== 'bus' && c.x > pv.x - 10) {
+      const front = R.traffic.find(o => o !== c && o.lane === c.lane && o.x > c.x && o.x - o.len - c.x < 14 && o.v < c.v);
+      if (Math.random() < dt * (front ? 0.7 : 0.09) && Math.abs(c.laneF - c.lane) < 0.05) {
+        const opts = [c.lane - 1, c.lane + 1].filter(l => l >= 0 && l < CR_LANES && !(l === 0 && cwCountryAt(c.x + 40)));
+        if (opts.length) { c.want = pick(opts); c.blink = 1.4; }
+      }
+    }
+    c.laneF += clamp(c.lane - c.laneF, -dt * 1.1, dt * 1.1);
+  }
+}
+/** Blinker (orange, blinkt) am Heck und an der Front */
+function drawBlinker(ctx, c, x0, frontX, gy) {
+  if (!(c.blink > 0) || Math.floor(c.blink * 3.2) % 2) return;
+  ctx.fillStyle = '#ffb020'; ctx.fillRect(x0 + 1, gy - 8, 2, 2); ctx.fillRect(frontX - 3, gy - 8, 2, 2);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,170,40,0.35)'; ctx.beginPath(); ctx.arc(x0 + 2, gy - 7, 4, 0, Math.PI * 2); ctx.arc(frontX - 2, gy - 7, 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+
+// ---------- Lastwagen, Busse, Motorräder (Pixelbilder, 3-fach aufgelöst) ----------
+const BIG_KINDS = { truck: { len: 7.6, v: [10, 17] }, bus: { len: 10, v: [10, 16] }, bike: { len: 2.1, v: [18, 30] } };
+const _bigCache = {};
+function bigVehicle(kind, col, night) {
+  const key = kind + col + (night ? 'n' : ''); if (_bigCache[key]) return _bigCache[key];
+  const SC = 3, L = Math.round(BIG_KINDS[kind].len * PPM), H = kind === 'bike' ? 24 : kind === 'truck' ? 42 : 40, gyOff = 1;
+  const cv = document.createElement('canvas'); cv.width = (L + 4) * SC; cv.height = (H + 2) * SC;
+  const g = cv.getContext('2d'); g.scale(SC, SC);
+  const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const base = H, dark = shadeHex(col, -0.35), light = shadeHex(col, 0.25);
+  const wheel = (cx, rr) => { g.fillStyle = '#14141a'; g.beginPath(); g.arc(cx, base - rr, rr, 0, Math.PI * 2); g.fill(); g.fillStyle = '#8a90a0'; g.beginPath(); g.arc(cx, base - rr, rr * 0.45, 0, Math.PI * 2); g.fill(); g.fillStyle = '#3a3e48'; g.fillRect(cx - 0.5, base - rr - 0.5, 1, 1); };
+  if (kind === 'truck') {
+    r(0, 4, 98, 28, '#e8eaf0'); r(0, 4, 98, 1, '#ffffff'); r(0, 31, 98, 1, '#a8acb8');                       // Koffer
+    r(4, 10, 90, 8, col); r(4, 18, 90, 1, dark);                                                             // Firmenstreifen
+    for (let x = 6; x < 92; x += 7) r(x, 22, 1, 8, '#c8ccd4');
+    r(0, 32, L - 2, 4, '#2a2b33');                                                                           // Rahmen
+    r(100, 12, 32, 24, col); r(100, 12, 32, 1, light); r(124, 15, 9, 9, '#9ac8e8'); r(124, 15, 9, 1, '#d8f0ff');   // Kabine + Scheibe
+    r(103, 15, 15, 9, '#9ac8e8'); r(110, 15, 1, 20, dark); r(126, 28, 6, 3, '#d0d4dc'); r(130, 26, 3, 3, night ? '#fff8d0' : '#e8e4c0');
+    r(0, 26, 2, 3, '#d82838'); r(98, 6, 2, 30, '#3a3e48');
+    wheel(16, 6); wheel(30, 6); wheel(118, 6);
+  } else if (kind === 'bus') {
+    r(1, 6, L - 2, 30, col); r(1, 6, L - 2, 1, light); r(1, 33, L - 2, 3, dark);
+    r(4, 10, L - 12, 10, '#22263a'); for (let x = 4; x < L - 10; x += 16) { r(x + 1, 11, 13, 8, night ? '#ffe8a0' : '#9ac8e8'); r(x + 1, 11, 13, 1, night ? '#fff4c8' : '#d8f0ff'); }
+    r(L - 9, 9, 7, 14, '#9ac8e8'); r(L - 24, 22, 10, 13, '#22263a'); r(L - 23, 23, 8, 11, '#9ac8e8');     // Frontscheibe, Tür
+    r(L - 30, 7, 26, 3, '#1a1c2c'); r(L - 29, 8, 24, 1, '#ffb030');                                       // Zielanzeige
+    r(1, 26, 2, 4, '#d82838'); r(L - 3, 28, 2, 3, night ? '#fff8d0' : '#e8e4c0');
+    wheel(28, 6); wheel(L - 34, 6);
+  } else {
+    r(8, 13, 16, 3, col); r(10, 11, 8, 2, light);                                                         // Tank / Verkleidung
+    r(4, 16, 22, 2, '#2a2b33'); r(26, 9, 6, 8, col); r(30, 9, 3, 3, '#9ac8e8');                          // Rahmen, Front
+    r(13, 4, 6, 7, '#22263a'); r(16, 0, 6, 5, col); r(20, 1, 2, 2, '#9ac8e8');                            // Fahrer + Helm
+    r(19, 8, 7, 2, '#22263a'); r(12, 11, 3, 6, '#22263a');
+    r(1, 14, 2, 2, '#d82838'); r(32, 12, 2, 2, night ? '#fff8d0' : '#e8e4c0');
+    wheel(6, 5); wheel(31, 5);
+  }
+  return (_bigCache[key] = { cv, W: L + 4, H: H + 2, ox: 0, L, gy: H - gyOff + 1 });
+}
+
+// ---------- Wetter beim Cruisen ----------
+function cruiseWeatherStep(R, dt) {
+  const T = _raceBG.T;
+  if (T.weather) { R.rainK = 0; return; }                                         // Strecken mit festem Wetter (Hafen, Alpen, Vulkan)
+  const Wx = R.wx || (R.wx = { rain: false, next: R.t + 70 + Math.random() * 90 });
+  if (R.t > Wx.next) {
+    Wx.rain = !Wx.rain; Wx.next = R.t + (Wx.rain ? 40 + Math.random() * 50 : 90 + Math.random() * 120);
+    raceMsg(Wx.rain ? 'ES REGNET - WENIGER GRIP!' : 'DER REGEN HÖRT AUF', Wx.rain ? '#73eff7' : '#ffcd75', 2.2);
+  }
+  R.rainK = clamp((R.rainK || 0) + (Wx.rain ? dt / 7 : -dt / 9), 0, 1);
+  if (R.gripBase == null) { R.pc = Object.assign({}, R.pc); R.pv.c = R.pc; R.gripBase = R.pc.grip; }
+  R.pc.grip = R.gripBase * (1 - 0.18 * R.rainK);
+}
+/** nasse Fahrbahn: dunkler, mit Spiegelstreifen */
+function drawCruiseWet(ctx, W, camX) {
+  const R = RACE, k = R.rainK || 0; if (k < 0.02) return;
+  ctx.fillStyle = `rgba(20,30,55,${(0.22 * k).toFixed(3)})`; ctx.fillRect(0, CR_TOP, RW_, 124 - CR_TOP);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = Math.floor(camX / 9) - 1; i < camX / 9 + RW_ / PPM / 9 + 1; i++) {
+    const x = W(i * 9 + hash2(i, 61) * 4), y = CR_TOP + 3 + hash2(i, 62) * (118 - CR_TOP);
+    ctx.fillStyle = `rgba(170,200,240,${(0.12 * k).toFixed(3)})`; ctx.fillRect(x, Math.round(y), 10 + hash2(i, 63) * 18, 0.5);
+  }
+  ctx.restore();
+}
+
+// ---------- Tipps und „Was ist neu“ ----------
+function tipOnce(id, html, ms = 9000) {
+  if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
+  toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
+}
+const NEWS_VER = 4;
+function newsHTML() {
+  const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
+  return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Pedale wie bei Pixel Car Racer', 'Gas rechts, Bremse/Kupplung links. + und − in den Einstellungen links oder rechts.')}
+    ${li('Mehr Spuren beim Cruisen', 'Wähle 3 bis 6 Spuren unter Rennen → Cruisen.')}
+    ${li('Cruise-Welt', 'Tankstellen und Tuning-Shops zum Anhalten, Tunnel, Landstrasse mit Gegenverkehr, Regen, Lastwagen, Busse und Motorräder, die blinken und die Spur wechseln.')}
+    ${li('Elite-Runde', 'Nach dem Karriere-Titel warten 9 stärkere Gegner – am Ende das Tokio-Phantom.')}
+    ${li('Neue Strecke: Tokio', 'Neon, Funkturm und Stadtautobahn (ab Level 16).')}
+    ${li('Mehr Gefühl', 'Schaltruck, Glocke bei perfektem Schalten, Reifenquietschen, Fahrtwind, Echo im Tunnel und eigener Klang für jede Motorart.')}
+    <div class="flex" style="margin-top:8px"><span class="sp"></span><button class="btn green" data-act="close">Los geht's!</button></div>`;
+}
+function newsMaybe() {
+  if (!S) return;
+  if (!S.tutDone) { S.newsSeen = NEWS_VER; return; }
+  if (S.newsSeen === NEWS_VER) return;
+  S.newsSeen = NEWS_VER; setTimeout(() => openModal(newsHTML(), true), 900);
+}
+
+// ---------- Grafik passt sich an: ruckelt es, wird automatisch auf „Niedrig“ gestellt ----------
+function perfTrack(R, now) {
+  if (SET.gfxManual || SET.gfx === 'low' || document.hidden || R.manual) return;
+  const P = R.perf || (R.perf = { last: now, acc: 0, n: 0, t0: now });
+  const d = now - P.last; P.last = now;
+  if (d > 0 && d < 250) { P.acc += d; P.n++; }
+  if (now - P.t0 > 6000) {
+    if (P.n > 30 && P.acc / P.n > 25) { SET.gfx = 'low'; saveSettings(); raceMsg('GRAFIK AUTOMATISCH AUF NIEDRIG', '#94b0c2', 2.2); }
+    P.t0 = now; P.acc = 0; P.n = 0;
+  }
 }
 /* =============================================================================
    Teil 10q: Musik (selbst erzeugte Chiptune-Musik, 3 Stimmungen) und kräftigerer Motorsound
@@ -10137,6 +10420,7 @@ let _lastGas = false;
 function engineExtras() {
   const R = RACE; if (!R || !R.snd || !AUD) return;
   engineGrit(R.snd.p); engineGrit(R.snd.o);
+  feelAudioInit(R); feelAudioUpdate(R);
   const V = R.snd.p, now = AUD.currentTime;
   if (V && V.sub) V.sub.frequency.setTargetAtTime(Math.max(12, R.pv.rpm / 60 * 2), now, 0.03);
   // Gas weg bei hoher Drehzahl → Knallen und Blubbern im Auspuff
@@ -10267,6 +10551,7 @@ TABS.career = {
     <div class="flex" style="margin-bottom:8px">
       <button class="btn ${round === 'main' ? 'yellow' : 'gray'}" data-act="cround" data-v="main">Runde 1 (${nMain}/${BOSSES.length})</button>
       <button class="btn ${round === 'elite' ? 'yellow' : c.gold ? 'gray' : 'lock'}" data-act="cround" data-v="elite">★ Elite (${c.gold ? nEl + '/' + ELITE.length : 'gesperrt'})</button></div>
+    ${round === 'elite' && c.gold ? `<div class="card" style="box-shadow:0 0 0 3px var(--cyan, #73eff7)"><b>Tipp für die Elite:</b> Diese Gegner fahren die 1/4 Meile in 12 bis 10 Sekunden. Das schaffst du nur mit <b>Allrad (AWD)</b> oder <b>Elektro</b> – mit Hinterradantrieb drehen die Reifen zu stark durch. Schau im Auto-Designer auf die 1/4-Meilen-Zeit.</div>` : ''}
     <div class="panel"><div class="pbar"><i style="width:${n / list.length * 100}%"></i><em>${bar}</em></div>
       <div class="flex" style="margin-top:6px"><span class="lbl" style="margin:0">Dein Auto</span><select data-inp="rcar" style="flex:1">${raceOptions(RSEL.modelId)}</select></div></div>
     <div class="cards">${list.map((b, i) => {
@@ -10775,7 +11060,7 @@ ACTIONS.setSfx = () => { SFX.on = !SFX.on; try { localStorage.setItem('at_sfx', 
 ACTIONS.setRaceSnd = () => { try { localStorage.setItem('at_mute', raceMuted() ? '0' : '1'); } catch (e) { /* egal */ } _setRefresh(); };
 ACTIONS.setMusic = () => { SET.music = SET.music === false; saveSettings(); _setRefresh(); };
 ACTIONS.setMusicVol = d => { SET.musicVol = +d.v; saveSettings(); _setRefresh(); };
-ACTIONS.setGfx = d => { SET.gfx = d.v === 'low' ? 'low' : 'high'; saveSettings(); _setRefresh(); };
+ACTIONS.setGfx = d => { SET.gfx = d.v === 'low' ? 'low' : 'high'; SET.gfxManual = true; saveSettings(); _setRefresh(); };
 ACTIONS.setShiftSide = d => { SET.shiftPlus = d.v === 'right' ? 'right' : 'left'; saveSettings(); const c = $('#race .rctl'); if (c) c.classList.toggle('pl', SET.shiftPlus !== 'right'); _setRefresh(); };
 ACTIONS.setShake = () => { SET.shake = !SET.shake; saveSettings(); _setRefresh(); };
 ACTIONS.setCinema = () => { try { localStorage.setItem('at_cinema', cinemaOn() ? '0' : '1'); } catch (e) { /* egal */ } _setRefresh(); };
@@ -11303,6 +11588,7 @@ function startGameForUser(fresh) {
     toast(`Willkommen zurück bei <b>${esc(S.company)}</b>, ${esc(currentAccount().name)}!`, 'good');
     let again = false; try { again = localStorage.getItem('at_tour_again') === '1'; localStorage.removeItem('at_tour_again'); } catch (e) { /* egal */ }
     if (!S.tutDone || again) setTimeout(() => tourStart(again), 600);
+    else newsMaybe();
   } else {
     newState('Pixel Motors'); S.speed = 0;
     renderTopbar(); renderNav(); setTab('home');

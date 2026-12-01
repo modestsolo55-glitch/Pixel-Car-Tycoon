@@ -320,6 +320,8 @@ TABS.race = {
         </div>
         <div class="panel"><h3>${ico('car')}Cruisen – einfach fahren</h3>
           <div class="hint" style="color:var(--text)">Ohne Gegner, Ziel und Zeit: fahren, Spur wechseln und den Verkehr überholen – auf der oben gewählten Strecke und Tageszeit.<br><b>Leertaste/→</b> Gas · <b>←</b> Bremse · <b>↑/↓</b> Spur · <b>M</b> Automatik an/aus · <b>E/Q</b> schalten · <b>H</b> Hupe · <b>N</b> NOS</div>
+          <div class="lbl">Spuren</div><div class="opts">${CR_LANE_OPTS.map(n => `<button class="btn sm ${n === (SET.cruiseLanes || 4) ? 'sel' : ''}" data-act="crLanes" data-v="${n}">${n} Spuren</button>`).join('')}</div>
+          <div class="hint">Mehr Spuren = mehr Platz zum Ausweichen bei hohem Tempo. Unterwegs: Tankstellen und Tuning-Shops (im Feld anhalten), Tunnel, Landstrasse mit Gegenverkehr, Regen. <b>Z</b> oder Zoom-Knopf = mehr Übersicht.</div>
           <button class="btn green" data-act="cruise">${ico('car')} Losfahren</button>
         </div>
         <div class="panel"><h3>${ico('car')}Eigene Autos gegeneinander</h3>

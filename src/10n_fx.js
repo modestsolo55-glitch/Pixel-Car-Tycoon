@@ -156,7 +156,8 @@ function drawFxLights(ctx, W, camX, t) {
   const R = RACE, T = _raceBG.T, NIGHT = T.night;
   if (NIGHT) for (let i = Math.floor(camX / 40) - 1; i < camX / 40 + RW_ / PPM / 40 + 1; i++) {
     const x = W(i * 40 + 20) + 1;
-    fxLightPool(ctx, x, 85, 34, 7, '255,236,190', 0.16); fxLightPool(ctx, x, 112, 40, 9, '255,236,190', 0.12);
+    if (R.cruise) { fxLightPool(ctx, x, CR_TOP + 6, 34, 6, '255,236,190', 0.16); fxLightPool(ctx, x, Math.round((CR_TOP + 124) / 2) + 4, 42, 12, '255,236,190', 0.1); }
+    else { fxLightPool(ctx, x, 85, 34, 7, '255,236,190', 0.16); fxLightPool(ctx, x, 112, 40, 9, '255,236,190', 0.12); }
   }
   if (SET.gfx === 'low') return;
   // Blitzlichter im Publikum (mehr bei Nacht und kurz vor dem Ziel)

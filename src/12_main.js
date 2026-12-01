@@ -62,6 +62,7 @@ function startGameForUser(fresh) {
     toast(`Willkommen zurück bei <b>${esc(S.company)}</b>, ${esc(currentAccount().name)}!`, 'good');
     let again = false; try { again = localStorage.getItem('at_tour_again') === '1'; localStorage.removeItem('at_tour_again'); } catch (e) { /* egal */ }
     if (!S.tutDone || again) setTimeout(() => tourStart(again), 600);
+    else newsMaybe();
   } else {
     newState('Pixel Motors'); S.speed = 0;
     renderTopbar(); renderNav(); setTab('home');

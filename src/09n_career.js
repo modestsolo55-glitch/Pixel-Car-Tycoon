@@ -121,6 +121,7 @@ TABS.career = {
     <div class="flex" style="margin-bottom:8px">
       <button class="btn ${round === 'main' ? 'yellow' : 'gray'}" data-act="cround" data-v="main">Runde 1 (${nMain}/${BOSSES.length})</button>
       <button class="btn ${round === 'elite' ? 'yellow' : c.gold ? 'gray' : 'lock'}" data-act="cround" data-v="elite">★ Elite (${c.gold ? nEl + '/' + ELITE.length : 'gesperrt'})</button></div>
+    ${round === 'elite' && c.gold ? `<div class="card" style="box-shadow:0 0 0 3px var(--cyan, #73eff7)"><b>Tipp für die Elite:</b> Diese Gegner fahren die 1/4 Meile in 12 bis 10 Sekunden. Das schaffst du nur mit <b>Allrad (AWD)</b> oder <b>Elektro</b> – mit Hinterradantrieb drehen die Reifen zu stark durch. Schau im Auto-Designer auf die 1/4-Meilen-Zeit.</div>` : ''}
     <div class="panel"><div class="pbar"><i style="width:${n / list.length * 100}%"></i><em>${bar}</em></div>
       <div class="flex" style="margin-top:6px"><span class="lbl" style="margin:0">Dein Auto</span><select data-inp="rcar" style="flex:1">${raceOptions(RSEL.modelId)}</select></div></div>
     <div class="cards">${list.map((b, i) => {

@@ -55,7 +55,7 @@ function streetStep(R, dt) {
       R.cfg.opp = { design: o.design, engine: o.engine, name: o.name, brand: o.brand, react: o.react, skill: o.skill };
       R.oc = computeCar(o.design, o.engine);
       const ov = R.ov = new Vehicle(R.oc); ov.launched = true; ov.locked = true; ov.x = pv.x - 14; ov.v = pv.v + 4; ov.gear = Math.max(1, pv.gear);
-      const lane = R.lane === 1 ? pick([0, 2]) : 1;                              // Herausforderer kommt auf der Nachbarspur
+      const lane = pick([R.lane - 1, R.lane + 1].filter(l => l >= 0 && l < CR_LANES));                              // Herausforderer kommt auf der Nachbarspur
       R.street = { st: 'approach', lane, o, t: 0 };
       R.traffic = R.traffic.filter(cc => cc.lane !== lane);
     }
@@ -167,6 +167,7 @@ function cruisePlusCars(items, ctx, W, camX, sh) {
 function cruiseDrawScenery(ctx, W) {
   const R = RACE;
   cruiseWorldBack(ctx, W, -W(0) / PPM);
+  ctx.save(); ctx.translate(0, R.bgDy || 0);
   const mx = R.nextMeet, x = W(mx);
   if (x > -140 && x < RW_ + 40) {
     const night = _raceBG.T.night;
@@ -177,12 +178,13 @@ function cruiseDrawScenery(ctx, W) {
     guests.forEach((d, i) => { d.cls = BODIES[d.body].cls; const m = miniCar(d); ctx.drawImage(m.cv, x + i * 26, 74 - m.gy * 0.5, m.W * 0.5, m.H * 0.5); });
     if (night) fxLightPool(ctx, x + 50, 72, 60, 6, '255,75,208', 0.2);
   }
+  ctx.restore();
   const s = R.street;
   if (s && s.target && (s.st === 'race' || s.st === 'leave')) {
     const fx = W(s.target);
     if (fx > -20 && fx < RW_ + 20) {
-      for (let y = 75; y < 124; y += 2) for (let k = 0; k < 3; k++) { ctx.fillStyle = ((y >> 1) + k) % 2 ? '#f4f4f4' : '#1a1c2c'; ctx.fillRect(fx + k * 2, y, 2, 2); }
-      cxText(ctx, 'ZIEL', fx + 3, 64, '#ffcd75', 1, 'c', '#000');
+      for (let y = CR_TOP; y < 124; y += 2) for (let k = 0; k < 3; k++) { ctx.fillStyle = ((y >> 1) + k) % 2 ? '#f4f4f4' : '#1a1c2c'; ctx.fillRect(fx + k * 2, y, 2, 2); }
+      cxText(ctx, 'ZIEL', fx + 3, CR_TOP - 11, '#ffcd75', 1, 'c', '#000');
     }
   }
 }

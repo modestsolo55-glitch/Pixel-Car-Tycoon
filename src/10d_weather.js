@@ -50,7 +50,7 @@ function drawWetRoad(ctx, W, camX) {
 
 // ---------- Gischt / Pulverschnee hinter den Hinterrädern ----------
 function sprayEmit(R, who, v, s, x0, y0) {
-  const T = _raceBG.T; if (!(T.wet || T.snow) || v.v < 2) return;
+  const T = _raceBG.T; if (!(T.wet || T.snow || (R.cruise && R.rainK > 0.4)) || v.v < 2) return;
   R.spray = R.spray || [];
   const rw = s.wheels[0], wx = x0 + rw.x - rw.r * 0.6, wy = y0 + rw.y + rw.r - 1;
   const n = Math.min(6, Math.floor(v.v / 9) + (Math.random() < (v.v % 9) / 9 ? 1 : 0)) + (v.slip > 0.2 ? 3 : 0);
@@ -72,16 +72,16 @@ function drawSpray(ctx) {
 
 // ---------- nach der Szene: Regen, Blitze, Linsentropfen ----------
 function drawRain(ctx, camX) {
-  const R = RACE, t = R.t;
+  const R = RACE, t = R.t, K = R.cruise && _raceBG.T.weather !== 'rain' ? (R.rainK || 0) : 1;
   // Wolkenbänder, die über den Himmel ziehen
   for (let i = 0; i < 7; i++) {
     const x = ((hash2(i, 31) * (RW_ + 120) - t * (4 + i) - camX * PPM * 0.03) % (RW_ + 120) + RW_ + 120) % (RW_ + 120) - 60;
-    ctx.fillStyle = 'rgba(30,36,52,0.45)'; ctx.beginPath(); ctx.ellipse(x, 6 + hash2(i, 32) * 18, 40 + hash2(i, 33) * 30, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(30,36,52,${(0.45 * K).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x, 6 + hash2(i, 32) * 18, 40 + hash2(i, 33) * 30, 7, 0, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = 'rgba(18,26,44,0.26)'; ctx.fillRect(0, 0, RW_, HUD_Y);
+  ctx.fillStyle = `rgba(18,26,44,${(0.26 * K).toFixed(3)})`; ctx.fillRect(0, 0, RW_, HUD_Y);
   // Blitz: zufällig alle 5–11 s, doppeltes Aufflackern, Donner kommt verzögert
   if (R.boltNext == null) R.boltNext = t + 2.5 + Math.random() * 4;
-  if (t >= R.boltNext) { R.boltT = t; R.boltX = 30 + Math.random() * (RW_ - 60); R.boltSeed = Math.random() * 1000; R.boltNext = t + 5 + Math.random() * 6; thunderSound(0.25 + Math.random() * 0.8); }
+  if (t >= R.boltNext && K > 0.75) { R.boltT = t; R.boltX = 30 + Math.random() * (RW_ - 60); R.boltSeed = Math.random() * 1000; R.boltNext = t + 5 + Math.random() * 6; thunderSound(0.25 + Math.random() * 0.8); }
   const bt = R.boltT != null ? t - R.boltT : 99;
   const flash = bt < 0.6 ? Math.max(0, (bt < 0.08 ? 1 : bt < 0.14 ? 0.25 : bt < 0.22 ? 0.85 : 1 - (bt - 0.22) / 0.38)) : 0;
   if (flash > 0.3 && bt < 0.3) {
@@ -93,17 +93,17 @@ function drawRain(ctx, camX) {
   // Regen: hinten fein und langsamer, vorne lange schräge Striche
   const wind = 0.28;
   ctx.fillStyle = 'rgba(170,200,235,0.35)';
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 90 * K; i++) {
     const y = (hash2(i, 2) * 150 + t * 190) % 150 - 12, x = ((hash2(i, 1) * RW_ - y * wind - t * 40 + camX * PPM * 0.2) % RW_ + RW_) % RW_;
     ctx.fillRect(Math.round(x), Math.round(y), 0.5, 3);
   }
   ctx.fillStyle = 'rgba(205,225,250,0.6)';
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 110 * K; i++) {
     const y = (hash2(i, 12) * 150 + t * 330) % 150 - 12, x = ((hash2(i, 11) * RW_ - y * wind - t * 70 + camX * PPM * 0.45) % RW_ + RW_) % RW_;
     ctx.fillRect(Math.round(x), Math.round(y), 1, 3); ctx.fillRect(Math.round(x - 1), Math.round(y + 3), 1, 3);
   }
   // Aufspritzende Tropfen auf der Fahrbahn
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 34 * K; i++) {
     const ph = (t * 3 + hash2(i, 40)) % 1, cyc = Math.floor(t * 3 + hash2(i, 40));
     const x = Math.round(hash2(i, cyc) * RW_), y = hash2(i + 50, cyc) > 0.5 ? 78 + Math.round(hash2(i + 60, cyc) * 16) : 99 + Math.round(hash2(i + 70, cyc) * 25);
     if (ph > 0.35) continue;
@@ -114,7 +114,7 @@ function drawRain(ctx, camX) {
   // Blitz erhellt die ganze Szene
   if (flash > 0) { ctx.fillStyle = `rgba(225,235,255,${(flash * 0.5).toFixed(3)})`; ctx.fillRect(0, 0, RW_, HUD_Y); }
   // Tropfen auf der Kameralinse: laufen langsam herunter
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 7 * K; i++) {
     const life = (t * (0.08 + hash2(i, 90) * 0.06) + hash2(i, 91)) % 1, cyc = Math.floor(t * (0.08 + hash2(i, 90) * 0.06) + hash2(i, 91));
     const x = 10 + hash2(i, cyc + 100) * (RW_ - 20), y = 4 + hash2(i, cyc + 200) * 50 + life * life * 50, r = 1.5 + hash2(i, 92) * 2;
     ctx.fillStyle = 'rgba(200,220,255,0.13)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();

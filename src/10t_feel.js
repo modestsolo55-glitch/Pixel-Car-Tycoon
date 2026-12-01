@@ -1,0 +1,237 @@
+/* =============================================================================
+   Teil 10t: Spielgefühl
+   - Schalten mit Ruck, Glocke und Serie bei perfektem Gangwechsel
+   - Reifenquietschen, Fahrtwind, Echo im Tunnel, Motorklang je Motorart
+   - Tempo spüren: Speed-Linien, Leitpfosten, leichtes Rütteln
+   - Verkehr: blinkt und wechselt die Spur, dazu Lastwagen, Busse, Motorräder
+   - Wetter beim Cruisen: Regen zieht auf (weniger Grip) und hört wieder auf
+   - Tipps beim ersten Mal, „Was ist neu“, Grafik passt sich dem Gerät an
+   ============================================================================= */
+
+// ---------- Motorklang je Motorart (Wellenformen, Brummen, Filter) ----------
+const ENGINE_TONE = {
+  i4:     { w: ['sawtooth', 'square', 'sawtooth'], g: [0.5, 0.25, 0.25], lfo: 0.1,  lp: [520, 1700], q: 3 },
+  i6:     { w: ['sawtooth', 'triangle', 'sine'],   g: [0.45, 0.3, 0.2],  lfo: 0.08, lp: [440, 1500], q: 2 },
+  v6:     { w: ['sawtooth', 'square', 'sawtooth'], g: [0.5, 0.3, 0.15],  lfo: 0.25, lp: [420, 1400], q: 3 },
+  v8:     { w: ['sawtooth', 'square', 'triangle'], g: [0.55, 0.42, 0.15], lfo: 0.48, lp: [320, 1150], q: 4 },
+  v10:    { w: ['sawtooth', 'sawtooth', 'square'], g: [0.42, 0.25, 0.2], lfo: 0.14, lp: [620, 2300], q: 2 },
+  v12:    { w: ['sawtooth', 'sawtooth', 'square'], g: [0.4, 0.25, 0.22], lfo: 0.1,  lp: [680, 2500], q: 2 },
+  w16:    { w: ['sawtooth', 'square', 'sine'],     g: [0.55, 0.36, 0.2], lfo: 0.2,  lp: [300, 1050], q: 3 },
+  rotary: { w: ['square', 'sawtooth', 'square'],   g: [0.5, 0.3, 0.22],  lfo: 0.03, lp: [760, 2600], q: 5 },
+  flat6:  { w: ['sawtooth', 'square', 'sawtooth'], g: [0.45, 0.35, 0.25], lfo: 0.32, lp: [520, 2000], q: 6 },
+  hybrid: { w: ['sawtooth', 'square', 'sine'],     g: [0.45, 0.25, 0.2], lfo: 0.1,  lp: [500, 1500], q: 3 }
+};
+
+// ---------- Schalten: Ruck, Klang, Serie ----------
+function shiftFeel(R, q) {
+  const pv = R.pv;
+  pv.vF = (pv.vF || 0) + 3.2; pv.vR = (pv.vR || 0) - 1.6;                        // Zugkraft kurz weg: Nase nickt, dann drückt es wieder
+  pv.camOff = (pv.camOff || 0) - 0.25;
+  popSound(0.09, 170);                                                           // dumpfes Einrasten
+  try { if (navigator.vibrate) navigator.vibrate(q === 'perfect' ? [12, 30, 12] : 10); } catch (e) { /* egal */ }
+  if (q === 'perfect') {
+    R.pStreak = (R.pStreak || 0) + 1; R.flashT = R.t;
+    chime(R.pStreak);
+    if (R.pStreak > 1) raceMsg('PERFEKT x' + R.pStreak + '!', '#a7f070', 0.9);
+  } else R.pStreak = 0;
+}
+/** kurze Glocke, wird mit der Serie höher */
+function chime(n = 1) {
+  if (!AUD || !RACE || RACE.muted) return;
+  try {
+    const now = AUD.currentTime, base = 880 * Math.pow(2, Math.min(n - 1, 5) / 12);
+    [base, base * 1.5].forEach((f, i) => {
+      const o = AUD.createOscillator(), g = AUD.createGain(); o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, now + i * 0.06); g.gain.exponentialRampToValueAtTime(0.05, now + i * 0.06 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.25);
+      o.connect(g); g.connect(AUD.destination); o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.3);
+    });
+  } catch (e) { /* egal */ }
+}
+
+// ---------- Geräusche: Reifen, Wind, Tunnel-Echo ----------
+function feelAudioInit(R) {
+  if (!AUD || !R.snd || R.snd.feel) return;
+  try {
+    const mk = (type, f, q) => { const s = AUD.createBufferSource(), fl = AUD.createBiquadFilter(), g = AUD.createGain(); s.buffer = noiseBuffer(); s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(AUD.destination); s.start(); return { s, fl, g }; };
+    const sq = mk('bandpass', 2000, 9), wind = mk('lowpass', 500, 0.7);
+    const send = AUD.createGain(), dl = AUD.createDelay(0.5), fb = AUD.createGain(), wet = AUD.createGain();
+    send.gain.value = 0; dl.delayTime.value = 0.085; fb.gain.value = 0.42; wet.gain.value = 0.8;
+    send.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(AUD.destination);
+    R.snd.p.out.connect(send); sq.g.connect(send);
+    R.snd.feel = { sq, wind, send };
+  } catch (e) { R.snd.feel = { broken: true }; }
+}
+function feelAudioUpdate(R) {
+  const F = R.snd && R.snd.feel; if (!F || F.broken) return;
+  const now = AUD.currentTime, pv = R.pv, m = R.muted;
+  const burn = !pv.launched && R.inp.burnout && R.inp.gas;
+  const slip = burn ? 0.9 : pv.slip > 0.12 && pv.v > 0.5 ? pv.slip : 0;
+  F.sq.g.gain.setTargetAtTime(m ? 0 : clamp((slip - 0.1) * 1.3, 0, 1) * 0.07, now, 0.04);
+  F.sq.fl.frequency.setTargetAtTime(1700 + slip * 700 + Math.sin(R.t * 23) * 120, now, 0.03);
+  const kmh = pv.v * 3.6;
+  F.wind.g.gain.setTargetAtTime(m ? 0 : Math.min(0.06, Math.pow(kmh / 260, 2) * 0.06), now, 0.2);
+  F.wind.fl.frequency.setTargetAtTime(400 + kmh * 6, now, 0.2);
+  F.send.gain.setTargetAtTime(R.cruise && R.inTunnel && !m ? 0.55 : 0, now, 0.15);
+}
+
+// ---------- Tempo spüren ----------
+function drawSpeedFx(ctx, W, camX) {
+  const R = RACE, kmh = R.pv.v * 3.6, low = SET.gfx === 'low';
+  if (R.cruise) {                                                                  // Leitpfosten vorne und hinten an der Strasse
+    for (let k = Math.floor(camX / 25) - 1; k < camX / 25 + RW_ / PPM / 25 + 1; k++) {
+      const x = W(k * 25 + 7), y = CR_TOP - 7;
+      ctx.fillStyle = '#e8eaf0'; ctx.fillRect(x, y, 1.5, 7); ctx.fillStyle = '#1a1c2c'; ctx.fillRect(x, y + 1, 1.5, 1.5); ctx.fillStyle = '#ffb030'; ctx.fillRect(x, y + 1.5, 1.5, 0.5);
+    }
+  }
+  if (low || kmh < 110) return;
+  const a = clamp((kmh - 110) / 160, 0, 1), n = Math.round(6 + a * 20), len = 14 + kmh / 7;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const sp = 0.6 + hash2(i, 501) * 0.8, y = 6 + hash2(i, 502) * (HUD_Y - 14);
+    const x = RW_ + 40 - ((R.t * kmh * 4.5 * sp + hash2(i, 503) * (RW_ + 80)) % (RW_ + 80));
+    ctx.fillStyle = `rgba(230,240,255,${(0.05 + a * 0.13 * sp).toFixed(3)})`; ctx.fillRect(Math.round(x), Math.round(y), Math.round(len * sp), 0.5);
+  }
+  ctx.restore();
+}
+function drawSpeedFxFront(ctx, W, camX) {
+  const R = RACE;
+  if (R.cruise) for (let k = Math.floor(camX / 25) - 1; k < camX / 25 + RW_ / PPM / 25 + 1; k++) {   // vordere Leitpfosten (laufen schneller vorbei)
+    const x = W(k * 25 + 19), y = 118;
+    ctx.fillStyle = '#f4f4f8'; ctx.fillRect(x, y, 2, 8); ctx.fillStyle = '#1a1c2c'; ctx.fillRect(x, y + 1, 2, 2); ctx.fillStyle = '#ff4b30'; ctx.fillRect(x, y + 2, 2, 0.5);
+  }
+  if (R.flashT != null && R.t - R.flashT < 0.3) {                               // grüner Rand beim perfekten Schalten
+    const a = 1 - (R.t - R.flashT) / 0.3;
+    ctx.strokeStyle = `rgba(167,240,112,${(a * 0.7).toFixed(3)})`; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, RW_ - 3, HUD_Y - 3);
+  }
+}
+/** leichtes Rütteln bei hohem Tempo (nur wenn Kamerawackeln an) */
+function speedShake(R) { const kmh = R.pv.v * 3.6; if (SET.shake && kmh > 170) R.shake = Math.max(R.shake, (kmh - 170) / 230); }
+
+// ---------- Verkehr: Spurwechsel mit Blinker ----------
+function trafficAI(R, dt) {
+  const pv = R.pv;
+  for (const c of R.traffic) {
+    if (c.laneF == null) c.laneF = c.lane;
+    if (c.blink > 0) {
+      c.blink -= dt;
+      if (c.blink <= 0) {
+        const busy = R.traffic.some(o => o !== c && (o.lane === c.want || Math.round(o.laneF) === c.want) && o.x > c.x - c.len - 5 && o.x - o.len < c.x + 6);
+        const pBusy = Math.abs(R.laneF - c.want) < 0.6 && pv.x > c.x - c.len - 4 && pv.x - 4.5 < c.x + 4;
+        if (!busy && !pBusy && !(c.want === 0 && cwCountryAt(c.x))) c.lane = c.want;
+        c.want = null;
+      }
+    } else if (c.kind !== 'bus' && c.x > pv.x - 10) {
+      const front = R.traffic.find(o => o !== c && o.lane === c.lane && o.x > c.x && o.x - o.len - c.x < 14 && o.v < c.v);
+      if (Math.random() < dt * (front ? 0.7 : 0.09) && Math.abs(c.laneF - c.lane) < 0.05) {
+        const opts = [c.lane - 1, c.lane + 1].filter(l => l >= 0 && l < CR_LANES && !(l === 0 && cwCountryAt(c.x + 40)));
+        if (opts.length) { c.want = pick(opts); c.blink = 1.4; }
+      }
+    }
+    c.laneF += clamp(c.lane - c.laneF, -dt * 1.1, dt * 1.1);
+  }
+}
+/** Blinker (orange, blinkt) am Heck und an der Front */
+function drawBlinker(ctx, c, x0, frontX, gy) {
+  if (!(c.blink > 0) || Math.floor(c.blink * 3.2) % 2) return;
+  ctx.fillStyle = '#ffb020'; ctx.fillRect(x0 + 1, gy - 8, 2, 2); ctx.fillRect(frontX - 3, gy - 8, 2, 2);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,170,40,0.35)'; ctx.beginPath(); ctx.arc(x0 + 2, gy - 7, 4, 0, Math.PI * 2); ctx.arc(frontX - 2, gy - 7, 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+
+// ---------- Lastwagen, Busse, Motorräder (Pixelbilder, 3-fach aufgelöst) ----------
+const BIG_KINDS = { truck: { len: 7.6, v: [10, 17] }, bus: { len: 10, v: [10, 16] }, bike: { len: 2.1, v: [18, 30] } };
+const _bigCache = {};
+function bigVehicle(kind, col, night) {
+  const key = kind + col + (night ? 'n' : ''); if (_bigCache[key]) return _bigCache[key];
+  const SC = 3, L = Math.round(BIG_KINDS[kind].len * PPM), H = kind === 'bike' ? 24 : kind === 'truck' ? 42 : 40, gyOff = 1;
+  const cv = document.createElement('canvas'); cv.width = (L + 4) * SC; cv.height = (H + 2) * SC;
+  const g = cv.getContext('2d'); g.scale(SC, SC);
+  const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const base = H, dark = shadeHex(col, -0.35), light = shadeHex(col, 0.25);
+  const wheel = (cx, rr) => { g.fillStyle = '#14141a'; g.beginPath(); g.arc(cx, base - rr, rr, 0, Math.PI * 2); g.fill(); g.fillStyle = '#8a90a0'; g.beginPath(); g.arc(cx, base - rr, rr * 0.45, 0, Math.PI * 2); g.fill(); g.fillStyle = '#3a3e48'; g.fillRect(cx - 0.5, base - rr - 0.5, 1, 1); };
+  if (kind === 'truck') {
+    r(0, 4, 98, 28, '#e8eaf0'); r(0, 4, 98, 1, '#ffffff'); r(0, 31, 98, 1, '#a8acb8');                       // Koffer
+    r(4, 10, 90, 8, col); r(4, 18, 90, 1, dark);                                                             // Firmenstreifen
+    for (let x = 6; x < 92; x += 7) r(x, 22, 1, 8, '#c8ccd4');
+    r(0, 32, L - 2, 4, '#2a2b33');                                                                           // Rahmen
+    r(100, 12, 32, 24, col); r(100, 12, 32, 1, light); r(124, 15, 9, 9, '#9ac8e8'); r(124, 15, 9, 1, '#d8f0ff');   // Kabine + Scheibe
+    r(103, 15, 15, 9, '#9ac8e8'); r(110, 15, 1, 20, dark); r(126, 28, 6, 3, '#d0d4dc'); r(130, 26, 3, 3, night ? '#fff8d0' : '#e8e4c0');
+    r(0, 26, 2, 3, '#d82838'); r(98, 6, 2, 30, '#3a3e48');
+    wheel(16, 6); wheel(30, 6); wheel(118, 6);
+  } else if (kind === 'bus') {
+    r(1, 6, L - 2, 30, col); r(1, 6, L - 2, 1, light); r(1, 33, L - 2, 3, dark);
+    r(4, 10, L - 12, 10, '#22263a'); for (let x = 4; x < L - 10; x += 16) { r(x + 1, 11, 13, 8, night ? '#ffe8a0' : '#9ac8e8'); r(x + 1, 11, 13, 1, night ? '#fff4c8' : '#d8f0ff'); }
+    r(L - 9, 9, 7, 14, '#9ac8e8'); r(L - 24, 22, 10, 13, '#22263a'); r(L - 23, 23, 8, 11, '#9ac8e8');     // Frontscheibe, Tür
+    r(L - 30, 7, 26, 3, '#1a1c2c'); r(L - 29, 8, 24, 1, '#ffb030');                                       // Zielanzeige
+    r(1, 26, 2, 4, '#d82838'); r(L - 3, 28, 2, 3, night ? '#fff8d0' : '#e8e4c0');
+    wheel(28, 6); wheel(L - 34, 6);
+  } else {
+    r(8, 13, 16, 3, col); r(10, 11, 8, 2, light);                                                         // Tank / Verkleidung
+    r(4, 16, 22, 2, '#2a2b33'); r(26, 9, 6, 8, col); r(30, 9, 3, 3, '#9ac8e8');                          // Rahmen, Front
+    r(13, 4, 6, 7, '#22263a'); r(16, 0, 6, 5, col); r(20, 1, 2, 2, '#9ac8e8');                            // Fahrer + Helm
+    r(19, 8, 7, 2, '#22263a'); r(12, 11, 3, 6, '#22263a');
+    r(1, 14, 2, 2, '#d82838'); r(32, 12, 2, 2, night ? '#fff8d0' : '#e8e4c0');
+    wheel(6, 5); wheel(31, 5);
+  }
+  return (_bigCache[key] = { cv, W: L + 4, H: H + 2, ox: 0, L, gy: H - gyOff + 1 });
+}
+
+// ---------- Wetter beim Cruisen ----------
+function cruiseWeatherStep(R, dt) {
+  const T = _raceBG.T;
+  if (T.weather) { R.rainK = 0; return; }                                         // Strecken mit festem Wetter (Hafen, Alpen, Vulkan)
+  const Wx = R.wx || (R.wx = { rain: false, next: R.t + 70 + Math.random() * 90 });
+  if (R.t > Wx.next) {
+    Wx.rain = !Wx.rain; Wx.next = R.t + (Wx.rain ? 40 + Math.random() * 50 : 90 + Math.random() * 120);
+    raceMsg(Wx.rain ? 'ES REGNET - WENIGER GRIP!' : 'DER REGEN HÖRT AUF', Wx.rain ? '#73eff7' : '#ffcd75', 2.2);
+  }
+  R.rainK = clamp((R.rainK || 0) + (Wx.rain ? dt / 7 : -dt / 9), 0, 1);
+  if (R.gripBase == null) { R.pc = Object.assign({}, R.pc); R.pv.c = R.pc; R.gripBase = R.pc.grip; }
+  R.pc.grip = R.gripBase * (1 - 0.18 * R.rainK);
+}
+/** nasse Fahrbahn: dunkler, mit Spiegelstreifen */
+function drawCruiseWet(ctx, W, camX) {
+  const R = RACE, k = R.rainK || 0; if (k < 0.02) return;
+  ctx.fillStyle = `rgba(20,30,55,${(0.22 * k).toFixed(3)})`; ctx.fillRect(0, CR_TOP, RW_, 124 - CR_TOP);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = Math.floor(camX / 9) - 1; i < camX / 9 + RW_ / PPM / 9 + 1; i++) {
+    const x = W(i * 9 + hash2(i, 61) * 4), y = CR_TOP + 3 + hash2(i, 62) * (118 - CR_TOP);
+    ctx.fillStyle = `rgba(170,200,240,${(0.12 * k).toFixed(3)})`; ctx.fillRect(x, Math.round(y), 10 + hash2(i, 63) * 18, 0.5);
+  }
+  ctx.restore();
+}
+
+// ---------- Tipps und „Was ist neu“ ----------
+function tipOnce(id, html, ms = 9000) {
+  if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
+  toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
+}
+const NEWS_VER = 4;
+function newsHTML() {
+  const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
+  return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Pedale wie bei Pixel Car Racer', 'Gas rechts, Bremse/Kupplung links. + und − in den Einstellungen links oder rechts.')}
+    ${li('Mehr Spuren beim Cruisen', 'Wähle 3 bis 6 Spuren unter Rennen → Cruisen.')}
+    ${li('Cruise-Welt', 'Tankstellen und Tuning-Shops zum Anhalten, Tunnel, Landstrasse mit Gegenverkehr, Regen, Lastwagen, Busse und Motorräder, die blinken und die Spur wechseln.')}
+    ${li('Elite-Runde', 'Nach dem Karriere-Titel warten 9 stärkere Gegner – am Ende das Tokio-Phantom.')}
+    ${li('Neue Strecke: Tokio', 'Neon, Funkturm und Stadtautobahn (ab Level 16).')}
+    ${li('Mehr Gefühl', 'Schaltruck, Glocke bei perfektem Schalten, Reifenquietschen, Fahrtwind, Echo im Tunnel und eigener Klang für jede Motorart.')}
+    <div class="flex" style="margin-top:8px"><span class="sp"></span><button class="btn green" data-act="close">Los geht's!</button></div>`;
+}
+function newsMaybe() {
+  if (!S) return;
+  if (!S.tutDone) { S.newsSeen = NEWS_VER; return; }
+  if (S.newsSeen === NEWS_VER) return;
+  S.newsSeen = NEWS_VER; setTimeout(() => openModal(newsHTML(), true), 900);
+}
+
+// ---------- Grafik passt sich an: ruckelt es, wird automatisch auf „Niedrig“ gestellt ----------
+function perfTrack(R, now) {
+  if (SET.gfxManual || SET.gfx === 'low' || document.hidden || R.manual) return;
+  const P = R.perf || (R.perf = { last: now, acc: 0, n: 0, t0: now });
+  const d = now - P.last; P.last = now;
+  if (d > 0 && d < 250) { P.acc += d; P.n++; }
+  if (now - P.t0 > 6000) {
+    if (P.n > 30 && P.acc / P.n > 25) { SET.gfx = 'low'; saveSettings(); raceMsg('GRAFIK AUTOMATISCH AUF NIEDRIG', '#94b0c2', 2.2); }
+    P.t0 = now; P.acc = 0; P.n = 0;
+  }
+}

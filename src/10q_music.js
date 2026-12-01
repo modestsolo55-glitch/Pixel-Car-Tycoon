@@ -107,6 +107,7 @@ let _lastGas = false;
 function engineExtras() {
   const R = RACE; if (!R || !R.snd || !AUD) return;
   engineGrit(R.snd.p); engineGrit(R.snd.o);
+  feelAudioInit(R); feelAudioUpdate(R);
   const V = R.snd.p, now = AUD.currentTime;
   if (V && V.sub) V.sub.frequency.setTargetAtTime(Math.max(12, R.pv.rpm / 60 * 2), now, 0.03);
   // Gas weg bei hoher Drehzahl → Knallen und Blubbern im Auspuff
