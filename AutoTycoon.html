@@ -2013,9 +2013,9 @@ function drawCarSprite(d, opt) {
     if (paint === 'pearl') {                             // Perleffekt: Farbton wandert mit dem Lichteinfall
       const alt = [rgb[2] * 0.7 + rgb[0] * 0.3, rgb[0] * 0.7 + rgb[1] * 0.3, rgb[1] * 0.7 + rgb[2] * 0.3];
       c = mixRGB(c, shadeRGB(alt, s), clamp(f * 0.8 + Math.sin(x * 0.05) * 0.2, 0, 0.85));
-      if (hash2(x * 5 + 1, k * 3) > 0.975) c = shadeRGB(c, 0.6);
+      if (hash2(x * 5 + 1, k * 3) > 0.992) c = shadeRGB(c, 0.5);
     }
-    if (paint === 'metallic') { c = shadeRGB(c, (hash2(x >> 1, k >> 1) - 0.5) * 0.06 + Math.sin(x * 0.09 / (CAR_SC || 1)) * 0.035); if (hash2(x * 3 + 7, k * 5) > 0.994) c = shadeRGB(c, 0.28); }
+    if (paint === 'metallic') { c = shadeRGB(c, (hash2(x >> 1, k >> 1) - 0.5) * 0.03 + Math.sin(x * 0.09 / (CAR_SC || 1)) * 0.035); if (hash2(x * 3 + 7, k * 5) > 0.994) c = shadeRGB(c, 0.28); }
     return c;
   }
 
@@ -2038,6 +2038,7 @@ function drawCarSprite(d, opt) {
   }
   // ---------- 2) Karosserie einfärben (Schattierung, Streifen, Aufkleber) ----------
   const doors = B.doors.slice().sort((a, b) => a - b);
+  const GLOSSY = ['gloss', 'metallic', 'candy', 'pearl', 'chameleon', 'gold'].includes(paint || 'gloss');
   const flameX0 = B.wf - R - 20 * Q;
   for (let x = 0; x < L; x++) {
     const refTop = Math.min(beltY, top[x]);
@@ -2126,17 +2127,23 @@ function drawCarSprite(d, opt) {
           if (dd < 0.5 * Q) col = [214, 70, 120]; else if (dd < rr) col = shadeRGB([255, 183, 208], lvl >= 4 ? 0.1 : dd > rr - 0.8 ? -0.12 : 0);
         }
       }
+      if (yc <= beltY && GLOSSY) {                       // Glanzlack: oben spiegelt der Himmel, scharfe Horizontlinie, darunter der Boden
+        const hgt = Math.max(1, refTop - bot[x]), hz = 0.47 + 0.035 * Math.sin(x / L * Math.PI * 2 + 0.6), dz = (f - hz) * hgt;
+        if (f > hz && f < 0.86) col = mixRGB(col, [214, 230, 255], 0.07 * clamp((f - hz) / 0.12, 0, 1));
+        if (dz > -0.45 * Q && dz < 0.45 * Q) col = shadeRGB(col, -0.13);
+        else if (dz >= 0.45 * Q && dz < 1.4 * Q) col = shadeRGB(col, 0.09);
+      }
       put(x, k, Crgb(col), M_BODY);
     }
   }
   // ---------- 2b) Volumen (gezeichnete Autos): Kotflügel wölben sich, Enden runden sich ab, Kanten glänzen ----------
-  if (ART) {
-    const vol = new Float32Array(W * H), solid = v => v === M_BODY || v === M_GLASS || v === M_TRIM;
+  {
+    const vol = new Float32Array(W * H), solid = v => v === M_BODY || v === M_GLASS || v === M_TRIM, vk = ART ? 1 : 0.75;
     for (let sy = 0; sy < H; sy++) {                                   // Rundung nach vorne/hinten: Zeilenränder dunkler
       let a = -1, b = -1;
       for (let sx = 0; sx < W; sx++) if (solid(mask[sy * W + sx])) { if (a < 0) a = sx; b = sx; }
       if (a < 0) continue;
-      for (let sx = a; sx <= b; sx++) { const e = Math.min(sx - a, b - sx) / (3.5 * Q); if (e < 1) vol[sy * W + sx] -= 0.22 * (1 - e) * (1 - e); }
+      for (let sx = a; sx <= b; sx++) { const e = Math.min(sx - a, b - sx) / (3.5 * Q); if (e < 1) vol[sy * W + sx] -= 0.22 * vk * (1 - e) * (1 - e); }
     }
     for (const w of wheels) {                                          // Kotflügel-Wölbung über jedem Rad
       const span = 6 * Q;
@@ -2144,14 +2151,14 @@ function drawCarSprite(d, opt) {
         const x = sx - ox, k = gy - 1 - sy, dx = x + 0.5 - w.x, dk = k + 0.5 - archY, dd = Math.sqrt(dx * dx + dk * dk);
         if (dk < -R * 0.2 || dd < ra || dd > ra + span) continue;
         const t = (dd - ra) / span;
-        vol[sy * W + sx] += t < 0.16 ? -0.1 : 0.17 * Math.pow(1 - t, 1.5) * clamp(0.4 + dk / (ra + span), 0, 1.2);
+        vol[sy * W + sx] += (t < 0.16 ? -0.1 : 0.17 * Math.pow(1 - t, 1.5) * clamp(0.4 + dk / (ra + span), 0, 1.2)) * vk;
       }
     }
     for (let x = 0; x < L; x++) {                                      // Glanzkante unter der Oberkante (Dach, Haube, Heck)
       let k = Math.ceil(top[x]) + 1; while (k > bot[x] && !solid(mAt(x, k))) k--;
       if (mAt(x, k) !== M_BODY) continue;
       const sy = row(k);
-      if (sy + 3 < H) { vol[(sy + 2) * W + ox + x] += 0.32; vol[(sy + 3) * W + ox + x] += 0.12; }
+      if (sy + 3 < H) { vol[(sy + 2) * W + ox + x] += 0.32 * vk; vol[(sy + 3) * W + ox + x] += 0.12 * vk; }
     }
     for (let i = 0; i < W * H; i++) if (vol[i] && mask[i] === M_BODY) { const u = unC(pb.d[i]); pb.d[i] = Crgb(shadeRGB([u[0], u[1], u[2]], clamp(vol[i], -0.5, 0.5))); }
   }
@@ -2536,7 +2543,8 @@ function drawCarSprite(d, opt) {
   for (let x = -3 * Q; x < L + 3 * Q; x++) {
     const nearW = wheels.some(w => Math.abs(x - w.x) < R);
     const gf = d.glow && d.glow !== 'none' && !nearW ? 0.25 : 1;      // Neon überstrahlt den Schatten
-    for (let t = 0; t < Q; t++) { pb.blend(ox + x, gy + t, Chex('#000000'), (nearW ? 0.55 : 0.38) * gf); pb.blend(ox + x, gy + Q + t, Chex('#000000'), (nearW ? 0.3 : 0.18) * gf); }
+    const e = Math.pow(clamp(Math.min(x + 3 * Q, L + 3 * Q - x) / (7 * Q), 0, 1), 0.7);   // läuft zu den Enden weich aus
+    for (let t = 0; t < Q; t++) { pb.blend(ox + x, gy + t, Chex('#000000'), (nearW ? 0.58 : 0.4) * gf * e); pb.blend(ox + x, gy + Q + t, Chex('#000000'), (nearW ? 0.3 : 0.18) * gf * e); pb.blend(ox + x, gy + 2 * Q + t, Chex('#000000'), (nearW ? 0.12 : 0.06) * gf * e); }
   }
   // Ebenen fürs Rennen trennen: alles am Boden (Radhäuser, Räder, Schatten, Neon) bleibt stehen, die Karosserie federt
   let layers = null;
@@ -2589,12 +2597,14 @@ function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1
     if (free(x, y)) { pbOut.set(x, y, Chex(c)); mark(x, y); }
   }
   // Bremsscheibe + Sattel
-  pb.disc(cx, cy, rimR * 0.8, Chex('#5f636d'));
-  pb.ring(cx, cy, rimR * 0.62, rimR * 0.8, Chex('#767a85'));
-  { const ca = -2.3, px = cx + Math.cos(ca) * rimR * 0.62, py = cy + Math.sin(ca) * rimR * 0.62;
-    pb.rect(Math.floor(px) - Q, Math.floor(py) - Q, 2 * Q, 3 * Q, Chex('#c02838')); pb.rect(Math.floor(px) - Q, Math.floor(py) - Q, Q, Q, Chex('#ff5a68')); }
+  pb.disc(cx, cy, rimR * 0.98, Chex('#26282f'));                                   // dunkles Felgenbett (Tiefe zwischen den Speichen)
+  pb.ring(cx, cy, rimR * 0.5, rimR * 0.8, Chex('#4c505a'));                         // Bremsscheibe
+  for (let y = Math.floor(cy - rimR); y <= cy + rimR; y++) for (let x = Math.floor(cx - rimR); x <= cx + rimR; x++) {   // Bremssattel als Bogen
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, dd = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx);
+    if (a > -2.75 && a < -1.85 && dd > rimR * 0.52 && dd < rimR * 0.78) pb.set(x, y, Chex(dd > rimR * 0.7 || a < -2.62 ? '#ff5a68' : '#c02838'));
+  }
   // Farbe der Felge abhängig von Lichtrichtung (oben links hell)
-  const rimCol = (dx, dy, extra = 0) => { const l = (-dx - dy) / (Math.hypot(dx, dy) + 0.001); return Crgb(shadeRGB(rimRGB, clamp(l * 0.28 + extra, -0.6, 0.6))); };
+  const rimCol = (dx, dy, extra = 0) => { const l = (-dx - dy) / (Math.hypot(dx, dy) + 0.001); return Crgb(shadeRGB(rimRGB, clamp(l * 0.36 + extra, -0.6, 0.6))); };
   const sp = (x, y, c) => { pb.set(x, y, c); if (Q >= 3) { pb.set(x + 0.8, y, c); pb.set(x, y + 0.8, c); } };
   const spoke = (th, r0, r1, wide) => {
     for (let r = r0; r <= r1; r += 0.35 / Q) {
@@ -2607,7 +2617,7 @@ function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1
     const Rr = Math.ceil(r1) + 1;
     for (let y = Math.floor(cy - Rr); y <= cy + Rr; y++) for (let x = Math.floor(cx - Rr); x <= cx + Rr; x++) {
       const dx = x + 0.5 - cx, dy = y + 0.5 - cy, dd = Math.sqrt(dx * dx + dy * dy);
-      if (dd <= r1 && dd > r0) sp(x, y, chrome ? Crgb(shadeRGB([214, 220, 230], clamp((-dx - dy) / (dd + 0.01) * 0.3, -0.4, 0.5))) : rimCol(dx, dy, 0.08));
+      if (dd <= r1 && dd > r0) sp(x, y, chrome ? Crgb(shadeRGB([214, 220, 230], clamp((-dx - dy) / (dd + 0.01) * 0.42 - (dd < r0 + 0.5 * Q ? 0.3 : 0), -0.5, 0.5))) : rimCol(dx, dy, 0.08));
     }
   };
   switch (design) {
@@ -2630,9 +2640,9 @@ function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1
         }
       }
       lip(rimR - Q, rimR, false); break;
-    case 'dish': for (let i = 0; i < 6; i++) spoke(angle + i * Math.PI / 3, 1.2 * Q, rimR - 2 * Q, false); lip(rimR - 2.2 * Q, rimR, true); break;
+    case 'dish': for (let i = 0; i < 6; i++) spoke(angle + i * Math.PI / 3, 1.2 * Q, rimR - 2 * Q, false); lip(rimR - 1.5 * Q, rimR, true); break;
     case 'turbine':
-      for (let i = 0; i < 12; i++) { const a0 = angle + i * Math.PI / 6; for (let r = 1.2; r <= rimR - 0.8; r += 0.3) { const a = a0 + r * 0.3; sp(cx + Math.cos(a) * r, cy + Math.sin(a) * r, rimCol(Math.cos(a), Math.sin(a))); } }
+      for (let i = 0; i < 12; i++) { const a0 = angle + i * Math.PI / 6; for (let r = 1.2; r <= rimR - 0.8; r += 0.25) { const a = a0 + (r / rimR) * 0.9; sp(cx + Math.cos(a) * r, cy + Math.sin(a) * r, rimCol(Math.cos(a), Math.sin(a))); } }
       lip(rimR - Q, rimR, false); break;
     case 'star':
       for (let i = 0; i < 7; i++) { const a = angle + i * Math.PI * 2 / 7; spoke(a - 0.1, 1.4 * Q, rimR - 0.8 * Q, false); spoke(a + 0.1, 1.4 * Q, rimR - 0.8 * Q, false); }
@@ -2646,7 +2656,7 @@ function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1
       lip(rimR - Q, rimR, false); break;
     case 'dishmesh':
       for (let i = 0; i < 10; i++) { const a = angle + i * Math.PI / 5; for (let t = 0; t <= 1; t += 0.08) { const r = 1.2 + t * (rimR - 3.2); sp(cx + Math.cos(a + t * 0.5) * r, cy + Math.sin(a + t * 0.5) * r, rimCol(Math.cos(a), Math.sin(a))); sp(cx + Math.cos(a - t * 0.5) * r, cy + Math.sin(a - t * 0.5) * r, rimCol(Math.cos(a), Math.sin(a), -0.15)); } }
-      lip(rimR - 2.4 * Q, rimR, true); break;
+      lip(rimR - 1.6 * Q, rimR, true); break;
     case 'forged':
       for (let i = 0; i < 5; i++) {
         const a = angle + i * Math.PI * 2 / 5;
@@ -2658,6 +2668,20 @@ function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1
   // Nabe
   pb.disc(cx, cy, 1.5 * Q, Crgb(shadeRGB(rimRGB, 0.3)));
   pb.disc(cx, cy, 0.5 * Q, Chex('#1a1c2c'));
+  // Tiefe: oben Schatten vom Kotflügel, Licht von oben links, Glanzpunkt auf dem Felgenhorn
+  const Rc2 = Math.ceil(R) + 1, ow = pbOut.w;
+  for (let y = Math.floor(cy - Rc2); y <= cy + Rc2; y++) for (let x = Math.floor(cx - Rc2); x <= cx + Rc2; x++) {
+    if (x < 0 || y < 0 || x >= ow || y >= pbOut.h || mask[y * W + x] !== M_WHEEL) continue;
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, dd = Math.sqrt(dx * dx + dy * dy); if (dd > R + 0.5) continue;
+    let sh = -0.07 * clamp((dx + dy) / R, -1, 1);
+    if (dy < 0) sh -= 0.3 * Math.pow(clamp(-dy / R - 0.2, 0, 1), 1.2);
+    if (dd > R - 0.6 * Q && dy > R * 0.3) sh -= 0.12;                                   // Reifen unten am Boden dunkler
+    if (Math.abs(sh) > 0.01) { const u = unC(pbOut.d[y * ow + x]); pbOut.d[y * ow + x] = Crgb(shadeRGB([u[0], u[1], u[2]], sh)); }
+  }
+  for (const [a, r] of [[-2.35, rimR - 0.5 * Q], [-2.2, rimR - 0.5 * Q], [-2.5, rimR - 0.5 * Q]]) {
+    const gx = Math.floor(cx + Math.cos(a) * r), gyy = Math.floor(cy + Math.sin(a) * r);
+    if (gx >= 0 && gyy >= 0 && gx < ow && gyy < pbOut.h && mask[gyy * W + gx] === M_WHEEL) pbOut.set(gx, gyy, Chex(a === -2.35 ? '#ffffff' : '#e8ecf4'));
+  }
 }
 
 /** Halb so grosses Mini-Sprite (z. B. für das Fliessband) */
