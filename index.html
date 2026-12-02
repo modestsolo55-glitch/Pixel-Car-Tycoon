@@ -9904,7 +9904,7 @@ THEMES.tokyo = {
   },
   // Verkehr oben auf der Stadtautobahn (beide Richtungen) + Leuchten (nach den Filtern, damit sie strahlen)
   ambient(ctx, camX, t) {
-    const night = _raceBG.T.night, Wx = x => Math.round((x - camX) * PPM);
+    const night = !!(_raceBG && _raceBG.T.night), Wx = x => Math.round((x - camX) * PPM);
     for (let i = 0; i < 9; i++) {
       const dir = i % 2 ? 1 : -1, spd = 14 + hash2(i, 810) * 14, span = 420 / PPM + 20;
       const wx = camX - 10 + ((hash2(i, 811) * span + t * spd * dir - camX * 0.0) % span + span) % span;
