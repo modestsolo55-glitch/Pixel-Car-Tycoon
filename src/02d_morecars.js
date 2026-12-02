@@ -3,10 +3,10 @@
    (Koordinaten wie in Teil 2: x = 0 Heck bis L Front, y = Höhe über Boden)
    ============================================================================= */
 Object.assign(BODIES, {
-  muscle60: { cls: 'sport', name: '60er Muscle-Car', L: 92, wr: 17, wf: 72, drive: 'RWD', eng: 'front', sharp: true,
-    top: [[0, 14], [1, 18.5], [3, 20.5], [14, 21], [24, 21.5], [31, 27.5], [37, 29.5], [49, 29.5], [55, 27], [59, 22.5], [66, 22], [84, 21.2], [89, 20], [92, 15.5]],
-    bot: [[0, 7], [3, 5], [89, 5], [92, 7]], belt: 21, glass: [32, 58], pillars: [45], doors: [31, 59],
-    head: [86, 15, 5, 4], tail: [0, 16, 3, 4], grille: [87, 8, 4, 6], wing: 6, mirror: 58,
+  muscle60: { cls: 'sport', name: '60er Muscle-Car', L: 92, wr: 16, wf: 73, drive: 'RWD', eng: 'front', sharp: true,
+    top: [[0, 14.5], [1, 19.5], [3, 21], [9, 21.5], [16, 23.2], [24, 27.2], [31, 29.6], [44, 29.8], [50, 27.6], [55, 23], [61, 22.2], [84, 21.4], [89, 20.2], [92, 15.5]],
+    bot: [[0, 7], [3, 5], [89, 5], [92, 7]], belt: 21, glass: [25, 54], pillars: [40], doors: [29, 56],
+    head: [86, 15, 5, 4], tail: [0, 16, 3, 4], grille: [87, 8, 4, 6], wing: 5, mirror: 57,
     w: 1480, cd: 0.42, area: 2.15, safety: 38, comfort: 50, prac: 42, style: 74, cost: 9500, tech: 'ch_sport' },
   kei: { cls: 'small', name: 'Kei-Car', L: 52, wr: 9, wf: 43, drive: 'FWD', eng: 'front', sharp: true,
     top: [[0, 13], [0.5, 24], [1.5, 30], [4, 31.5], [33, 31.5], [37, 29.5], [41, 22.5], [46, 19], [50, 16.5], [52, 12]],

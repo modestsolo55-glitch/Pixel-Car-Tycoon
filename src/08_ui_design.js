@@ -10,21 +10,51 @@ function optBtns(act, key, items, cur, type = '') {
   return `<div class="opts">${items.map(([v, label, tech, lockWhy]) => {
     const locked = (tech && !has(tech)) || !!lockWhy;
     const why = lockWhy || (tech ? 'Benötigt Forschung: ' + techLabel(tech) : '');
-    return `<button class="btn sm ${String(cur) === String(v) ? 'sel' : ''} ${locked ? 'lock' : ''}" data-act="${act}" data-k="${key}" data-v="${v}" data-t="${type}" ${locked ? `data-why="${esc(why)}" title="${esc(why)}"` : ''}>${label}</button>`;
+    const tr = act === 'dset' && typeof DTRY !== 'undefined' && DTRY && DTRY.k === key && String(DTRY.v) === String(v);
+    return `<button class="btn sm ${String(cur) === String(v) ? 'sel' : ''} ${tr ? 'try' : ''} ${locked ? 'lock' : ''}" data-act="${act}" data-k="${key}" data-v="${v}" data-t="${type}" ${locked ? `data-why="${esc(why)}" title="${esc(why)}"` : ''}>${label}</button>`;
   }).join('')}</div>`;
 }
 function swatches(act, key, colors, cur, inpName) {
   return `<div class="opts" style="align-items:center">${colors.map(c => c === 'none'
     ? `<button class="btn sm ${cur === 'none' ? 'sel' : ''}" data-act="${act}" data-k="${key}" data-v="none">Aus</button>`
-    : `<button class="sw ${String(cur).toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c}" data-act="${act}" data-k="${key}" data-v="${c}" title="${c}"></button>`).join('')}
+    : `<button class="sw ${String(cur).toLowerCase() === c.toLowerCase() ? 'on' : ''} ${act === 'dset' && typeof DTRY !== 'undefined' && DTRY && DTRY.k === key && String(DTRY.v).toLowerCase() === c.toLowerCase() ? 'try' : ''}" style="background:${c}" data-act="${act}" data-k="${key}" data-v="${c}" title="${c}"></button>`).join('')}
     ${inpName ? `<input type="color" value="${cur && cur !== 'none' ? cur : '#ffffff'}" data-inp="${inpName}" data-k="${key}" title="Eigene Farbe">` : ''}</div>`;
 }
 const conv = (v, t) => t === 'n' ? +v : t === 'b' ? v === 'true' : v;
 document.head.insertAdjacentHTML('beforeend', `<style>:root{--lock-ico:url(${iconURL('lock')})}</style>`);
 
 // ---------- AUTO-DESIGNER ----------
+// Anprobe: Teile erst zur Probe am Auto zeigen, mit Wirkung – dann übernehmen oder zurück
+let DTAB = 'form', DTRY = null;
+const TRY_KEYS = ['paint', 'stripe', 'rim', 'spoiler', 'lip', 'skirts', 'diffuser', 'kit', 'glow', 'banner', 'sticker', 'body'];
+const TRY_LABEL = { paint: 'Lackart', stripe: 'Streifen', rim: 'Felgen', spoiler: 'Heckspoiler', lip: 'Frontlippe', skirts: 'Seitenschweller', diffuser: 'Diffusor', kit: 'Bodykit', glow: 'Neon', banner: 'Scheibenbanner', sticker: 'Aufkleber', body: 'Karosserie' };
+function tryName(k, v) {
+  const T = { paint: PAINTS, stripe: STRIPES, rim: RIMS, spoiler: SPOILERS, lip: LIPS, skirts: SKIRTS, diffuser: DIFFUSERS, sticker: STICKERS, body: BODIES }[k];
+  if (k === 'kit') return kitName(v, S.draft.body);
+  if (k === 'glow') return v === 'none' ? 'Aus' : 'Farbe ' + v;
+  if (k === 'banner') return v ? 'An' : 'Aus';
+  return T && T[v] ? T[v].name : String(v);
+}
+function tryDesign() { if (!DTRY) return S.draft; const d = clone(S.draft); setPath(d, DTRY.k, DTRY.v); return d; }
+function tryBarHTML() {
+  if (!DTRY) return '';
+  const c0 = computeCar(S.draft), c1 = computeCar(tryDesign()), known = carKnown(c0) && carKnown(c1);
+  const dl = (lbl, a, b, f, lowerBetter) => Math.abs(b - a) < 1e-6 ? '' : `<span class="${(b < a) === lowerBetter ? 'good' : 'bad'}">${lbl} ${f(b - a)}</span>`;
+  const sg = n => (n > 0 ? '+' : '') + n;
+  const out = [dl('Stil', c0.style, c1.style, v => sg(Math.round(v)), false), dl('Gewicht', c0.weight, c1.weight, v => sg(Math.round(v)) + ' kg', true),
+    known ? dl('1/4 Meile', +c0.t14.toFixed(2), +c1.t14.toFixed(2), v => sg(+v.toFixed(2)) + ' s', true) : '',
+    dl('Kosten pro Auto', c0.prodCost, c1.prodCost, v => (v > 0 ? '+' : '-') + fmtMoney(Math.abs(v)), true)].filter(Boolean).join('');
+  return `<div class="trybar"><div class="tb-l"><div class="tl">ANPROBE – ${TRY_LABEL[DTRY.k] || ''}</div><b>${esc(tryName(DTRY.k, DTRY.v))}</b>
+    <div class="tds">${out || '<span class="muted">Ändert nur die Optik</span>'}</div></div>
+    <div class="tb-r"><button class="btn gray" data-act="dtryNo">Zurück</button><button class="btn green big" data-act="dtryOk">${ico('check')} Übernehmen</button></div></div>`;
+}
+ACTIONS.dtab = d => { DTAB = d.v; DTRY = null; rerender(); };
+ACTIONS.dtryOk = () => { if (!DTRY) return; setPath(S.draft, DTRY.k, DTRY.v); DTRY = null; try { sfx('buy'); } catch (e) { /* egal */ } rerender(); };
+ACTIONS.dtryNo = () => { DTRY = null; rerender(); };
 ACTIONS.dset = d => {
   const v = conv(d.v, d.t);
+  if (TRY_KEYS.includes(d.k) && String(getPath(S.draft, d.k)) !== String(v)) { DTRY = { k: d.k, v }; rerender(); return; }
+  DTRY = null;
   setPath(S.draft, d.k, v);
   if (d.k === 'cls') { const b = Object.keys(BODIES).find(id => BODIES[id].cls === v && bodyUnlocked(id)); if (b) S.draft.body = b; }
   rerender();
@@ -100,7 +130,8 @@ TABS.design = {
         <div class="panel"><h3>${ico('market')}Werte${existing ? ' <span class="hint" style="margin:0">▲▼ = Änderung zum gespeicherten Modell</span>' : ''}</h3><div id="dstats">${statsHTML(car, null, existing ? carOf(existing) : null)}</div></div>
       </div>
       <div class="col" style="flex:1 1 340px">
-        <div class="panel"><h3>${ico('car')}Klasse & Karosserie</h3>
+        <div class="subnav dtabs">${[['form', 'car', 'Form'], ['lack', 'star', 'Lack'], ['raeder', 'wrench', 'Räder'], ['aero', 'fire', 'Aero & Kit'], ['extras', 'race', 'Extras']].map(([k, ic, l]) => `<button class="${DTAB === k ? 'on' : ''}" data-act="dtab" data-v="${k}">${ico(ic)}${l}</button>`).join('')}</div>
+        ${DTAB === 'form' ? `        <div class="panel"><h3>${ico('car')}Klasse & Karosserie</h3>
           ${optBtns('dset', 'cls', CLASS_ORDER.map(c => [c, CLASSES[c].name, CLASSES[c].tech]), d.cls)}
           <div class="lbl">Karosserie (${CLASSES[d.cls].name})</div>
           ${optBtns('dset', 'body', bodies.map(b => [b, BODIES[b].name, BODIES[b].tech]), d.body)}
@@ -110,24 +141,6 @@ TABS.design = {
           <select data-inp="dengine" style="width:100%">${S.engines.map(e => { const c = computeEngine(e); return `<option value="${e.id}" ${e.id === d.engineId ? 'selected' : ''}>${esc(e.name)} – ${ENGINE_TYPES[e.type].name}, ${dynoKnown(c.key) ? c.ps + ' PS' : '??? PS'}</option>`; }).join('')}</select>
           <button class="btn sm" data-act="goto" data-v="engine">Motor-Designer öffnen</button>
         </div>
-        <div class="panel"><h3>${ico('star')}Lack</h3>
-          <div class="lbl">Lackfarbe</div>${swatches('dset', 'color', PAINT_COLORS, d.color, 'dcolor')}
-          <div class="lbl">Lackart</div>${optBtns('dset', 'paint', Object.entries(PAINTS).filter(([, p]) => !p.career || (S.career && (p.career === 'elite' ? S.career.phantom : S.career.gold))).map(([k, p]) => [k, p.name, p.tech]), d.paint)}
-          <div class="lbl">Streifen / Zweifarbig</div>${optBtns('dset', 'stripe', Object.entries(STRIPES).map(([k, p]) => [k, p.name]), d.stripe)}
-          <div class="lbl">Zweitfarbe</div>${swatches('dset', 'color2', PAINT_COLORS, d.color2, 'dcolor')}
-        </div>
-        <div class="panel"><h3>${ico('wrench')}Felgen & Reifen</h3>
-          ${optBtns('dset', 'rim', Object.entries(RIMS).map(([k, r]) => [k, r.name, r.tech]), d.rim)}
-          <div class="lbl">Felgenfarbe</div>${swatches('dset', 'rimColor', has('shop_neon') ? RIM_COLORS.concat(RIM_COLORS_PRO) : RIM_COLORS, d.rimColor, 'dcolor')}
-          <div class="lbl">Reifengrösse: <span id="lbl-tire">${rangeLabel('tire', d.tire)}</span></div>
-          <input type="range" min="0" max="6" step="1" value="${d.tire}" data-inp="drange" data-k="tire">
-        </div>
-        <div class="panel"><h3>${ico('fire')}Aerodynamik</h3>
-          <div class="lbl">Heckspoiler</div>${optBtns('dset', 'spoiler', Object.entries(SPOILERS).map(([k, p]) => [k, p.name, p.tech]), d.spoiler)}
-          <div class="lbl">Frontlippe</div>${optBtns('dset', 'lip', Object.entries(LIPS).map(([k, p]) => [k, p.name, p.tech]), d.lip)}
-          <div class="lbl">Seitenschweller</div>${optBtns('dset', 'skirts', Object.entries(SKIRTS).map(([k, p]) => [k, p.name, p.tech]), d.skirts)}
-          <div class="lbl">Diffusor</div>${optBtns('dset', 'diffuser', Object.entries(DIFFUSERS).map(([k, p]) => [k, p.name, p.tech]), d.diffuser)}
-        </div>
         <div class="panel"><h3>${ico('car')}Fahrwerk & Scheiben</h3>
           <div class="lbl">Tieferlegung: <span id="lbl-ride">${rangeLabel('ride', d.ride)}</span></div>
           <input type="range" min="${has('tun_airride') ? -5 : -3}" max="2" step="1" value="${d.ride}" data-inp="drange" data-k="ride">
@@ -135,8 +148,31 @@ TABS.design = {
           <div class="lbl">Scheibentönung: <span id="lbl-tint">${rangeLabel('tint', d.tint)}</span></div>
           <input type="range" min="0" max="4" step="1" value="${d.tint}" data-inp="drange" data-k="tint">
         </div>
-        <div class="panel"><h3>${ico('fire')}Street-Style</h3>
+` : ''}
+        ${DTAB === 'lack' ? `        <div class="panel"><h3>${ico('star')}Lack</h3>
+          <div class="lbl">Lackfarbe</div>${swatches('dset', 'color', PAINT_COLORS, d.color, 'dcolor')}
+          <div class="lbl">Lackart</div>${optBtns('dset', 'paint', Object.entries(PAINTS).filter(([, p]) => !p.career || (S.career && (p.career === 'elite' ? S.career.phantom : S.career.gold))).map(([k, p]) => [k, p.name, p.tech]), d.paint)}
+          <div class="lbl">Streifen / Zweifarbig</div>${optBtns('dset', 'stripe', Object.entries(STRIPES).map(([k, p]) => [k, p.name]), d.stripe)}
+          <div class="lbl">Zweitfarbe</div>${swatches('dset', 'color2', PAINT_COLORS, d.color2, 'dcolor')}
+        </div>
+` : ''}
+        ${DTAB === 'raeder' ? `        <div class="panel"><h3>${ico('wrench')}Felgen & Reifen</h3>
+          ${optBtns('dset', 'rim', Object.entries(RIMS).map(([k, r]) => [k, r.name, r.tech]), d.rim)}
+          <div class="lbl">Felgenfarbe</div>${swatches('dset', 'rimColor', has('shop_neon') ? RIM_COLORS.concat(RIM_COLORS_PRO) : RIM_COLORS, d.rimColor, 'dcolor')}
+          <div class="lbl">Reifengrösse: <span id="lbl-tire">${rangeLabel('tire', d.tire)}</span></div>
+          <input type="range" min="0" max="6" step="1" value="${d.tire}" data-inp="drange" data-k="tire">
+        </div>
+` : ''}
+        ${DTAB === 'aero' ? `        <div class="panel"><h3>${ico('fire')}Aerodynamik</h3>
+          <div class="lbl">Heckspoiler</div>${optBtns('dset', 'spoiler', Object.entries(SPOILERS).map(([k, p]) => [k, p.name, p.tech]), d.spoiler)}
+          <div class="lbl">Frontlippe</div>${optBtns('dset', 'lip', Object.entries(LIPS).map(([k, p]) => [k, p.name, p.tech]), d.lip)}
+          <div class="lbl">Seitenschweller</div>${optBtns('dset', 'skirts', Object.entries(SKIRTS).map(([k, p]) => [k, p.name, p.tech]), d.skirts)}
+          <div class="lbl">Diffusor</div>${optBtns('dset', 'diffuser', Object.entries(DIFFUSERS).map(([k, p]) => [k, p.name, p.tech]), d.diffuser)}
+        
           <div class="lbl">Bodykit</div>${optBtns('dset', 'kit', Object.entries(KITS).map(([k, p]) => [k, kitName(k, d.body), p.tech]), d.kit || 'none')}
+        </div>
+` : ''}
+        ${DTAB === 'extras' ? `        <div class="panel"><h3>${ico('fire')}Neon & Extras</h3>
           <div class="lbl">Neon-Unterbodenbeleuchtung</div>${has('tun_glow') ? swatches('dset', 'glow', has('shop_neon') ? GLOWS.concat(GLOWS_PRO) : GLOWS, d.glow || 'none', null) : `<div class="hint">${ico('lock')} Benötigt ${techLabel('tun_glow')}</div>`}
           <div class="lbl">Scheibenbanner</div>${optBtns('dset', 'banner', [['false', 'Aus'], ['true', 'An (Zweitfarbe)']], String(!!d.banner), 'b')}
           <div class="hint">Street-Style bringt viel Stil – Sportfahrer lieben das!</div>
@@ -146,11 +182,11 @@ TABS.design = {
           ${optBtns('dset', 'numStyle', [['circle', 'Kreis'], ['box', 'Box']], d.numStyle)}
           <div class="lbl">Aufkleber</div>${optBtns('dset', 'sticker', Object.entries(STICKERS).map(([k, p]) => [k, p.name]), d.sticker)}
           <div class="lbl">Eigener Aufkleber (Pixel-Editor)</div><div class="opts"><button class="btn sm yellow" data-act="decalEdit">${ico('star')} ${decalOf(d) ? 'Aufkleber bearbeiten' : 'Aufkleber malen'}</button>${decalOf(d) ? '<button class="btn sm gray" data-act="decRemove">Entfernen</button>' : ''}</div>
-        </div>
+  ` : ''}
       </div>
-    </div>`;
+    </div>${tryBarHTML()}`;
   },
-  tick(dt, t) { const cv = $('#garagecv'); if (cv && every('garage', REV.on ? 60 : 30)) drawGarage(hdCtx(cv, 3), revShownDesign('design'), t, S.company); }
+  tick(dt, t) { const cv = $('#garagecv'); if (cv && every('garage', REV.on ? 60 : 30)) drawGarage(hdCtx(cv, 3), DTRY ? tryDesign() : revShownDesign('design'), t, S.company); }
 };
 
 // ---------- INTERIEUR ----------

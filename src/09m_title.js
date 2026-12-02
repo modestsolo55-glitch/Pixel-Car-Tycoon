@@ -191,18 +191,21 @@ function drawTitleScene(ctx, t) {
 // ---------- Tutorial-Tour ----------
 const TOUR_STEPS = [
   { t: 'Willkommen bei AutoTycoon!', x: 'Du leitest deine eigene Autofirma: Autos entwerfen, in der Fabrik bauen, verkaufen – und im Drag Race beweisen, wer am schnellsten ist. Diese kurze Tour zeigt dir, wo du was findest. Du kannst sie jederzeit überspringen.' },
-  { sel: '#topbar .chip[title="Geld"]', t: 'Dein Geld', x: 'Damit bezahlst du Produktion, Fabrik-Ausbau, Teile und Startgelder. Geld verdienst du, wenn Kunden deine Autos kaufen – und mit Rennsiegen.' },
-  { sel: '#topbar .chip[title="Level & Erfahrung"]', t: 'Level & Erfahrung', x: 'Fast alles gibt Erfahrung (XP). Mit jedem Level schaltest du Neues frei: Bereiche wie Schrottplatz oder Liga, stärkere Gegner und längere Strecken.' },
-  { sel: '#topbar .chip[title="Forschungspunkte"]', t: 'Forschungspunkte (FP)', x: 'Pro Level bekommst du FP. Damit erforschst du unter „Forschung“ neue Karosserien, Motoren, Turbos, Lacke und Fabrik-Technik.' },
+  { sel: '#nav', t: 'Das Menü', x: 'Links ist alles nach Bereichen sortiert: <b>Spielen</b> (Rennen, Cruisen), <b>Autos</b> (Garage, Autoshow, Schrottplatz), <b>Firma</b> (Fabrik, Forschung) und <b>Mehr</b> (Ziele, Shop). Unter jedem Eintrag steht kurz, was du dort machst.' },
+  { sel: '.qtiles', t: 'Schnellstart', x: 'Auf der Zentrale kommst du mit einem Klick zum Drag Race, zum Cruisen, zur Karriere oder in die Garage. Daneben siehst du dein schnellstes Auto.' },
+  { sel: '#topbar .chip[title="Geld"]', t: 'Dein Geld', x: 'Damit bezahlst du Produktion, Fabrik-Ausbau, Tuning und Startgelder. Geld verdienst du, wenn Kunden deine Autos kaufen – und mit Rennsiegen.' },
+  { sel: '#topbar .chip[title="Level & Erfahrung"]', t: 'Level & Erfahrung', x: 'Fast alles gibt Erfahrung (XP). Mit jedem Level schaltest du Neues frei: Bereiche wie Schrottplatz oder Liga, stärkere Gegner und neue Strecken.' },
+  { sel: '#topbar .chip[title="Forschungspunkte"]', t: 'Forschungspunkte (FP)', x: 'Pro Level bekommst du FP. Damit erforschst du unter <b>Firma → Forschung</b> neue Karosserien, Motoren, Turbos, Lacke und Fabrik-Technik.' },
   { sel: '#topbar .chip.spd', t: 'Die Zeit läuft', x: 'Hier steuerst du das Spieltempo: Pause, 1x, 2x oder 5x. Mit jedem Tag baut die Fabrik Autos und Kunden kaufen sie. Tipp: Leertaste = Pause.' },
-  { sel: '#nav [data-v="garage"]', t: 'Garage', x: 'Hier entwirfst du deine Autos: Karosserie, Lack, Folien, Felgen, Spoiler, Innenraum. Unter „Motor“ baust du Motoren (und testest sie auf dem Prüfstand), unter „Tuning“ machst du sie rennfertig. Ein neuer Entwurf wird mit „Modell entwickeln“ zu einem Modell, das du bauen kannst.' },
+  { sel: '#nav [data-v="garage"]', t: 'Garage', x: 'Hier baust du Autos. Oben wählst du <b>Karosserie, Innenraum, Motor oder Tuning</b>. Im Designer sortieren Reiter alles: Form, Lack, Räder, Aero & Kit, Extras. Teile tippst du erst zur <b>Anprobe</b> an – unten siehst du die Wirkung und tippst „Übernehmen“. Mit „Modell entwickeln“ wird daraus ein Modell für die Fabrik.' },
   { sel: '#nav [data-v="company"]', t: 'Firma', x: 'In der Fabrik startest du die Produktion deiner Modelle – jede Linie baut ein Modell. Unter „Modelle & Preise“ legst du den Verkaufspreis fest („Bester Preis“ hilft dir), unter „Verkauf & Werbung“ siehst du deine Finanzen und startest Werbung.' },
   { sel: '#nav [data-v="research"]', t: 'Forschung', x: 'Gib deine FP für neue Technik aus. Ein rotes „!“ zeigt, dass du etwas erforschen kannst.' },
-  { sel: '#nav [data-v="racing"]', t: 'Rennen', x: 'Drag Race: Burnout für warme Reifen → Stage → Kupplung halten und Gas geben → bei GRÜN Kupplung loslassen → schalten, wenn die Lichter grün/blau leuchten. Oder einfach „Cruisen“: frei fahren und Spur wechseln. In der Liga fährst du um Pokale.' },
-  { sel: '#nav [data-v="goals"]', t: 'Ziele', x: 'Erfolge, tägliche Herausforderungen und deine Ruhmeshalle. Hier gibt es Belohnungen für Geld, Diamanten und FP.' },
+  { sel: '#nav [data-v="racing"]', t: 'Rennen', x: 'Drag Race: Burnout für warme Reifen → Stage → Kupplung halten und Gas geben → bei GRÜN Kupplung loslassen → schalten, wenn die Lichter grün/blau leuchten. In der <b>Karriere</b> schlägst du Bosse, in der <b>Liga</b> fährst du um Pokale.' },
+  { sel: '#nav [data-v="cruise"]', t: 'Cruisen', x: 'Frei fahren mit Verkehr, Polizei, Strassenrennen, Tankstellen und Tunneln. Spur wechseln mit ↑/↓, Zoom für mehr Übersicht.' },
+  { sel: '#nav [data-v="goals"]', t: 'Ziele', x: 'Tägliche Aufgaben, Erfolge und deine Ruhmeshalle. Hier holst du Belohnungen ab: Geld, Diamanten und FP.' },
   { sel: '#tb-goal', t: 'Dein nächstes Ziel', x: 'Hier oben steht immer, was als Nächstes zu tun ist. Klick darauf, um direkt hinzukommen.' },
-  { sel: '.menubtn', t: 'Menü & Einstellungen', x: 'Speichern, Spielstand als Datei sichern, Einstellungen (Ton, Grösse, Tempo) und diese Tour nochmals anschauen. Gespeichert wird auch automatisch.' },
-  { t: 'Los geht’s!', x: 'Dein erster Schritt: In der <b>Firma → Fabrik</b> die Produktion deines ersten Autos starten und die Zeit laufen lassen. Viel Spass!', go: 'factory' }
+  { sel: '.menubtn', t: 'Menü & Einstellungen', x: 'Speichern, Spielstand exportieren/importieren (z. B. vom PC aufs Handy), Einstellungen wie Ton, Motorsound-Test und Grafik – und diese Tour nochmals anschauen. Gespeichert wird auch automatisch.' },
+  { t: 'Los geht’s!', x: 'Dein erster Schritt: In <b>Firma → Fabrik</b> die Produktion deines ersten Autos starten und die Zeit laufen lassen. Viel Spass!', go: 'factory' }
 ];
 let TOUR = null;
 function tourStart(force) {

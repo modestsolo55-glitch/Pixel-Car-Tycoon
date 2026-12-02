@@ -11,6 +11,7 @@ let curTab = 'home';
 function setTab(id) {
   if (!TABS[id]) return;
   if (tabLocked(id)) { toast(`${ico('lock')} ${TAB_NAME[id] || TABS[id].title} gibt es ab <b>Level ${TAB_LVL[id]}</b>.`, 'bad'); return; }
+  if (id !== curTab && typeof DTRY !== 'undefined') DTRY = null;
   curTab = id; const n = navOf(id); if (n) _navMem[n.id] = id;
   renderNav(); renderTab(false);
 }

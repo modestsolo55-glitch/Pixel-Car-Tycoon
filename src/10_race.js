@@ -936,14 +936,31 @@ function showRaceResult() {
   const box = document.createElement('div');
   box.className = 'ov';
   box.style.position = 'absolute';
-  box.innerHTML = `<div class="mbox small">
-    <h2 class="title" style="color:${win ? 'var(--lime)' : '#ff7b8a'}">${ico(win ? 'trophy' : 'race', 'big')} ${win ? 'SIEG!' : 'NIEDERLAGE'}</h2>
-    ${p.blown ? '<div class="bad" style="margin:4px">💥 MOTORSCHADEN – Ausgeschieden! Der Wagen hat 15 % Zustand verloren.</div>' : ''}
-    ${timeslipHTML(R, win, mg)}
-    <div class="hint" style="margin:4px">0–100 km/h: ${fmt(p.t100)} · Perfekte Schaltvorgänge: ${perf}/${p.shifts.length}${p.launchQ ? ' · Start: ' + ({ perfect: 'perfekt', high: 'zu viel Gas', low: 'zu wenig Drehzahl' })[p.launchQ] : ''}</div>
-    ${cfg.oppId && OPP_INFO[cfg.oppId] ? `<div class="flex" style="margin:8px 4px">${faceImg(cfg.oppId, 40)}<i>„${esc(oppQuote(cfg.oppId, win ? 'lose' : 'win'))}“</i></div>` : ''}
-    <div style="margin:10px 4px">Gewinner: <b>${win ? 'Du (' + esc(cfg.player.name) + ')' : esc(cfg.opp.name)}</b>${reward}${ghostTxt}${wearTxt}</div>${leagueTxt}${careerTxt}
-    <div class="flex"><button class="btn green ${cfg.league ? 'hidden' : ''}" id="rr-again">Nochmal${cfg.fee ? ' (' + fmtMoney(cfg.fee) + ')' : ''}</button><button class="btn gray" id="rr-back">Zurück</button></div></div>`;
+  // Ergebnis: grosser Sieger, beide Autos nebeneinander, Belohnungen nacheinander eingeblendet, Zeitzettel zum Aufklappen
+  const side = (who, isP) => {
+    const rec = isP ? p : o, c = isP ? cfg.player : cfg.opp, won = isP ? win : !win;
+    const t = rec.foul ? 'ROT' : rec.blown ? 'DEFEKT' : rec.et ? rec.et.toFixed(3) + ' s' : '–';
+    return `<div class="rr-side ${won ? 'win' : ''}">
+      <div class="rr-who">${isP ? 'DU' : cfg.oppId && OPP_INFO[cfg.oppId] ? faceImg(cfg.oppId, 22) : ''} ${esc(isP ? c.name : c.name || 'Gegner')}${won ? ' ' + ico('trophy') : ''}</div>
+      <img src="${carThumbURL(c.design, c.brand)}" alt="">
+      <div class="rr-et">${t}</div>
+      <div class="rr-sub">${rec.trap ? Math.round(rec.trap) + ' km/h im Ziel' : ''}${rec.react != null && !rec.foul ? ' · R/T ' + rec.react.toFixed(3) : ''}</div></div>`;
+  };
+  const pills = [];
+  if (win) { if (cfg.prize) pills.push(['money', '+' + fmtMoney(cfg.prize), 'g']); pills.push(['level', '+' + cfg.xp + ' XP', 'g']); if (cfg.rep) pills.push(['rep', '+' + cfg.rep + ' Ruf', 'g']); }
+  else pills.push(['level', '+' + Math.round(cfg.xp * 0.25) + ' XP fürs Mitmachen', '']);
+  if (p.launchQ) pills.push(['race', 'Start: ' + ({ perfect: 'perfekt', high: 'zu viel Gas', low: 'zu wenig Drehzahl' })[p.launchQ], p.launchQ === 'perfect' ? 'g' : 'y']);
+  if (p.shifts.length) pills.push(['star', `Perfekt geschaltet: ${perf} / ${p.shifts.length}`, perf === p.shifts.length ? 'g' : '']);
+  if (p.t100) pills.push(['date', '0–100: ' + p.t100.toFixed(2) + ' s', '']);
+  box.innerHTML = `<div class="mbox small rr">
+    <div class="rr-head ${win ? 'win' : 'lose'}">${win ? 'SIEG!' : 'NIEDERLAGE'}${mg != null && !p.foul && !o.foul ? `<small>${win ? 'vorne' : 'hinten'} um ${Math.abs(mg).toFixed(3)} s${R.photo ? ' · FOTOFINISH' : ''}</small>` : ''}</div>
+    ${p.blown ? '<div class="bad" style="margin:4px;text-align:center">💥 MOTORSCHADEN – ausgeschieden! Der Wagen hat 15 % Zustand verloren.</div>' : ''}
+    <div class="rr-vs">${side('p', true)}<div class="rr-x">VS</div>${side('o', false)}</div>
+    <div class="rr-pills">${pills.map(([ic, txt, c], i) => `<span class="rr-pill ${c}" style="animation-delay:${0.25 + i * 0.18}s">${ico(ic)} ${txt}</span>`).join('')}</div>
+    ${cfg.oppId && OPP_INFO[cfg.oppId] ? `<div class="flex rr-quote">${faceImg(cfg.oppId, 34)}<i>„${esc(oppQuote(cfg.oppId, win ? 'lose' : 'win'))}“</i></div>` : ''}
+    <div class="rr-extra">${ghostTxt}${wearTxt}</div>${leagueTxt}${careerTxt}
+    <details class="rr-slip"><summary>Zeitzettel anzeigen</summary>${timeslipHTML(R, win, mg)}</details>
+    <div class="flex rr-btns"><button class="btn green big ${cfg.league ? 'hidden' : ''}" id="rr-again">Nochmal${cfg.fee ? ' (' + fmtMoney(cfg.fee) + ')' : ''}</button><span class="sp"></span><button class="btn gray big" id="rr-back">Weiter</button></div></div>`;
   $('#race').appendChild(box);
   $('#rr-back').onclick = () => endRace(false);
   $('#rr-again').onclick = () => {

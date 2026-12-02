@@ -43,7 +43,8 @@ function tuneTarget(id) {
 }
 const tuneCost = (T, k, l) => Math.max(500, Math.round(T.base * TUNE_PARTS[k].cost[l] / 100) * 100);
 
-let TSEL = null, DYNO = null;
+let TSEL = null, DYNO = null, TPRE = 'chip';
+ACTIONS.tpick = d => { TPRE = d.v; rerender(); };
 INPUTS.tcar = el => { TSEL = el.value; DYNO = null; rerender(); };
 ACTIONS.tbuy = d => {
   const T = tuneTarget(TSEL); if (!T) return;
@@ -54,8 +55,8 @@ ACTIONS.tbuy = d => {
   if (S.money < c) { toast('Zu wenig Geld.', 'bad'); return; }
   S.money -= c; tune[k] = l + 1; if (T.salvage) T.obj.paid += c;
   addXP(20 + l * 20);
-  toast(`${ico('wrench')} ${P.name} Stufe ${l + 1} verbaut: ${P.txt(l)}`, 'good');
-  rerender();
+  toast(`${ico('wrench')} ${P.name} Stufe ${l + 1} eingebaut: ${P.txt(l)}`, 'good');
+  TPRE = k; rerender(); setTimeout(() => { if (curTab === 'tuning') ACTIONS.tdyno(); }, 60);   // gleich auf den Prüfstand
 };
 ACTIONS.treset = () => {
   const T = tuneTarget(TSEL); if (!T || !T.obj.tune) return;
@@ -171,15 +172,33 @@ TABS.tuning = {
         </div>
       </div>
       <div class="col" style="flex:1 1 330px">
-        <div class="panel"><h3>${ico('wrench')}Teile</h3>
-        ${Object.entries(TUNE_PARTS).map(([k, P]) => {
-          const l = tune[k] | 0, na = P.noEV && isEV;
-          const pips = Array.from({ length: P.max }, (_, i) => `<i style="display:inline-block;width:14px;height:8px;margin-right:2px;background:${i < l ? 'var(--lime)' : '#0d0f1a'};box-shadow:0 0 0 1px #000"></i>`).join('');
-          const next = l < P.max ? `<button class="btn sm ${S.level >= P.lvl[l] && !na ? 'green' : 'lock'}" data-act="tbuy" data-v="${k}" data-why="${na ? 'Nicht für E-Autos' : 'Ab Level ' + P.lvl[l]}">Stufe ${l + 1}: ${fmtMoney(tuneCost(T, k, l))}</button>` : '<span class="good">MAX</span>';
-          return `<div class="card"><div class="flex"><b>${P.name}</b><span class="sp"></span>${pips}</div>
-            <div class="flex"><span class="hint" style="margin:0;flex:1">${na ? 'Nicht für E-Autos' : l < P.max ? 'Nächste Stufe: ' + P.txt(l) + (S.level < P.lvl[l] ? ` · ab Level ${P.lvl[l]}` : '') : 'Voll ausgebaut: ' + P.txt(P.max - 1)}</span>${next}</div></div>`;
-        }).join('')}
+        <div class="panel"><h3>${ico('wrench')}Teile wählen</h3>
+          <div class="tgrid">${Object.entries(TUNE_PARTS).map(([k, P]) => {
+            const l = tune[k] | 0, na = P.noEV && isEV;
+            const pips = Array.from({ length: P.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
+            return `<button class="tcard ${k === TPRE ? 'on' : ''} ${na ? 'na' : ''}" data-act="tpick" data-v="${k}"><span class="tc-n">${P.name}</span><span class="tc-p">${pips}</span><span class="tc-s">${na ? 'Nicht für E-Autos' : l ? P.txt(l - 1) : 'Serie'}</span></button>`;
+          }).join('')}</div>
         </div>
+        ${(() => {
+          const k = TUNE_PARTS[TPRE] ? TPRE : 'chip', P = TUNE_PARTS[k], l = tune[k] | 0, na = P.noEV && isEV, full = l >= P.max;
+          const nt = full || na ? null : applyTune(T.design, T.engine, Object.assign({}, tune, { [k]: l + 1 })), nc = nt ? computeCar(nt.d, nt.e) : null;
+          const cost = full ? 0 : tuneCost(T, k, l), lvlOk = full || S.level >= P.lvl[l], money = S.money >= cost;
+          const row = (lbl, a, b, f, better) => `<div class="stat"><span>${lbl}</span><span>${f(a)}${nc ? ' → <b>' + f(b) + '</b>' : ''}</span><span class="${!nc || a === b ? 'muted' : better(b, a) ? 'good' : 'bad'}">${!nc || a === b ? '' : better(b, a) ? '▲' : '▼'}</span></div>`;
+          const btn = full ? `<button class="btn gray big" disabled>Voll ausgebaut</button>`
+            : na ? `<button class="btn gray big" disabled>Nicht für E-Autos</button>`
+            : !lvlOk ? `<button class="btn big lock" data-act="tbuy" data-v="${k}" data-why="Stufe ${l + 1} gibt es ab Level ${P.lvl[l]}.">${ico('lock')} Ab Level ${P.lvl[l]}</button>`
+            : `<button class="btn big ${money ? 'green' : 'red'}" data-act="tbuy" data-v="${k}">${ico('wrench')} ${money ? 'Einbauen' : 'Zu wenig Geld'} – ${fmtMoney(cost)}</button>`;
+          return `<div class="panel tdetail"><h3>${ico('dyno')}Einbau: ${P.name}</h3>
+            <div class="flex"><span class="tag ${full ? 'g' : 'y'}">${full ? 'Stufe ' + P.max + ' / ' + P.max : 'Stufe ' + (l + 1) + ' von ' + P.max}</span><span class="hint" style="margin:0">${full ? P.txt(P.max - 1) : na ? '' : P.txt(l)}</span></div>
+            <div class="lbl">${nc ? 'Jetzt → nach Einbau' : 'Aktuelle Werte'}</div>
+            ${row('Leistung', tuned.ps, nc ? nc.ps : 0, v => v + ' PS', (a, b) => a > b)}
+            ${row('Gewicht', tuned.weight, nc ? nc.weight : 0, v => fmtNum(v) + ' kg', (a, b) => a < b)}
+            ${row('Grip', +tuned.grip.toFixed(2), nc ? +nc.grip.toFixed(2) : 0, v => v.toFixed(2), (a, b) => a > b)}
+            ${row('0–100 km/h', +tuned.t100.toFixed(2), nc ? +nc.t100.toFixed(2) : 0, v => v.toFixed(2) + ' s', (a, b) => a < b)}
+            ${row('1/4 Meile', +tuned.t14.toFixed(2), nc ? +nc.t14.toFixed(2) : 0, v => v.toFixed(2) + ' s', (a, b) => a < b)}
+            <div class="flex" style="margin-top:8px">${btn}</div>
+            <div class="hint">Danach läuft automatisch der Prüfstand. Ausbauen geht jederzeit (30 % zurück).</div></div>`;
+        })()}
       </div>
     </div>`;
   },

@@ -435,6 +435,53 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
 .pagehead ~ h2.title,.subnav ~ h2.title{font-size:19px;margin-top:2px;text-shadow:2px 2px 0 #000}
 .pagehead ~ h2.title img.ico.big,.subnav ~ h2.title img.ico.big{width:18px;height:18px}
 .mbox.still{animation:none}
+
+/* Auto-Designer: Reiter und Anprobe-Leiste */
+.dtabs{margin:6px 4px 10px}
+.btn.try{background:var(--lime);color:var(--bg);box-shadow:0 0 0 3px var(--line),0 0 0 5px var(--lime)}
+.sw.try{outline:3px solid var(--lime);outline-offset:1px}
+.trybar{position:sticky;bottom:0;z-index:6;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 4px 0;padding:10px 14px;
+  background:linear-gradient(90deg,#1e4a2e,#262b44 70%);box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px var(--lime)}
+.trybar .tb-l{flex:1 1 260px;min-width:0}
+.trybar .tl{font-size:11px;letter-spacing:2px;color:var(--lime)}
+.trybar b{font-size:18px}
+.trybar .tds{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-top:2px}
+.trybar .tb-r{display:flex;gap:6px;align-items:center}
+
+/* Tuning-Werkstatt: Teile-Karten und Einbau */
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tcard{font-family:inherit;text-align:left;background:#262b44;color:var(--text);border:0;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;box-shadow:0 0 0 3px var(--line);transition:transform .1s}
+.tcard:hover{transform:translateY(-2px);background:#2c3252}
+.tcard.on{background:#323a5c;box-shadow:0 0 0 3px var(--line),inset 0 0 0 2px var(--yellow)}
+.tcard.na{opacity:.5}
+.tcard .tc-n{font-size:14px;color:var(--yellow)}
+.tcard .tc-p i{display:inline-block;width:16px;height:7px;margin-right:3px;background:#0d0f1a;box-shadow:0 0 0 1px #000}
+.tcard .tc-p i.on{background:var(--lime)}
+.tcard .tc-s{font-size:11px;color:var(--muted)}
+.tdetail{box-shadow:0 -4px 0 var(--line),0 4px 0 var(--line),-4px 0 0 var(--line),4px 0 0 var(--line),inset 0 0 0 2px rgba(255,205,117,.35)}
+
+/* Ergebnis nach dem Rennen */
+.mbox.rr{max-width:620px}
+.rr-head{text-align:center;font-size:34px;letter-spacing:2px;text-shadow:3px 3px 0 #000;margin:2px 0 8px;animation:rrPop .45s cubic-bezier(.2,1.5,.5,1) both}
+.rr-head.win{color:var(--lime)} .rr-head.lose{color:#ff7b8a}
+.rr-head small{display:block;font-size:14px;letter-spacing:0;color:var(--text);text-shadow:none;opacity:.85}
+@keyframes rrPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.rr-vs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}
+.rr-x{align-self:center;font-size:18px;color:var(--muted)}
+.rr-side{background:#262b44;padding:8px;text-align:center;box-shadow:0 0 0 3px var(--line);display:flex;flex-direction:column;align-items:center;gap:3px}
+.rr-side.win{background:linear-gradient(180deg,#2c4a34,#262b44);box-shadow:0 0 0 3px var(--line),inset 0 0 0 2px var(--lime)}
+.rr-side img{width:100%;max-width:200px;image-rendering:pixelated}
+.rr-who{font-size:13px;display:flex;align-items:center;gap:5px;justify-content:center}
+.rr-et{font-size:22px;color:var(--yellow)} .rr-side.win .rr-et{color:var(--lime)}
+.rr-sub{font-size:11px;color:var(--muted)}
+.rr-pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0 4px}
+.rr-pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:4px 9px;background:#262b44;box-shadow:0 0 0 2px var(--line);opacity:0;animation:rrIn .35s ease-out forwards}
+.rr-pill.g{color:var(--lime)} .rr-pill.y{color:var(--yellow)}
+@keyframes rrIn{from{opacity:0;transform:translateY(6px) scale(.9)}to{opacity:1;transform:none}}
+.rr-quote{margin:8px 4px;gap:8px} .rr-extra{margin:4px}
+.rr-slip summary{cursor:pointer;color:var(--sky);margin:6px 4px;font-size:13px}
+.rr-btns{margin-top:6px}
+@media (orientation:landscape) and (max-height:520px){ .rr-head{font-size:24px;margin:0 0 4px} .rr-side img{max-width:120px} .rr-et{font-size:16px} }
 </style>
 </head>
 <body>
@@ -1496,10 +1543,10 @@ function artPolyMask(polys, Q, by, W, H, ox, gy, stroke) {
    (Koordinaten wie in Teil 2: x = 0 Heck bis L Front, y = Höhe über Boden)
    ============================================================================= */
 Object.assign(BODIES, {
-  muscle60: { cls: 'sport', name: '60er Muscle-Car', L: 92, wr: 17, wf: 72, drive: 'RWD', eng: 'front', sharp: true,
-    top: [[0, 14], [1, 18.5], [3, 20.5], [14, 21], [24, 21.5], [31, 27.5], [37, 29.5], [49, 29.5], [55, 27], [59, 22.5], [66, 22], [84, 21.2], [89, 20], [92, 15.5]],
-    bot: [[0, 7], [3, 5], [89, 5], [92, 7]], belt: 21, glass: [32, 58], pillars: [45], doors: [31, 59],
-    head: [86, 15, 5, 4], tail: [0, 16, 3, 4], grille: [87, 8, 4, 6], wing: 6, mirror: 58,
+  muscle60: { cls: 'sport', name: '60er Muscle-Car', L: 92, wr: 16, wf: 73, drive: 'RWD', eng: 'front', sharp: true,
+    top: [[0, 14.5], [1, 19.5], [3, 21], [9, 21.5], [16, 23.2], [24, 27.2], [31, 29.6], [44, 29.8], [50, 27.6], [55, 23], [61, 22.2], [84, 21.4], [89, 20.2], [92, 15.5]],
+    bot: [[0, 7], [3, 5], [89, 5], [92, 7]], belt: 21, glass: [25, 54], pillars: [40], doors: [29, 56],
+    head: [86, 15, 5, 4], tail: [0, 16, 3, 4], grille: [87, 8, 4, 6], wing: 5, mirror: 57,
     w: 1480, cd: 0.42, area: 2.15, safety: 38, comfort: 50, prac: 42, style: 74, cost: 9500, tech: 'ch_sport' },
   kei: { cls: 'small', name: 'Kei-Car', L: 52, wr: 9, wf: 43, drive: 'FWD', eng: 'front', sharp: true,
     top: [[0, 13], [0.5, 24], [1.5, 30], [4, 31.5], [33, 31.5], [37, 29.5], [41, 22.5], [46, 19], [50, 16.5], [52, 12]],
@@ -4191,6 +4238,7 @@ let curTab = 'home';
 function setTab(id) {
   if (!TABS[id]) return;
   if (tabLocked(id)) { toast(`${ico('lock')} ${TAB_NAME[id] || TABS[id].title} gibt es ab <b>Level ${TAB_LVL[id]}</b>.`, 'bad'); return; }
+  if (id !== curTab && typeof DTRY !== 'undefined') DTRY = null;
   curTab = id; const n = navOf(id); if (n) _navMem[n.id] = id;
   renderNav(); renderTab(false);
 }
@@ -4512,21 +4560,51 @@ function optBtns(act, key, items, cur, type = '') {
   return `<div class="opts">${items.map(([v, label, tech, lockWhy]) => {
     const locked = (tech && !has(tech)) || !!lockWhy;
     const why = lockWhy || (tech ? 'Benötigt Forschung: ' + techLabel(tech) : '');
-    return `<button class="btn sm ${String(cur) === String(v) ? 'sel' : ''} ${locked ? 'lock' : ''}" data-act="${act}" data-k="${key}" data-v="${v}" data-t="${type}" ${locked ? `data-why="${esc(why)}" title="${esc(why)}"` : ''}>${label}</button>`;
+    const tr = act === 'dset' && typeof DTRY !== 'undefined' && DTRY && DTRY.k === key && String(DTRY.v) === String(v);
+    return `<button class="btn sm ${String(cur) === String(v) ? 'sel' : ''} ${tr ? 'try' : ''} ${locked ? 'lock' : ''}" data-act="${act}" data-k="${key}" data-v="${v}" data-t="${type}" ${locked ? `data-why="${esc(why)}" title="${esc(why)}"` : ''}>${label}</button>`;
   }).join('')}</div>`;
 }
 function swatches(act, key, colors, cur, inpName) {
   return `<div class="opts" style="align-items:center">${colors.map(c => c === 'none'
     ? `<button class="btn sm ${cur === 'none' ? 'sel' : ''}" data-act="${act}" data-k="${key}" data-v="none">Aus</button>`
-    : `<button class="sw ${String(cur).toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c}" data-act="${act}" data-k="${key}" data-v="${c}" title="${c}"></button>`).join('')}
+    : `<button class="sw ${String(cur).toLowerCase() === c.toLowerCase() ? 'on' : ''} ${act === 'dset' && typeof DTRY !== 'undefined' && DTRY && DTRY.k === key && String(DTRY.v).toLowerCase() === c.toLowerCase() ? 'try' : ''}" style="background:${c}" data-act="${act}" data-k="${key}" data-v="${c}" title="${c}"></button>`).join('')}
     ${inpName ? `<input type="color" value="${cur && cur !== 'none' ? cur : '#ffffff'}" data-inp="${inpName}" data-k="${key}" title="Eigene Farbe">` : ''}</div>`;
 }
 const conv = (v, t) => t === 'n' ? +v : t === 'b' ? v === 'true' : v;
 document.head.insertAdjacentHTML('beforeend', `<style>:root{--lock-ico:url(${iconURL('lock')})}</style>`);
 
 // ---------- AUTO-DESIGNER ----------
+// Anprobe: Teile erst zur Probe am Auto zeigen, mit Wirkung – dann übernehmen oder zurück
+let DTAB = 'form', DTRY = null;
+const TRY_KEYS = ['paint', 'stripe', 'rim', 'spoiler', 'lip', 'skirts', 'diffuser', 'kit', 'glow', 'banner', 'sticker', 'body'];
+const TRY_LABEL = { paint: 'Lackart', stripe: 'Streifen', rim: 'Felgen', spoiler: 'Heckspoiler', lip: 'Frontlippe', skirts: 'Seitenschweller', diffuser: 'Diffusor', kit: 'Bodykit', glow: 'Neon', banner: 'Scheibenbanner', sticker: 'Aufkleber', body: 'Karosserie' };
+function tryName(k, v) {
+  const T = { paint: PAINTS, stripe: STRIPES, rim: RIMS, spoiler: SPOILERS, lip: LIPS, skirts: SKIRTS, diffuser: DIFFUSERS, sticker: STICKERS, body: BODIES }[k];
+  if (k === 'kit') return kitName(v, S.draft.body);
+  if (k === 'glow') return v === 'none' ? 'Aus' : 'Farbe ' + v;
+  if (k === 'banner') return v ? 'An' : 'Aus';
+  return T && T[v] ? T[v].name : String(v);
+}
+function tryDesign() { if (!DTRY) return S.draft; const d = clone(S.draft); setPath(d, DTRY.k, DTRY.v); return d; }
+function tryBarHTML() {
+  if (!DTRY) return '';
+  const c0 = computeCar(S.draft), c1 = computeCar(tryDesign()), known = carKnown(c0) && carKnown(c1);
+  const dl = (lbl, a, b, f, lowerBetter) => Math.abs(b - a) < 1e-6 ? '' : `<span class="${(b < a) === lowerBetter ? 'good' : 'bad'}">${lbl} ${f(b - a)}</span>`;
+  const sg = n => (n > 0 ? '+' : '') + n;
+  const out = [dl('Stil', c0.style, c1.style, v => sg(Math.round(v)), false), dl('Gewicht', c0.weight, c1.weight, v => sg(Math.round(v)) + ' kg', true),
+    known ? dl('1/4 Meile', +c0.t14.toFixed(2), +c1.t14.toFixed(2), v => sg(+v.toFixed(2)) + ' s', true) : '',
+    dl('Kosten pro Auto', c0.prodCost, c1.prodCost, v => (v > 0 ? '+' : '-') + fmtMoney(Math.abs(v)), true)].filter(Boolean).join('');
+  return `<div class="trybar"><div class="tb-l"><div class="tl">ANPROBE – ${TRY_LABEL[DTRY.k] || ''}</div><b>${esc(tryName(DTRY.k, DTRY.v))}</b>
+    <div class="tds">${out || '<span class="muted">Ändert nur die Optik</span>'}</div></div>
+    <div class="tb-r"><button class="btn gray" data-act="dtryNo">Zurück</button><button class="btn green big" data-act="dtryOk">${ico('check')} Übernehmen</button></div></div>`;
+}
+ACTIONS.dtab = d => { DTAB = d.v; DTRY = null; rerender(); };
+ACTIONS.dtryOk = () => { if (!DTRY) return; setPath(S.draft, DTRY.k, DTRY.v); DTRY = null; try { sfx('buy'); } catch (e) { /* egal */ } rerender(); };
+ACTIONS.dtryNo = () => { DTRY = null; rerender(); };
 ACTIONS.dset = d => {
   const v = conv(d.v, d.t);
+  if (TRY_KEYS.includes(d.k) && String(getPath(S.draft, d.k)) !== String(v)) { DTRY = { k: d.k, v }; rerender(); return; }
+  DTRY = null;
   setPath(S.draft, d.k, v);
   if (d.k === 'cls') { const b = Object.keys(BODIES).find(id => BODIES[id].cls === v && bodyUnlocked(id)); if (b) S.draft.body = b; }
   rerender();
@@ -4602,7 +4680,8 @@ TABS.design = {
         <div class="panel"><h3>${ico('market')}Werte${existing ? ' <span class="hint" style="margin:0">▲▼ = Änderung zum gespeicherten Modell</span>' : ''}</h3><div id="dstats">${statsHTML(car, null, existing ? carOf(existing) : null)}</div></div>
       </div>
       <div class="col" style="flex:1 1 340px">
-        <div class="panel"><h3>${ico('car')}Klasse & Karosserie</h3>
+        <div class="subnav dtabs">${[['form', 'car', 'Form'], ['lack', 'star', 'Lack'], ['raeder', 'wrench', 'Räder'], ['aero', 'fire', 'Aero & Kit'], ['extras', 'race', 'Extras']].map(([k, ic, l]) => `<button class="${DTAB === k ? 'on' : ''}" data-act="dtab" data-v="${k}">${ico(ic)}${l}</button>`).join('')}</div>
+        ${DTAB === 'form' ? `        <div class="panel"><h3>${ico('car')}Klasse & Karosserie</h3>
           ${optBtns('dset', 'cls', CLASS_ORDER.map(c => [c, CLASSES[c].name, CLASSES[c].tech]), d.cls)}
           <div class="lbl">Karosserie (${CLASSES[d.cls].name})</div>
           ${optBtns('dset', 'body', bodies.map(b => [b, BODIES[b].name, BODIES[b].tech]), d.body)}
@@ -4612,24 +4691,6 @@ TABS.design = {
           <select data-inp="dengine" style="width:100%">${S.engines.map(e => { const c = computeEngine(e); return `<option value="${e.id}" ${e.id === d.engineId ? 'selected' : ''}>${esc(e.name)} – ${ENGINE_TYPES[e.type].name}, ${dynoKnown(c.key) ? c.ps + ' PS' : '??? PS'}</option>`; }).join('')}</select>
           <button class="btn sm" data-act="goto" data-v="engine">Motor-Designer öffnen</button>
         </div>
-        <div class="panel"><h3>${ico('star')}Lack</h3>
-          <div class="lbl">Lackfarbe</div>${swatches('dset', 'color', PAINT_COLORS, d.color, 'dcolor')}
-          <div class="lbl">Lackart</div>${optBtns('dset', 'paint', Object.entries(PAINTS).filter(([, p]) => !p.career || (S.career && (p.career === 'elite' ? S.career.phantom : S.career.gold))).map(([k, p]) => [k, p.name, p.tech]), d.paint)}
-          <div class="lbl">Streifen / Zweifarbig</div>${optBtns('dset', 'stripe', Object.entries(STRIPES).map(([k, p]) => [k, p.name]), d.stripe)}
-          <div class="lbl">Zweitfarbe</div>${swatches('dset', 'color2', PAINT_COLORS, d.color2, 'dcolor')}
-        </div>
-        <div class="panel"><h3>${ico('wrench')}Felgen & Reifen</h3>
-          ${optBtns('dset', 'rim', Object.entries(RIMS).map(([k, r]) => [k, r.name, r.tech]), d.rim)}
-          <div class="lbl">Felgenfarbe</div>${swatches('dset', 'rimColor', has('shop_neon') ? RIM_COLORS.concat(RIM_COLORS_PRO) : RIM_COLORS, d.rimColor, 'dcolor')}
-          <div class="lbl">Reifengrösse: <span id="lbl-tire">${rangeLabel('tire', d.tire)}</span></div>
-          <input type="range" min="0" max="6" step="1" value="${d.tire}" data-inp="drange" data-k="tire">
-        </div>
-        <div class="panel"><h3>${ico('fire')}Aerodynamik</h3>
-          <div class="lbl">Heckspoiler</div>${optBtns('dset', 'spoiler', Object.entries(SPOILERS).map(([k, p]) => [k, p.name, p.tech]), d.spoiler)}
-          <div class="lbl">Frontlippe</div>${optBtns('dset', 'lip', Object.entries(LIPS).map(([k, p]) => [k, p.name, p.tech]), d.lip)}
-          <div class="lbl">Seitenschweller</div>${optBtns('dset', 'skirts', Object.entries(SKIRTS).map(([k, p]) => [k, p.name, p.tech]), d.skirts)}
-          <div class="lbl">Diffusor</div>${optBtns('dset', 'diffuser', Object.entries(DIFFUSERS).map(([k, p]) => [k, p.name, p.tech]), d.diffuser)}
-        </div>
         <div class="panel"><h3>${ico('car')}Fahrwerk & Scheiben</h3>
           <div class="lbl">Tieferlegung: <span id="lbl-ride">${rangeLabel('ride', d.ride)}</span></div>
           <input type="range" min="${has('tun_airride') ? -5 : -3}" max="2" step="1" value="${d.ride}" data-inp="drange" data-k="ride">
@@ -4637,8 +4698,31 @@ TABS.design = {
           <div class="lbl">Scheibentönung: <span id="lbl-tint">${rangeLabel('tint', d.tint)}</span></div>
           <input type="range" min="0" max="4" step="1" value="${d.tint}" data-inp="drange" data-k="tint">
         </div>
-        <div class="panel"><h3>${ico('fire')}Street-Style</h3>
+` : ''}
+        ${DTAB === 'lack' ? `        <div class="panel"><h3>${ico('star')}Lack</h3>
+          <div class="lbl">Lackfarbe</div>${swatches('dset', 'color', PAINT_COLORS, d.color, 'dcolor')}
+          <div class="lbl">Lackart</div>${optBtns('dset', 'paint', Object.entries(PAINTS).filter(([, p]) => !p.career || (S.career && (p.career === 'elite' ? S.career.phantom : S.career.gold))).map(([k, p]) => [k, p.name, p.tech]), d.paint)}
+          <div class="lbl">Streifen / Zweifarbig</div>${optBtns('dset', 'stripe', Object.entries(STRIPES).map(([k, p]) => [k, p.name]), d.stripe)}
+          <div class="lbl">Zweitfarbe</div>${swatches('dset', 'color2', PAINT_COLORS, d.color2, 'dcolor')}
+        </div>
+` : ''}
+        ${DTAB === 'raeder' ? `        <div class="panel"><h3>${ico('wrench')}Felgen & Reifen</h3>
+          ${optBtns('dset', 'rim', Object.entries(RIMS).map(([k, r]) => [k, r.name, r.tech]), d.rim)}
+          <div class="lbl">Felgenfarbe</div>${swatches('dset', 'rimColor', has('shop_neon') ? RIM_COLORS.concat(RIM_COLORS_PRO) : RIM_COLORS, d.rimColor, 'dcolor')}
+          <div class="lbl">Reifengrösse: <span id="lbl-tire">${rangeLabel('tire', d.tire)}</span></div>
+          <input type="range" min="0" max="6" step="1" value="${d.tire}" data-inp="drange" data-k="tire">
+        </div>
+` : ''}
+        ${DTAB === 'aero' ? `        <div class="panel"><h3>${ico('fire')}Aerodynamik</h3>
+          <div class="lbl">Heckspoiler</div>${optBtns('dset', 'spoiler', Object.entries(SPOILERS).map(([k, p]) => [k, p.name, p.tech]), d.spoiler)}
+          <div class="lbl">Frontlippe</div>${optBtns('dset', 'lip', Object.entries(LIPS).map(([k, p]) => [k, p.name, p.tech]), d.lip)}
+          <div class="lbl">Seitenschweller</div>${optBtns('dset', 'skirts', Object.entries(SKIRTS).map(([k, p]) => [k, p.name, p.tech]), d.skirts)}
+          <div class="lbl">Diffusor</div>${optBtns('dset', 'diffuser', Object.entries(DIFFUSERS).map(([k, p]) => [k, p.name, p.tech]), d.diffuser)}
+        
           <div class="lbl">Bodykit</div>${optBtns('dset', 'kit', Object.entries(KITS).map(([k, p]) => [k, kitName(k, d.body), p.tech]), d.kit || 'none')}
+        </div>
+` : ''}
+        ${DTAB === 'extras' ? `        <div class="panel"><h3>${ico('fire')}Neon & Extras</h3>
           <div class="lbl">Neon-Unterbodenbeleuchtung</div>${has('tun_glow') ? swatches('dset', 'glow', has('shop_neon') ? GLOWS.concat(GLOWS_PRO) : GLOWS, d.glow || 'none', null) : `<div class="hint">${ico('lock')} Benötigt ${techLabel('tun_glow')}</div>`}
           <div class="lbl">Scheibenbanner</div>${optBtns('dset', 'banner', [['false', 'Aus'], ['true', 'An (Zweitfarbe)']], String(!!d.banner), 'b')}
           <div class="hint">Street-Style bringt viel Stil – Sportfahrer lieben das!</div>
@@ -4648,11 +4732,11 @@ TABS.design = {
           ${optBtns('dset', 'numStyle', [['circle', 'Kreis'], ['box', 'Box']], d.numStyle)}
           <div class="lbl">Aufkleber</div>${optBtns('dset', 'sticker', Object.entries(STICKERS).map(([k, p]) => [k, p.name]), d.sticker)}
           <div class="lbl">Eigener Aufkleber (Pixel-Editor)</div><div class="opts"><button class="btn sm yellow" data-act="decalEdit">${ico('star')} ${decalOf(d) ? 'Aufkleber bearbeiten' : 'Aufkleber malen'}</button>${decalOf(d) ? '<button class="btn sm gray" data-act="decRemove">Entfernen</button>' : ''}</div>
-        </div>
+  ` : ''}
       </div>
-    </div>`;
+    </div>${tryBarHTML()}`;
   },
-  tick(dt, t) { const cv = $('#garagecv'); if (cv && every('garage', REV.on ? 60 : 30)) drawGarage(hdCtx(cv, 3), revShownDesign('design'), t, S.company); }
+  tick(dt, t) { const cv = $('#garagecv'); if (cv && every('garage', REV.on ? 60 : 30)) drawGarage(hdCtx(cv, 3), DTRY ? tryDesign() : revShownDesign('design'), t, S.company); }
 };
 
 // ---------- INTERIEUR ----------
@@ -6292,7 +6376,8 @@ function tuneTarget(id) {
 }
 const tuneCost = (T, k, l) => Math.max(500, Math.round(T.base * TUNE_PARTS[k].cost[l] / 100) * 100);
 
-let TSEL = null, DYNO = null;
+let TSEL = null, DYNO = null, TPRE = 'chip';
+ACTIONS.tpick = d => { TPRE = d.v; rerender(); };
 INPUTS.tcar = el => { TSEL = el.value; DYNO = null; rerender(); };
 ACTIONS.tbuy = d => {
   const T = tuneTarget(TSEL); if (!T) return;
@@ -6303,8 +6388,8 @@ ACTIONS.tbuy = d => {
   if (S.money < c) { toast('Zu wenig Geld.', 'bad'); return; }
   S.money -= c; tune[k] = l + 1; if (T.salvage) T.obj.paid += c;
   addXP(20 + l * 20);
-  toast(`${ico('wrench')} ${P.name} Stufe ${l + 1} verbaut: ${P.txt(l)}`, 'good');
-  rerender();
+  toast(`${ico('wrench')} ${P.name} Stufe ${l + 1} eingebaut: ${P.txt(l)}`, 'good');
+  TPRE = k; rerender(); setTimeout(() => { if (curTab === 'tuning') ACTIONS.tdyno(); }, 60);   // gleich auf den Prüfstand
 };
 ACTIONS.treset = () => {
   const T = tuneTarget(TSEL); if (!T || !T.obj.tune) return;
@@ -6420,15 +6505,33 @@ TABS.tuning = {
         </div>
       </div>
       <div class="col" style="flex:1 1 330px">
-        <div class="panel"><h3>${ico('wrench')}Teile</h3>
-        ${Object.entries(TUNE_PARTS).map(([k, P]) => {
-          const l = tune[k] | 0, na = P.noEV && isEV;
-          const pips = Array.from({ length: P.max }, (_, i) => `<i style="display:inline-block;width:14px;height:8px;margin-right:2px;background:${i < l ? 'var(--lime)' : '#0d0f1a'};box-shadow:0 0 0 1px #000"></i>`).join('');
-          const next = l < P.max ? `<button class="btn sm ${S.level >= P.lvl[l] && !na ? 'green' : 'lock'}" data-act="tbuy" data-v="${k}" data-why="${na ? 'Nicht für E-Autos' : 'Ab Level ' + P.lvl[l]}">Stufe ${l + 1}: ${fmtMoney(tuneCost(T, k, l))}</button>` : '<span class="good">MAX</span>';
-          return `<div class="card"><div class="flex"><b>${P.name}</b><span class="sp"></span>${pips}</div>
-            <div class="flex"><span class="hint" style="margin:0;flex:1">${na ? 'Nicht für E-Autos' : l < P.max ? 'Nächste Stufe: ' + P.txt(l) + (S.level < P.lvl[l] ? ` · ab Level ${P.lvl[l]}` : '') : 'Voll ausgebaut: ' + P.txt(P.max - 1)}</span>${next}</div></div>`;
-        }).join('')}
+        <div class="panel"><h3>${ico('wrench')}Teile wählen</h3>
+          <div class="tgrid">${Object.entries(TUNE_PARTS).map(([k, P]) => {
+            const l = tune[k] | 0, na = P.noEV && isEV;
+            const pips = Array.from({ length: P.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
+            return `<button class="tcard ${k === TPRE ? 'on' : ''} ${na ? 'na' : ''}" data-act="tpick" data-v="${k}"><span class="tc-n">${P.name}</span><span class="tc-p">${pips}</span><span class="tc-s">${na ? 'Nicht für E-Autos' : l ? P.txt(l - 1) : 'Serie'}</span></button>`;
+          }).join('')}</div>
         </div>
+        ${(() => {
+          const k = TUNE_PARTS[TPRE] ? TPRE : 'chip', P = TUNE_PARTS[k], l = tune[k] | 0, na = P.noEV && isEV, full = l >= P.max;
+          const nt = full || na ? null : applyTune(T.design, T.engine, Object.assign({}, tune, { [k]: l + 1 })), nc = nt ? computeCar(nt.d, nt.e) : null;
+          const cost = full ? 0 : tuneCost(T, k, l), lvlOk = full || S.level >= P.lvl[l], money = S.money >= cost;
+          const row = (lbl, a, b, f, better) => `<div class="stat"><span>${lbl}</span><span>${f(a)}${nc ? ' → <b>' + f(b) + '</b>' : ''}</span><span class="${!nc || a === b ? 'muted' : better(b, a) ? 'good' : 'bad'}">${!nc || a === b ? '' : better(b, a) ? '▲' : '▼'}</span></div>`;
+          const btn = full ? `<button class="btn gray big" disabled>Voll ausgebaut</button>`
+            : na ? `<button class="btn gray big" disabled>Nicht für E-Autos</button>`
+            : !lvlOk ? `<button class="btn big lock" data-act="tbuy" data-v="${k}" data-why="Stufe ${l + 1} gibt es ab Level ${P.lvl[l]}.">${ico('lock')} Ab Level ${P.lvl[l]}</button>`
+            : `<button class="btn big ${money ? 'green' : 'red'}" data-act="tbuy" data-v="${k}">${ico('wrench')} ${money ? 'Einbauen' : 'Zu wenig Geld'} – ${fmtMoney(cost)}</button>`;
+          return `<div class="panel tdetail"><h3>${ico('dyno')}Einbau: ${P.name}</h3>
+            <div class="flex"><span class="tag ${full ? 'g' : 'y'}">${full ? 'Stufe ' + P.max + ' / ' + P.max : 'Stufe ' + (l + 1) + ' von ' + P.max}</span><span class="hint" style="margin:0">${full ? P.txt(P.max - 1) : na ? '' : P.txt(l)}</span></div>
+            <div class="lbl">${nc ? 'Jetzt → nach Einbau' : 'Aktuelle Werte'}</div>
+            ${row('Leistung', tuned.ps, nc ? nc.ps : 0, v => v + ' PS', (a, b) => a > b)}
+            ${row('Gewicht', tuned.weight, nc ? nc.weight : 0, v => fmtNum(v) + ' kg', (a, b) => a < b)}
+            ${row('Grip', +tuned.grip.toFixed(2), nc ? +nc.grip.toFixed(2) : 0, v => v.toFixed(2), (a, b) => a > b)}
+            ${row('0–100 km/h', +tuned.t100.toFixed(2), nc ? +nc.t100.toFixed(2) : 0, v => v.toFixed(2) + ' s', (a, b) => a < b)}
+            ${row('1/4 Meile', +tuned.t14.toFixed(2), nc ? +nc.t14.toFixed(2) : 0, v => v.toFixed(2) + ' s', (a, b) => a < b)}
+            <div class="flex" style="margin-top:8px">${btn}</div>
+            <div class="hint">Danach läuft automatisch der Prüfstand. Ausbauen geht jederzeit (30 % zurück).</div></div>`;
+        })()}
       </div>
     </div>`;
   },
@@ -8253,14 +8356,31 @@ function showRaceResult() {
   const box = document.createElement('div');
   box.className = 'ov';
   box.style.position = 'absolute';
-  box.innerHTML = `<div class="mbox small">
-    <h2 class="title" style="color:${win ? 'var(--lime)' : '#ff7b8a'}">${ico(win ? 'trophy' : 'race', 'big')} ${win ? 'SIEG!' : 'NIEDERLAGE'}</h2>
-    ${p.blown ? '<div class="bad" style="margin:4px">💥 MOTORSCHADEN – Ausgeschieden! Der Wagen hat 15 % Zustand verloren.</div>' : ''}
-    ${timeslipHTML(R, win, mg)}
-    <div class="hint" style="margin:4px">0–100 km/h: ${fmt(p.t100)} · Perfekte Schaltvorgänge: ${perf}/${p.shifts.length}${p.launchQ ? ' · Start: ' + ({ perfect: 'perfekt', high: 'zu viel Gas', low: 'zu wenig Drehzahl' })[p.launchQ] : ''}</div>
-    ${cfg.oppId && OPP_INFO[cfg.oppId] ? `<div class="flex" style="margin:8px 4px">${faceImg(cfg.oppId, 40)}<i>„${esc(oppQuote(cfg.oppId, win ? 'lose' : 'win'))}“</i></div>` : ''}
-    <div style="margin:10px 4px">Gewinner: <b>${win ? 'Du (' + esc(cfg.player.name) + ')' : esc(cfg.opp.name)}</b>${reward}${ghostTxt}${wearTxt}</div>${leagueTxt}${careerTxt}
-    <div class="flex"><button class="btn green ${cfg.league ? 'hidden' : ''}" id="rr-again">Nochmal${cfg.fee ? ' (' + fmtMoney(cfg.fee) + ')' : ''}</button><button class="btn gray" id="rr-back">Zurück</button></div></div>`;
+  // Ergebnis: grosser Sieger, beide Autos nebeneinander, Belohnungen nacheinander eingeblendet, Zeitzettel zum Aufklappen
+  const side = (who, isP) => {
+    const rec = isP ? p : o, c = isP ? cfg.player : cfg.opp, won = isP ? win : !win;
+    const t = rec.foul ? 'ROT' : rec.blown ? 'DEFEKT' : rec.et ? rec.et.toFixed(3) + ' s' : '–';
+    return `<div class="rr-side ${won ? 'win' : ''}">
+      <div class="rr-who">${isP ? 'DU' : cfg.oppId && OPP_INFO[cfg.oppId] ? faceImg(cfg.oppId, 22) : ''} ${esc(isP ? c.name : c.name || 'Gegner')}${won ? ' ' + ico('trophy') : ''}</div>
+      <img src="${carThumbURL(c.design, c.brand)}" alt="">
+      <div class="rr-et">${t}</div>
+      <div class="rr-sub">${rec.trap ? Math.round(rec.trap) + ' km/h im Ziel' : ''}${rec.react != null && !rec.foul ? ' · R/T ' + rec.react.toFixed(3) : ''}</div></div>`;
+  };
+  const pills = [];
+  if (win) { if (cfg.prize) pills.push(['money', '+' + fmtMoney(cfg.prize), 'g']); pills.push(['level', '+' + cfg.xp + ' XP', 'g']); if (cfg.rep) pills.push(['rep', '+' + cfg.rep + ' Ruf', 'g']); }
+  else pills.push(['level', '+' + Math.round(cfg.xp * 0.25) + ' XP fürs Mitmachen', '']);
+  if (p.launchQ) pills.push(['race', 'Start: ' + ({ perfect: 'perfekt', high: 'zu viel Gas', low: 'zu wenig Drehzahl' })[p.launchQ], p.launchQ === 'perfect' ? 'g' : 'y']);
+  if (p.shifts.length) pills.push(['star', `Perfekt geschaltet: ${perf} / ${p.shifts.length}`, perf === p.shifts.length ? 'g' : '']);
+  if (p.t100) pills.push(['date', '0–100: ' + p.t100.toFixed(2) + ' s', '']);
+  box.innerHTML = `<div class="mbox small rr">
+    <div class="rr-head ${win ? 'win' : 'lose'}">${win ? 'SIEG!' : 'NIEDERLAGE'}${mg != null && !p.foul && !o.foul ? `<small>${win ? 'vorne' : 'hinten'} um ${Math.abs(mg).toFixed(3)} s${R.photo ? ' · FOTOFINISH' : ''}</small>` : ''}</div>
+    ${p.blown ? '<div class="bad" style="margin:4px;text-align:center">💥 MOTORSCHADEN – ausgeschieden! Der Wagen hat 15 % Zustand verloren.</div>' : ''}
+    <div class="rr-vs">${side('p', true)}<div class="rr-x">VS</div>${side('o', false)}</div>
+    <div class="rr-pills">${pills.map(([ic, txt, c], i) => `<span class="rr-pill ${c}" style="animation-delay:${0.25 + i * 0.18}s">${ico(ic)} ${txt}</span>`).join('')}</div>
+    ${cfg.oppId && OPP_INFO[cfg.oppId] ? `<div class="flex rr-quote">${faceImg(cfg.oppId, 34)}<i>„${esc(oppQuote(cfg.oppId, win ? 'lose' : 'win'))}“</i></div>` : ''}
+    <div class="rr-extra">${ghostTxt}${wearTxt}</div>${leagueTxt}${careerTxt}
+    <details class="rr-slip"><summary>Zeitzettel anzeigen</summary>${timeslipHTML(R, win, mg)}</details>
+    <div class="flex rr-btns"><button class="btn green big ${cfg.league ? 'hidden' : ''}" id="rr-again">Nochmal${cfg.fee ? ' (' + fmtMoney(cfg.fee) + ')' : ''}</button><span class="sp"></span><button class="btn gray big" id="rr-back">Weiter</button></div></div>`;
   $('#race').appendChild(box);
   $('#rr-back').onclick = () => endRace(false);
   $('#rr-again').onclick = () => {
@@ -11744,18 +11864,21 @@ function drawTitleScene(ctx, t) {
 // ---------- Tutorial-Tour ----------
 const TOUR_STEPS = [
   { t: 'Willkommen bei AutoTycoon!', x: 'Du leitest deine eigene Autofirma: Autos entwerfen, in der Fabrik bauen, verkaufen – und im Drag Race beweisen, wer am schnellsten ist. Diese kurze Tour zeigt dir, wo du was findest. Du kannst sie jederzeit überspringen.' },
-  { sel: '#topbar .chip[title="Geld"]', t: 'Dein Geld', x: 'Damit bezahlst du Produktion, Fabrik-Ausbau, Teile und Startgelder. Geld verdienst du, wenn Kunden deine Autos kaufen – und mit Rennsiegen.' },
-  { sel: '#topbar .chip[title="Level & Erfahrung"]', t: 'Level & Erfahrung', x: 'Fast alles gibt Erfahrung (XP). Mit jedem Level schaltest du Neues frei: Bereiche wie Schrottplatz oder Liga, stärkere Gegner und längere Strecken.' },
-  { sel: '#topbar .chip[title="Forschungspunkte"]', t: 'Forschungspunkte (FP)', x: 'Pro Level bekommst du FP. Damit erforschst du unter „Forschung“ neue Karosserien, Motoren, Turbos, Lacke und Fabrik-Technik.' },
+  { sel: '#nav', t: 'Das Menü', x: 'Links ist alles nach Bereichen sortiert: <b>Spielen</b> (Rennen, Cruisen), <b>Autos</b> (Garage, Autoshow, Schrottplatz), <b>Firma</b> (Fabrik, Forschung) und <b>Mehr</b> (Ziele, Shop). Unter jedem Eintrag steht kurz, was du dort machst.' },
+  { sel: '.qtiles', t: 'Schnellstart', x: 'Auf der Zentrale kommst du mit einem Klick zum Drag Race, zum Cruisen, zur Karriere oder in die Garage. Daneben siehst du dein schnellstes Auto.' },
+  { sel: '#topbar .chip[title="Geld"]', t: 'Dein Geld', x: 'Damit bezahlst du Produktion, Fabrik-Ausbau, Tuning und Startgelder. Geld verdienst du, wenn Kunden deine Autos kaufen – und mit Rennsiegen.' },
+  { sel: '#topbar .chip[title="Level & Erfahrung"]', t: 'Level & Erfahrung', x: 'Fast alles gibt Erfahrung (XP). Mit jedem Level schaltest du Neues frei: Bereiche wie Schrottplatz oder Liga, stärkere Gegner und neue Strecken.' },
+  { sel: '#topbar .chip[title="Forschungspunkte"]', t: 'Forschungspunkte (FP)', x: 'Pro Level bekommst du FP. Damit erforschst du unter <b>Firma → Forschung</b> neue Karosserien, Motoren, Turbos, Lacke und Fabrik-Technik.' },
   { sel: '#topbar .chip.spd', t: 'Die Zeit läuft', x: 'Hier steuerst du das Spieltempo: Pause, 1x, 2x oder 5x. Mit jedem Tag baut die Fabrik Autos und Kunden kaufen sie. Tipp: Leertaste = Pause.' },
-  { sel: '#nav [data-v="garage"]', t: 'Garage', x: 'Hier entwirfst du deine Autos: Karosserie, Lack, Folien, Felgen, Spoiler, Innenraum. Unter „Motor“ baust du Motoren (und testest sie auf dem Prüfstand), unter „Tuning“ machst du sie rennfertig. Ein neuer Entwurf wird mit „Modell entwickeln“ zu einem Modell, das du bauen kannst.' },
+  { sel: '#nav [data-v="garage"]', t: 'Garage', x: 'Hier baust du Autos. Oben wählst du <b>Karosserie, Innenraum, Motor oder Tuning</b>. Im Designer sortieren Reiter alles: Form, Lack, Räder, Aero & Kit, Extras. Teile tippst du erst zur <b>Anprobe</b> an – unten siehst du die Wirkung und tippst „Übernehmen“. Mit „Modell entwickeln“ wird daraus ein Modell für die Fabrik.' },
   { sel: '#nav [data-v="company"]', t: 'Firma', x: 'In der Fabrik startest du die Produktion deiner Modelle – jede Linie baut ein Modell. Unter „Modelle & Preise“ legst du den Verkaufspreis fest („Bester Preis“ hilft dir), unter „Verkauf & Werbung“ siehst du deine Finanzen und startest Werbung.' },
   { sel: '#nav [data-v="research"]', t: 'Forschung', x: 'Gib deine FP für neue Technik aus. Ein rotes „!“ zeigt, dass du etwas erforschen kannst.' },
-  { sel: '#nav [data-v="racing"]', t: 'Rennen', x: 'Drag Race: Burnout für warme Reifen → Stage → Kupplung halten und Gas geben → bei GRÜN Kupplung loslassen → schalten, wenn die Lichter grün/blau leuchten. Oder einfach „Cruisen“: frei fahren und Spur wechseln. In der Liga fährst du um Pokale.' },
-  { sel: '#nav [data-v="goals"]', t: 'Ziele', x: 'Erfolge, tägliche Herausforderungen und deine Ruhmeshalle. Hier gibt es Belohnungen für Geld, Diamanten und FP.' },
+  { sel: '#nav [data-v="racing"]', t: 'Rennen', x: 'Drag Race: Burnout für warme Reifen → Stage → Kupplung halten und Gas geben → bei GRÜN Kupplung loslassen → schalten, wenn die Lichter grün/blau leuchten. In der <b>Karriere</b> schlägst du Bosse, in der <b>Liga</b> fährst du um Pokale.' },
+  { sel: '#nav [data-v="cruise"]', t: 'Cruisen', x: 'Frei fahren mit Verkehr, Polizei, Strassenrennen, Tankstellen und Tunneln. Spur wechseln mit ↑/↓, Zoom für mehr Übersicht.' },
+  { sel: '#nav [data-v="goals"]', t: 'Ziele', x: 'Tägliche Aufgaben, Erfolge und deine Ruhmeshalle. Hier holst du Belohnungen ab: Geld, Diamanten und FP.' },
   { sel: '#tb-goal', t: 'Dein nächstes Ziel', x: 'Hier oben steht immer, was als Nächstes zu tun ist. Klick darauf, um direkt hinzukommen.' },
-  { sel: '.menubtn', t: 'Menü & Einstellungen', x: 'Speichern, Spielstand als Datei sichern, Einstellungen (Ton, Grösse, Tempo) und diese Tour nochmals anschauen. Gespeichert wird auch automatisch.' },
-  { t: 'Los geht’s!', x: 'Dein erster Schritt: In der <b>Firma → Fabrik</b> die Produktion deines ersten Autos starten und die Zeit laufen lassen. Viel Spass!', go: 'factory' }
+  { sel: '.menubtn', t: 'Menü & Einstellungen', x: 'Speichern, Spielstand exportieren/importieren (z. B. vom PC aufs Handy), Einstellungen wie Ton, Motorsound-Test und Grafik – und diese Tour nochmals anschauen. Gespeichert wird auch automatisch.' },
+  { t: 'Los geht’s!', x: 'Dein erster Schritt: In <b>Firma → Fabrik</b> die Produktion deines ersten Autos starten und die Zeit laufen lassen. Viel Spass!', go: 'factory' }
 ];
 let TOUR = null;
 function tourStart(force) {
