@@ -232,10 +232,11 @@ function homeRender(el) {
         <div class="panel"><h3>${ico('money')}Kontostand (letzte Tage)</h3><canvas id="moneycv" width="240" height="60" class="cv"></canvas></div>
       </div>
       <div class="col">
-        <details class="panel fold" ${camp.length || mods.length ? 'open' : ''}><summary><h3>${ico('ad')}Aktive Effekte (${camp.length + mods.length})</h3></summary>
-          ${camp.length || mods.length ? '' : '<div class="muted">Keine aktiven Kampagnen oder Ereignisse.</div>'}
+        <details class="panel fold" ${camp.length || mods.length || rivalFxActive().length ? 'open' : ''}><summary><h3>${ico('ad')}Aktive Effekte (${camp.length + mods.length + rivalFxActive().length})</h3></summary>
+          ${camp.length || mods.length || rivalFxActive().length ? '' : '<div class="muted">Keine aktiven Kampagnen oder Ereignisse.</div>'}
           ${camp.map(c => { const C0 = CAMPAIGNS.find(x => x.id === c.id); return `<div class="flex"><span class="tag g">Werbung</span>${C0.name}<span class="sp"></span><span class="muted">${c.until - S.day} Tage</span></div>`; }).join('')}
           ${mods.map(m => `<div class="flex"><span class="tag ${(m.mult || m.demand || m.sport || m.ev || m.fuel) > 0 && !m.cost && !(m.speed < 0) ? 'y' : 'r'}">Ereignis</span>${modLabel(m)}<span class="sp"></span><span class="muted">${m.until - S.day} Tage</span></div>`).join('')}
+          ${rivalFxActive().map(f => `<div class="flex"><span class="tag ${f.countered || f.mul >= 1 ? 'g' : 'r'}">Konkurrenz</span>${RIVAL_NEWS[f.kind].title} (${CLASSES[f.cls].name}) ${f.countered ? 'gekontert' : pctTxt(f.mul)}<span class="sp"></span><span class="muted">${f.until - S.day} Tage</span></div>`).join('')}
         </details>
         <details class="panel fold"><summary><h3>${ico('market')}Firmendetails</h3></summary>
           <div class="grid2">

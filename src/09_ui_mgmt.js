@@ -184,6 +184,7 @@ TABS.market = {
         </div>
       </div>
     </div>
+    ${rivalNewsHTML()}
     ${rivalsPanelHTML()}
     <div class="panel"><h3>${ico('list')}Statistik pro Modell</h3><div style="overflow:auto">
       <table class="t"><tr><th>Modell</th><th>Preis</th><th>Marktwert</th><th>Familien</th><th>Sport</th><th>Hyper</th><th>Nachfrage/Tag</th><th>Lager</th><th>Verkauft</th><th>30 Tage</th><th>Umsatz</th><th>Gewinn</th></tr>
