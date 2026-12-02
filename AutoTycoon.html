@@ -976,6 +976,14 @@ const TIRES = [
   { inch: 20, grip: 0.09,  comfort: -5, w: 5,  cost: 850 },
   { inch: 21, grip: 0.1,   comfort: -8, w: 7,  cost: 1150 }
 ];
+// Reifentypen: grip = immer, launch = Zusatz-Grip beim Start (verschwindet mit Tempo), wet = Abzug bei Nässe/Schnee
+const TIRE_TYPES = {
+  street: { name: 'Strasse',     grip: 0,    launch: 0,    wet: 0,     comfort: 0,   cost: 0,   style: 0, tech: null,          desc: 'Alltagstauglich und bequem' },
+  sport:  { name: 'Sport',       grip: 0.03, launch: 0.02, wet: -0.02, comfort: -2,  cost: 90,  style: 1, tech: 'tun_tires',   desc: 'Mehr Grip, etwas härter' },
+  semi:   { name: 'Semi-Slick',  grip: 0.06, launch: 0.05, wet: -0.08, comfort: -5,  cost: 220, style: 2, tech: 'tun_tires',   desc: 'Viel Grip, schlecht bei Regen' },
+  radial: { name: 'Drag-Radial', grip: 0.04, launch: 0.13, wet: -0.12, comfort: -6,  cost: 320, style: 3, tech: 'tun_radials', desc: 'Sehr starker Start, Regen gefährlich' },
+  slick:  { name: 'Drag-Slick',  grip: 0.03, launch: 0.24, wet: -0.35, comfort: -12, cost: 600, style: 5, tech: 'tun_slicks',  desc: 'Maximaler Start-Grip, im Regen kaum fahrbar' }
+};
 const SPOILERS = {
   none:     { name: 'Keiner',        df: 0,    cd: 0,     w: 0,  cost: 0,     style: 0,  tech: null },
   ducktail: { name: 'Ducktail',      df: 0.03, cd: 0,     w: 3,  cost: 300,   style: 4,  tech: 'aero_spoiler' },
@@ -1041,7 +1049,7 @@ const ENGINE_TYPES = {
   v12:    { name: 'V12',      cyl: 12, dmin: 5.0, dmax: 7.0, ppl: 98,  w0: 200, wpl: 18, red: 9000,  cost: 30000, cpl: 3000, rel: 78, tech: 'eng_v12' },
   w16:    { name: 'W16',      cyl: 16, dmin: 7.0, dmax: 8.5, ppl: 100, w0: 300, wpl: 20, red: 7000,  cost: 80000, cpl: 6000, rel: 74, tech: 'eng_w16' },
   ev:     { name: 'Elektro',  cyl: 0,  dmin: 40,  dmax: 120, ppl: 4.5, w0: 80,  wpl: 5,  red: 20000, cost: 6000,  cpl: 220,  rel: 92, tech: 'eng_ev' },
-  hybrid: { name: 'Hybrid',   cyl: 4,  dmin: 1.5, dmax: 4.0, ppl: 78,  w0: 230, wpl: 15, red: 6600,  cost: 9000,  cpl: 900,  rel: 84, tech: 'eng_hybrid' }
+  hybrid: { name: 'Hybrid',   cyl: 4,  dmin: 1.5, dmax: 4.0, ppl: 78,  w0: 175, wpl: 15, red: 6600,  cost: 9000,  cpl: 900,  rel: 84, tech: 'eng_hybrid' }
 };
 const INDUCTIONS = {
   none:  { name: 'Sauger',     mul: 1.0,  u0: 0.68, w: 0,  cost: 0,    rel: 0, cons: 1.0,  red: 0,    tech: null },
@@ -1083,7 +1091,7 @@ const TECHS = [
   { id: 'eng_v8', cat: 'eng', name: 'V8-Motor', lvl: 7, cost: 2, req: ['eng_v6'], desc: 'Schaltet V8-Motoren frei.' },
   { id: 'eng_super', cat: 'eng', name: 'Kompressor', lvl: 8, cost: 2, req: ['eng_turbo'], desc: 'Sofortiger Ladedruck ohne Turboloch.' },
   { id: 'eng_twinturbo', cat: 'eng', name: 'Twin-Turbo', lvl: 10, cost: 3, req: ['eng_turbo'], desc: '+60 % Leistung mit zwei Turbos.' },
-  { id: 'eng_hybrid', cat: 'eng', name: 'Hybrid-Antrieb', lvl: 11, cost: 3, req: ['eng_turbo'], desc: 'Benziner plus E-Motor, sehr sparsam.' },
+  { id: 'eng_hybrid', cat: 'eng', name: 'Hybrid-Antrieb', lvl: 11, cost: 3, req: ['eng_turbo'], desc: 'Benziner plus E-Motor: viel mehr Leistung, E-Allrad, sehr sparsam.' },
   { id: 'eng_ev', cat: 'eng', name: 'Elektro-Antrieb', lvl: 13, cost: 3, req: ['eng_hybrid'], desc: 'Batterie & E-Motoren, sofortiges Drehmoment.' },
   { id: 'eng_tune2', cat: 'eng', name: 'Motoroptimierung II', lvl: 14, cost: 3, req: ['eng_tune1'], desc: '+8 % PS für alle Motoren.', fx: { psMul: 0.08 } },
   { id: 'eng_v10', cat: 'eng', name: 'V10-Motor', lvl: 15, cost: 3, req: ['eng_v8'], desc: 'Hochdrehender Zehnzylinder.' },
@@ -1150,6 +1158,7 @@ const TECHS = [
   { id: 'tun_kit', cat: 'tun', name: 'Bodykits', lvl: 7, cost: 2, req: [], desc: 'Widebody und Rennkit mit Nieten.' },
   { id: 'tun_airride', cat: 'tun', name: 'Luftfahrwerk', lvl: 8, cost: 1, req: [], desc: 'Tieferlegung bis 75 mm – richtig tief!' },
   { id: 'tun_nos2', cat: 'tun', name: 'NOS gross', lvl: 16, cost: 3, req: ['tun_nos'], desc: 'Grosse Lachgas-Flaschen.' },
+  { id: 'tun_slicks', cat: 'tun', name: 'Drag-Slicks', lvl: 16, cost: 2, req: ['tun_radials'], desc: 'Profillose Rennreifen: maximaler Grip beim Start – aber nichts für Regen.' },
   { id: 'tun_launch', cat: 'tun', name: 'Launch-Assistent', lvl: 18, cost: 2, req: ['tun_dct'], desc: 'Grüner Bereich beim Start breiter.' },
   // Produktion
   { id: 'prod_werkstatt', cat: 'prod', name: 'Werkstatt', lvl: 3, cost: 1, req: [], desc: 'Ausbau zur Werkstatt erlauben.' },
@@ -1679,7 +1688,7 @@ function computeEngine(e) {
   const psMul = 1 + bonus('psMul');
   let ps;
   if (isEV) ps = disp * T.ppl * EV_MOTORS[clamp(e.motors | 0, 1, 4)];
-  else ps = disp * T.ppl * ind.mul * exh.mul + (isHy ? 120 + disp * 25 : 0);
+  else ps = disp * T.ppl * ind.mul * exh.mul + (isHy ? 90 + disp * 20 : 0);   // Hybrid: E-Motor legt Leistung drauf
   ps = Math.round(ps * psMul * (e.wearMul || 1));          // wearMul: Leistungsverlust bei Gebrauchtwagen
   // Gewicht
   let weight = (T.w0 + disp * T.wpl) * (isEV ? 1 : mat.wm) + ind.w + exh.w + nos.w;
@@ -1689,7 +1698,9 @@ function computeEngine(e) {
   const idle = isEV ? 0 : 900;
   const u0 = isEV ? 0.33 : isHy ? 0.4 : ind.u0;
   // Normierte Drehmomentkurve f(u), u = rpm/red
-  const f = isEV ? (u => u < u0 ? 1 : u0 / u) : (u => Math.max(0.25, 1 - 1.15 * Math.pow(u - u0, 2) / Math.pow(Math.max(u0, 1 - u0), 2) * 0.55));
+  const fIce = u => Math.max(0.25, 1 - 1.15 * Math.pow(u - u0, 2) / Math.pow(Math.max(u0, 1 - u0), 2) * 0.55);
+  // Hybrid: der E-Motor füllt den unteren Drehzahlbereich (volles Drehmoment ab Standgas, kein Turboloch)
+  const f = isEV ? (u => u < u0 ? 1 : u0 / u) : isHy ? (u => Math.max(fIce(u), u < 0.5 ? 0.92 : 0.92 - (u - 0.5) * 1.2)) : fIce;
   let best = 0, bestU = 0.8;
   for (let u = 0.1; u <= 1.0001; u += 0.01) { const p = f(u) * u; if (p > best) { best = p; bestU = u; } }
   const redRad = red * Math.PI / 30;
@@ -1733,6 +1744,7 @@ function computeCar(d, engOverride) {
   const tier = INT_TIERS[I.tier] || INT_TIERS.basic, seat = SEATS[I.seats] || SEATS.cloth, steer = STEER[I.steer] || STEER.standard, dash = DASHES[I.dash] || DASHES.analog;
   const sp = SPOILERS[d.spoiler] || SPOILERS.none, lip = LIPS[d.lip] || LIPS.none, sk = SKIRTS[d.skirts] || SKIRTS.none, df = DIFFUSERS[d.diffuser] || DIFFUSERS.none;
   const rim = RIMS[d.rim] || RIMS.steel, tire = TIRES[clamp(d.tire | 0, 0, 6)], paint = PAINTS[d.paint] || PAINTS.gloss;
+  const tt = TIRE_TYPES[d.tireType] || TIRE_TYPES.street;
   const cage = I.cage && has('int_rollcage');
   // Gewicht
   const bodyW = B.w * (1 + bonus('wMul'));
@@ -1742,28 +1754,29 @@ function computeCar(d, engOverride) {
   const cd = Math.max(0.2, (B.cd + sp.cd + lip.cd + sk.cd + df.cd + d.ride * 0.003) * (1 + bonus('cdMul')));
   const cl = sp.df + lip.df + df.df + kit.df;
   // Grip
-  const grip = 0.92 + tire.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0);
+  const grip = 0.92 + tire.grip + tt.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0);
   // Antrieb & Gewichtsverteilung (statisch angetriebener Anteil)
-  const drive = E.isEV && B.cls !== 'small' && B.cls !== 'family' ? 'AWD' : B.drive;
+  // E-Autos (ab Mittelklasse) und Hybride: zusätzlicher E-Motor an der zweiten Achse = Allrad
+  const drive = (E.isEV && B.cls !== 'small' && B.cls !== 'family') || E.type === 'hybrid' ? 'AWD' : B.drive;
   const wd = drive === 'AWD' ? 1 : drive === 'FWD' ? 0.62 : (B.eng === 'rear' ? 0.62 : B.eng === 'mid' ? 0.58 : 0.48);
   // Komfort, Sicherheit, Zuverlässigkeit
   const exh = E.isEV ? EXHAUSTS.stock : (EXHAUSTS[eDef.exh] || EXHAUSTS.stock);
-  const comfort = clamp(Math.round(B.comfort + tier.comfort + seat.comfort + steer.comfort + dash.comfort + tire.comfort + d.ride * 2 + exh.comfort
+  const comfort = clamp(Math.round(B.comfort + tier.comfort + seat.comfort + steer.comfort + dash.comfort + tire.comfort + tt.comfort + d.ride * 2 + exh.comfort
     - (cage ? 10 : 0) + (I.ambient !== 'none' ? 3 : 0) + (E.isEV ? 4 : 0)), 0, 100);
   const safety = clamp(Math.round(B.safety + bonus('safety') + (cage ? 8 : 0) + (weight - 1200) * 0.01), 0, 100);
   const qc = S ? S.factory.qc : 0;
   const rel = clamp(Math.round(E.rel * 0.85 + 8 + qc * 3), 0, 100);
-  const style = clamp(Math.round(B.style + paint.style + rim.style + sp.style + (STICKERS[d.sticker] || STICKERS.none).style + (d.stripe !== 'none' ? 3 : 0) + kit.style + (glow ? 6 : 0) + (d.banner ? 2 : 0)
+  const style = clamp(Math.round(B.style + paint.style + rim.style + sp.style + (STICKERS[d.sticker] || STICKERS.none).style + (d.stripe !== 'none' ? 3 : 0) + kit.style + tt.style + (glow ? 6 : 0) + (d.banner ? 2 : 0)
     + (lip.df ? 2 : 0) + (sk.w ? 2 : 0) + (-d.ride) * 1.5 + tire.inch * 0.3 - 4), 0, 100);
   const cons = E.cons * Math.pow(weight / 1300, 0.5) * (1 + (cd - 0.3));
   // Produktionskosten
   const costMul = 1 + bonus('costMul') + modSum('cost');
-  const partsCost = sp.cost + lip.cost + sk.cost + df.cost + (rim.cost + tire.cost) * 4 + paint.cost + tier.cost + seat.cost + steer.cost + dash.cost
+  const partsCost = sp.cost + lip.cost + sk.cost + df.cost + (rim.cost + tire.cost + tt.cost) * 4 + paint.cost + tier.cost + seat.cost + steer.cost + dash.cost
     + (cage ? 2500 : 0) + (I.ambient !== 'none' ? 400 : 0) + (d.stripe !== 'none' ? 250 : 0) + (d.sticker !== 'none' ? 150 : 0) + kit.cost + (glow ? 600 : 0) + (d.banner ? 80 : 0);
   const prodCost = Math.round((B.cost + E.cost + partsCost) * costMul);
   const car = {
     B, E, weight, mass: weight + 75, ps: E.ps, nm: E.nm, cd, area: B.area, cl, grip, drive, wd, comfort, safety, rel, style, cons,
-    prac: B.prac, prodCost, cls: B.cls, isEV: E.isEV, interior: I, nos: E.nos
+    prac: B.prac, prodCost, cls: B.cls, isEV: E.isEV, interior: I, nos: E.nos, launch: tt.launch, tireWet: tt.wet, tireType: d.tireType || 'street'
   };
   // Fahrleistungen simulieren
   const perf = simulateRun(car);
@@ -1873,7 +1886,7 @@ class Vehicle {
     const wd = c.drive === 'AWD' ? 1 : c.drive === 'FWD' ? clamp(c.wd - transfer, 0.3, 1) : clamp(c.wd + transfer, 0, 0.95);
     const down = 0.5 * 1.2 * c.cl * c.area * this.v * this.v;
     const heatF = this.heat < 0.85 ? 0.82 + 0.25 * this.heat : 1.03 - (this.heat - 0.85) * 0.4;
-    const Fmax = c.grip * heatF * (m * g + down) * wd;
+    const Fmax = (c.grip + (c.launch || 0) * clamp(1 - this.v / 25, 0, 1)) * heatF * (m * g + down) * wd;   // Drag-Reifen: Zusatz-Grip beim Start
     let F = Fdrive;
     if (Fdrive > Fmax) {
       this.slip = clamp((Fdrive - Fmax) / Fmax, 0.15, 1); F = Fmax * (0.97 - 0.17 * this.slip);   // durchdrehende Reifen haften schlechter
@@ -1897,7 +1910,7 @@ const _simCache = new Map();
 /** Rennsimulation (teuer) – Ergebnis pro Fahrzeug-Kennwerten zwischenspeichern */
 function simulateRun(car, launchU, opt = {}) {
   const E = car.E, key = [car.ps, car.nm, car.weight, car.mass, car.cd, car.area, car.cl, car.grip, car.drive, car.wd, E.red, E.idle, E.peakU, E.type, E.disp, E.ratios.join(','), E.final, E.shiftTime, E.ind, car.nos ? car.nos.mul + ':' + car.nos.dur : 0,
-    launchU, opt.heat, opt.nos, has('tun_radials') ? 1 : 0].join('|');
+    launchU, opt.heat, opt.nos, has('tun_radials') ? 1 : 0, car.launch || 0].join('|');
   const hit = _simCache.get(key); if (hit) return hit;
   const res = simulateRunRaw(car, launchU, opt);
   if (_simCache.size > 600) _simCache.delete(_simCache.keys().next().value);
@@ -2027,7 +2040,7 @@ const _spriteCache = new Map();
 const _layerCache = new Map();
 function carLayers(d, opt = {}) {
   const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
-    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '']);
+    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '']);
   let L = _layerCache.get(key);
   if (L) return L;
   const s = drawCarSprite(d, Object.assign({}, opt, { angle: 0, layers: true }));
@@ -2041,12 +2054,14 @@ function carWheelLayer(L, k) {
   if (L.wheelCv[k]) return L.wheelCv[k];
   const sp = L.spec, pb = new PB(sp.W, sp.H); pb.d.set(sp.wellD);
   const zero = sp.zero || (sp.zero = new Uint8Array(sp.W * sp.H));
+  _tireKind = sp.tKind || 'street';
   for (const w of sp.wheels) drawWheel(pb, w.cx, w.cy, sp.R, sp.rimR, sp.rimRGB, sp.rim, k / 16 * Math.PI * 2, zero, sp.W, sp.Q);
+  _tireKind = 'street';
   return (L.wheelCv[k] = pb.canvas());
 }
 function renderCar(d, opt = {}) {
   const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
-    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, opt.angle ? Math.round(opt.angle * 8 / Math.PI) : 0, opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '']);
+    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.angle ? Math.round(opt.angle * 8 / Math.PI) : 0, opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '']);
   if (_spriteCache.has(key)) return _spriteCache.get(key);
   const out = drawCarSprite(d, opt);
   if (_spriteCache.size > 260) _spriteCache.delete(_spriteCache.keys().next().value);
@@ -2059,7 +2074,8 @@ function drawCarSprite(d, opt) {
   const B = scaledBody(d.body, Q);
   const L = B.L, ti = clamp(d.tire | 0, 0, 6);
   let R = (B.art ? B.art.R + 0.3 + (ti >= 4 ? 0.2 : 0) + (ti >= 6 ? 0.2 : 0) : CLASSES[B.cls].r + (ti >= 4 ? 0.3 : 0) + (ti >= 6 ? 0.3 : 0)) * Q;
-  const rimFrac = B.art ? Math.min(0.84, RIM_FRAC[ti] + 0.1) : RIM_FRAC[ti];
+  const tKind = d.tireType || 'street';
+  const rimFrac = (B.art ? Math.min(0.84, RIM_FRAC[ti] + 0.1) : RIM_FRAC[ti]) * (tKind === 'slick' ? 0.84 : tKind === 'radial' ? 0.92 : 1);   // Drag-Reifen: hohe Flanke
   let rimR = R * rimFrac;
   const minBot = Math.min(...B.bot.map(p => p[1]));
   let by = B.art ? Math.round(Math.max(clamp(d.ride | 0, -5, 2) * 0.5, 0.5 - B.art.minY) * Q) : Math.max(clamp(d.ride | 0, -5, 2) * Q, 0.6 * Q - minBot);                 // Fahrhöhe verschiebt die Karosserie
@@ -2758,7 +2774,9 @@ function drawCarSprite(d, opt) {
   // ---------- 7) Räder ----------
   const rimRGB = d.wear && d.wear.w > 0.3 ? mixRGB(hex2rgb(d.rimColor || '#c8ccd4'), [96, 84, 70], d.wear.w * 0.6) : hex2rgb(d.rimColor || '#c8ccd4');
   const angle = opt.angle || 0;
+  _tireKind = tKind;
   for (const w of wheels) drawWheel(pb, ox + w.x, gy - w.y, R, rimR, rimRGB, d.rim, angle, mask, W, Q);
+  _tireKind = 'street';
   // ---------- 8) Aerodynamik-Anbauteile ----------
   const carbon = (x, k) => Chex(((x + k) & 1) ? '#1d1e25' : '#282a32');                // feines, dezentes Carbon-Gewebe
   const aeroPut = (x, k, c) => put(x, k, c, M_AERO);
@@ -2885,7 +2903,7 @@ function drawCarSprite(d, opt) {
       if (m === M_WHEEL) continue;
       if (m === M_WELL || ((i / W) | 0) >= gy) well[i] = c; else body.d[i] = c;
     }
-    layers = { bodyCv: body.canvas(), spec: { W, H, Q, R, rimR, rimRGB, rim: d.rim, wellD: well, wheels: wheels.map(w => ({ cx: ox + w.x, cy: gy - w.y })) } };
+    layers = { bodyCv: body.canvas(), spec: { tKind, W, H, Q, R, rimR, rimRGB, rim: d.rim, wellD: well, wheels: wheels.map(w => ({ cx: ox + w.x, cy: gy - w.y })) } };
   }
   const cv = pb.canvas(), iq = 1 / Q;
   const logical = a => { const n = Math.ceil(L / Q), o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = a[Math.min(L - 1, i * Q)] / Q; return o; };
@@ -2896,6 +2914,7 @@ function drawCarSprite(d, opt) {
     bodyCv: layers && layers.bodyCv, spec: layers && layers.spec, tailY: (gy - row(Math.floor((B.tail[1] || 12 * Q) + by)) ) * iq };
 }
 
+let _tireKind = 'street';
 /** Rad zeichnen: Reifen mit Profilkante, Felge nach Design, Bremsscheibe und Bremssattel */
 function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1) {
   // Proxy: Karosseriepixel (z. B. bei Tieferlegung) verdecken das Rad
@@ -2916,11 +2935,17 @@ function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1
     const dx = x + 0.5 - cx, dy = y + 0.5 - cy, dd = Math.sqrt(dx * dx + dy * dy);
     if (dd > R) continue;
     let c;
-    if (dd > R - Q) { const a = Math.atan2(dy, dx) + angle; c = (Math.floor(a * R * 0.95 + 100) % 2) ? '#363640' : '#24242a'; }   // Profilkante
+    if (dd > R - Q) {
+      const a = Math.atan2(dy, dx) + angle, tk = _tireKind;
+      if (tk === 'slick' || tk === 'radial') c = dd > R - 0.4 * Q ? '#2e2e36' : '#1c1c22';                                   // profillos, matt glänzend
+      else if (tk === 'semi') c = (Math.floor(a * R * 0.5 + 100) % 4) === 0 ? '#1c1c22' : '#30303a';                         // wenige Rillen
+      else if (tk === 'sport') c = (Math.floor(a * R * 1.4 + 100) % 2) ? '#34343e' : '#24242a';                             // feines Profil
+      else c = (Math.floor(a * R * 0.95 + 100) % 2) ? '#363640' : '#24242a';
+    }   // Profilkante
     else if (dd > rimR + 0.6 * Q) {
       c = (dx + dy < -R * 0.5 && dd > rimR + 1.2 * Q) ? '#3a3a44' : '#2a2a31';                                                // Flanke mit Glanz
       const mid = (rimR + 0.6 * Q + R - Q) / 2, aa = ((Math.atan2(dy, dx) + angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-      if (R - rimR > 2.2 * Q && Math.abs(dd - mid) < 0.55 * Q && ((aa > 0.4 && aa < 1.5) || (aa > 3.5 && aa < 4.6)) && (Math.floor(aa * R * 1.1) % 3) !== 0) c = '#d8d6cc';   // Schriftzug
+      if (R - rimR > 2.2 * Q && Math.abs(dd - mid) < 0.55 * Q && ((aa > 0.4 && aa < 1.5) || (aa > 3.5 && aa < 4.6)) && (Math.floor(aa * R * 1.1) % 3) !== 0) c = _tireKind === 'slick' ? '#ffcd75' : _tireKind === 'radial' ? '#f4f4f4' : '#d8d6cc';   // Schriftzug
     }
     else c = '#121218';                                                                                                    // Felgenbett
     if (free(x, y)) { pbOut.set(x, y, Chex(c)); mark(x, y); }
@@ -3936,10 +3961,20 @@ function tickProduction(dtDays) {
 }
 
 // ---------- Nachfrage ----------
+/** Bekanntheit der Marke (0..1): wächst nur durch Werbung, sinkt danach langsam auf eine Grundbekanntheit (abhängig vom Ruf) */
+const awareness = () => (S.aware == null ? 0.2 : S.aware);
+const awareFloor = () => 0.04 + S.rep / 100 * 0.32;
+function awareStep() {
+  let pow = 0;
+  for (const c of S.campaigns) { const C0 = CAMPAIGNS.find(x => x.id === c.id); if (C0 && c.until > S.day) pow += C0.mult; }
+  const A = awareness(), fl = awareFloor();
+  S.aware = clamp(A + pow * 0.045 * (1 - A) - (A - fl) * 0.03, 0, 1);
+}
+/** Werbe-Faktor: ohne Bekanntheit verkauft sich kaum etwas; laufende Kampagnen wirken zusätzlich */
 function adMult(seg) {
   let v = 0;
   for (const c of S.campaigns) { const C0 = CAMPAIGNS.find(x => x.id === c.id); if (C0 && c.until > S.day) v += C0.mult * (C0.seg[seg] || 0); }
-  return 1 + Math.min(2.5, v);
+  return (0.16 + 0.84 * awareness()) * (1 + Math.min(2.5, v));
 }
 /** erwartete Verkäufe pro Tag je Kundengruppe */
 function demandBreakdown(m) {
@@ -3970,6 +4005,7 @@ function demandBreakdown(m) {
 // ---------- Tageswechsel ----------
 function dayTick() {
   S.day++;
+  awareStep();
   // Verkäufe
   let soldToday = 0, revToday = 0;
   for (const m of S.models) {
@@ -4576,10 +4612,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>:root{--lock-ico:url(${ico
 // ---------- AUTO-DESIGNER ----------
 // Anprobe: Teile erst zur Probe am Auto zeigen, mit Wirkung – dann übernehmen oder zurück
 let DTAB = 'form', DTRY = null;
-const TRY_KEYS = ['paint', 'stripe', 'rim', 'spoiler', 'lip', 'skirts', 'diffuser', 'kit', 'glow', 'banner', 'sticker', 'body'];
-const TRY_LABEL = { paint: 'Lackart', stripe: 'Streifen', rim: 'Felgen', spoiler: 'Heckspoiler', lip: 'Frontlippe', skirts: 'Seitenschweller', diffuser: 'Diffusor', kit: 'Bodykit', glow: 'Neon', banner: 'Scheibenbanner', sticker: 'Aufkleber', body: 'Karosserie' };
+const TRY_KEYS = ['tireType', 'paint', 'stripe', 'rim', 'spoiler', 'lip', 'skirts', 'diffuser', 'kit', 'glow', 'banner', 'sticker', 'body'];
+const TRY_LABEL = { tireType: 'Reifentyp', paint: 'Lackart', stripe: 'Streifen', rim: 'Felgen', spoiler: 'Heckspoiler', lip: 'Frontlippe', skirts: 'Seitenschweller', diffuser: 'Diffusor', kit: 'Bodykit', glow: 'Neon', banner: 'Scheibenbanner', sticker: 'Aufkleber', body: 'Karosserie' };
 function tryName(k, v) {
-  const T = { paint: PAINTS, stripe: STRIPES, rim: RIMS, spoiler: SPOILERS, lip: LIPS, skirts: SKIRTS, diffuser: DIFFUSERS, sticker: STICKERS, body: BODIES }[k];
+  const T = { tireType: TIRE_TYPES, paint: PAINTS, stripe: STRIPES, rim: RIMS, spoiler: SPOILERS, lip: LIPS, skirts: SKIRTS, diffuser: DIFFUSERS, sticker: STICKERS, body: BODIES }[k];
   if (k === 'kit') return kitName(v, S.draft.body);
   if (k === 'glow') return v === 'none' ? 'Aus' : 'Farbe ' + v;
   if (k === 'banner') return v ? 'An' : 'Aus';
@@ -4709,6 +4745,8 @@ TABS.design = {
         ${DTAB === 'raeder' ? `        <div class="panel"><h3>${ico('wrench')}Felgen & Reifen</h3>
           ${optBtns('dset', 'rim', Object.entries(RIMS).map(([k, r]) => [k, r.name, r.tech]), d.rim)}
           <div class="lbl">Felgenfarbe</div>${swatches('dset', 'rimColor', has('shop_neon') ? RIM_COLORS.concat(RIM_COLORS_PRO) : RIM_COLORS, d.rimColor, 'dcolor')}
+          <div class="lbl">Reifentyp</div>${optBtns('dset', 'tireType', Object.entries(TIRE_TYPES).map(([k, t]) => [k, t.name, t.tech]), d.tireType || 'street')}
+          <div class="hint" style="margin-top:0">${(TIRE_TYPES[d.tireType] || TIRE_TYPES.street).desc}</div>
           <div class="lbl">Reifengrösse: <span id="lbl-tire">${rangeLabel('tire', d.tire)}</span></div>
           <input type="range" min="0" max="6" step="1" value="${d.tire}" data-inp="drange" data-k="tire">
         </div>
@@ -5381,6 +5419,10 @@ TABS.market = {
           <div class="hint">Ruf steigt durch gute Autos, Werbung, positive Tests und Rennsiege. Rückrufe und schlechte Autos schaden. Ruf-Faktor auf die Nachfrage: <b>${(0.25 + S.rep / 100 * 1.5).toFixed(2)}x</b></div>
           <div class="flex"><span class="lbl" style="margin:0">Firmenname</span><input type="text" maxlength="22" value="${esc(S.company)}" data-inp="cname" style="flex:1"></div>
         </div>
+        <div class="panel"><h3>${ico('ad')}Bekanntheit: ${Math.round(awareness() * 100)} %</h3>
+          <div class="pbar"><i style="width:${awareness() * 100}%"></i></div>
+          <div class="hint" style="color:var(--text)">Nur wer deine Marke kennt, kauft deine Autos. <b>Werbung</b> steigert die Bekanntheit; endet sie, sinkt sie langsam wieder – bis auf eine Grundbekanntheit durch deinen Ruf (${Math.round(awareFloor() * 100)} %). Wirkung auf die Nachfrage: <b>${(0.16 + 0.84 * awareness()).toFixed(2)}x</b>${S.campaigns.length ? '' : ' · <span class="bad">gerade läuft keine Werbung</span>'}</div>
+        </div>
         <div class="panel"><h3>${ico('star')}Kundengruppen</h3>
           ${Object.entries(SEGMENTS).map(([k, g]) => `<div class="card"><div class="flex"><b>${g.name}</b><span class="sp"></span><span class="tag y">Werbung ${adMult(k).toFixed(2)}x</span></div><div class="hint">Wichtig: ${g.desc} · Preisempfindlichkeit ${g.sens}</div></div>`).join('')}
         </div>
@@ -6010,10 +6052,10 @@ const winsVs = id => (S.stats.beat && S.stats.beat[id]) || 0;
 const clsModels = c => S.models.filter(m => BODIES[m.body].cls === c).length;
 const GOALS = [
   { t: 'Starte die Produktion in der Fabrik', p: () => [S.stats.produced + (S.factory.lines.some(l => l.active) ? 1 : 0), 1], r: { money: 2000, xp: 60 } },
+  { t: 'Starte eine Werbekampagne (Firma → Verkauf & Werbung)', p: () => [Object.keys(S.stats.adsRun).length, 1], r: { money: 2500 } },
   { t: 'Verkaufe 5 Autos', p: () => [S.stats.sold, 5], r: { xp: 120 } },
   { t: 'Gewinne ein Drag Race', p: () => [S.stats.wins, 1], r: { money: 3000, xp: 80 } },
   { t: 'Erforsche eine Technologie', p: () => [S.techs.length, 1], r: { rp: 1 } },
-  { t: 'Starte eine Werbekampagne', p: () => [Object.keys(S.stats.adsRun).length, 1], r: { money: 2500 } },
   { t: 'Entwickle ein eigenes Modell', p: () => [S.stats.designs, 1], r: { xp: 200 } },
   { t: 'Baue einen eigenen Motor', p: () => [S.engines.length - 1, 1], r: { money: 4000 } },
   { t: 'Kaufe einen Gebrauchtwagen am Schrottplatz', p: () => [S.salvage ? S.salvage.stats.bought : 0, 1], r: { xp: 150 } },
@@ -7229,6 +7271,7 @@ function homeRender(el) {
   if (!S.factory.lines.some(l => l.active) && st === 0) tips.push(['Starte die <b>Produktion</b> deines Modells.', 'factory']);
   if (S.rp > 0 && TECHS.some(t => techState(t) === 'avail')) tips.push([`Du hast <b>${S.rp} Forschungspunkte</b> – schalte neue Technik frei!`, 'research']);
   if (st >= warehouseCap()) tips.push(['Dein <b>Lager ist voll</b>. Preis senken oder Werbung machen.', 'market']);
+  if (awareness() < 0.25) tips.push(['Kaum jemand kennt deine Marke (<b>' + Math.round(awareness() * 100) + ' % Bekanntheit</b>). Starte Werbung, sonst verkaufst du wenig.', 'market']);
   if (S.money < 5000) tips.push(['Wenig Geld? Gewinne <b>Drag Races</b> gegen Rookie Rudi.', 'race']);
   if (!S.campaigns.length && S.money > 3000 && S.stats.sold > 0) tips.push(['Eine <b>Werbekampagne</b> erhöht die Nachfrage.', 'market']);
   const G = S.goal < GOALS.length ? GOALS[S.goal] : null;
@@ -7250,6 +7293,7 @@ function homeRender(el) {
       ${tile('box', 'Lager', `${st} / ${warehouseCap()}`, st >= warehouseCap() ? 'bad' : '')}
       ${tile('market', 'Verkauft (30 Tage)', fmtNum(sold30))}
       ${tile('rep', 'Markenruf', Math.round(S.rep) + ' / 100')}
+      ${tile('ad', 'Bekanntheit', Math.round(awareness() * 100) + ' %', awareness() < 0.25 ? 'bad' : '')}
       ${tile('race', 'Rennen', `${S.stats.wins} Siege`)}
       ${tile('money', 'Kosten / Monat', '-' + fmtMoney(mc), 'bad')}
     </div>
@@ -7632,7 +7676,7 @@ function startRace(cfg) {
   const pc = computeCar(cfg.player.design, cfg.player.engine);
   const oc = computeCar(cfg.opp.design, cfg.opp.engine);
   const TT = TRACKS[trk];
-  if (TT.grip) { pc.grip *= TT.grip; oc.grip *= TT.grip; }        // Regen/Schnee: weniger Haftung
+  if (TT.grip) { pc.grip *= TT.grip; oc.grip *= TT.grip; pc.grip = Math.max(0.3, pc.grip + (pc.tireWet || 0)); pc.launch = (pc.launch || 0) * 0.3; }        // Regen/Schnee: weniger Haftung, Slicks besonders
   const skill = cfg.opp.skill;
   const R = RACE = {
     cfg, pc, oc, pv: new Vehicle(pc), ov: new Vehicle(oc), phase: 'prestage', t: 0, D: distOf(cfg.dist).m,
@@ -10778,7 +10822,7 @@ function cruiseWeatherStep(R, dt) {
   }
   R.rainK = clamp((R.rainK || 0) + (Wx.rain ? dt / 7 : -dt / 9), 0, 1);
   if (R.gripBase == null) { R.pc = Object.assign({}, R.pc); R.pv.c = R.pc; R.gripBase = R.pc.grip; }
-  R.pc.grip = R.gripBase * (1 - 0.18 * R.rainK);
+  R.pc.grip = Math.max(0.3, R.gripBase * (1 - 0.18 * R.rainK) + (R.pc.tireWet || 0) * R.rainK);   // Slicks im Regen: deutlich weniger Grip
 }
 /** nasse Fahrbahn: dunkler, mit Spiegelstreifen */
 function drawCruiseWet(ctx, W, camX) {
@@ -10797,10 +10841,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 5;
+const NEWS_VER = 6;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Werbung ist jetzt Pflicht', 'Neu: <b>Bekanntheit</b>. Ohne Werbung kennt kaum jemand deine Marke und du verkaufst wenig. Firma → Verkauf & Werbung.')}
+    ${li('Reifentypen', 'Strasse, Sport, Semi-Slick, Drag-Radial und Drag-Slick – mehr Start-Grip, aber schlechter im Regen. Garage → Räder.')}
+    ${li('Hybrid stärker', 'Hybride haben jetzt E-Allrad und volles Drehmoment ab Standgas.')}
+    ${li('Garage & Tuning neu', 'Reiter im Designer, Teile zuerst anprobieren, neue Einbau-Ansicht in der Tuning-Werkstatt.')}
     ${li('4 neue Autos', '60er Muscle-Car, Kei-Car, Rallye-Kompakt und 90er-Van – im Auto-Designer.')}
     ${li('Spezial-Kits', 'Bodykit „Spezial-Kit“ passt sich dem Auto an: Drag, Rallye, Bosozoku, Street-Van oder GT.')}
     ${li('Fotomodus', 'Garage → Foto: dein Auto gross vor einer Strecke deiner Wahl, Tag oder Nacht – speichern oder teilen.')}

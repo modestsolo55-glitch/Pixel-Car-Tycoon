@@ -164,6 +164,10 @@ TABS.market = {
           <div class="hint">Ruf steigt durch gute Autos, Werbung, positive Tests und Rennsiege. Rückrufe und schlechte Autos schaden. Ruf-Faktor auf die Nachfrage: <b>${(0.25 + S.rep / 100 * 1.5).toFixed(2)}x</b></div>
           <div class="flex"><span class="lbl" style="margin:0">Firmenname</span><input type="text" maxlength="22" value="${esc(S.company)}" data-inp="cname" style="flex:1"></div>
         </div>
+        <div class="panel"><h3>${ico('ad')}Bekanntheit: ${Math.round(awareness() * 100)} %</h3>
+          <div class="pbar"><i style="width:${awareness() * 100}%"></i></div>
+          <div class="hint" style="color:var(--text)">Nur wer deine Marke kennt, kauft deine Autos. <b>Werbung</b> steigert die Bekanntheit; endet sie, sinkt sie langsam wieder – bis auf eine Grundbekanntheit durch deinen Ruf (${Math.round(awareFloor() * 100)} %). Wirkung auf die Nachfrage: <b>${(0.16 + 0.84 * awareness()).toFixed(2)}x</b>${S.campaigns.length ? '' : ' · <span class="bad">gerade läuft keine Werbung</span>'}</div>
+        </div>
         <div class="panel"><h3>${ico('star')}Kundengruppen</h3>
           ${Object.entries(SEGMENTS).map(([k, g]) => `<div class="card"><div class="flex"><b>${g.name}</b><span class="sp"></span><span class="tag y">Werbung ${adMult(k).toFixed(2)}x</span></div><div class="hint">Wichtig: ${g.desc} · Preisempfindlichkeit ${g.sens}</div></div>`).join('')}
         </div>

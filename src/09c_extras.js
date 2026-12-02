@@ -83,10 +83,10 @@ const winsVs = id => (S.stats.beat && S.stats.beat[id]) || 0;
 const clsModels = c => S.models.filter(m => BODIES[m.body].cls === c).length;
 const GOALS = [
   { t: 'Starte die Produktion in der Fabrik', p: () => [S.stats.produced + (S.factory.lines.some(l => l.active) ? 1 : 0), 1], r: { money: 2000, xp: 60 } },
+  { t: 'Starte eine Werbekampagne (Firma → Verkauf & Werbung)', p: () => [Object.keys(S.stats.adsRun).length, 1], r: { money: 2500 } },
   { t: 'Verkaufe 5 Autos', p: () => [S.stats.sold, 5], r: { xp: 120 } },
   { t: 'Gewinne ein Drag Race', p: () => [S.stats.wins, 1], r: { money: 3000, xp: 80 } },
   { t: 'Erforsche eine Technologie', p: () => [S.techs.length, 1], r: { rp: 1 } },
-  { t: 'Starte eine Werbekampagne', p: () => [Object.keys(S.stats.adsRun).length, 1], r: { money: 2500 } },
   { t: 'Entwickle ein eigenes Modell', p: () => [S.stats.designs, 1], r: { xp: 200 } },
   { t: 'Baue einen eigenen Motor', p: () => [S.engines.length - 1, 1], r: { money: 4000 } },
   { t: 'Kaufe einen Gebrauchtwagen am Schrottplatz', p: () => [S.salvage ? S.salvage.stats.bought : 0, 1], r: { xp: 150 } },

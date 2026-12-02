@@ -26,10 +26,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>:root{--lock-ico:url(${ico
 // ---------- AUTO-DESIGNER ----------
 // Anprobe: Teile erst zur Probe am Auto zeigen, mit Wirkung – dann übernehmen oder zurück
 let DTAB = 'form', DTRY = null;
-const TRY_KEYS = ['paint', 'stripe', 'rim', 'spoiler', 'lip', 'skirts', 'diffuser', 'kit', 'glow', 'banner', 'sticker', 'body'];
-const TRY_LABEL = { paint: 'Lackart', stripe: 'Streifen', rim: 'Felgen', spoiler: 'Heckspoiler', lip: 'Frontlippe', skirts: 'Seitenschweller', diffuser: 'Diffusor', kit: 'Bodykit', glow: 'Neon', banner: 'Scheibenbanner', sticker: 'Aufkleber', body: 'Karosserie' };
+const TRY_KEYS = ['tireType', 'paint', 'stripe', 'rim', 'spoiler', 'lip', 'skirts', 'diffuser', 'kit', 'glow', 'banner', 'sticker', 'body'];
+const TRY_LABEL = { tireType: 'Reifentyp', paint: 'Lackart', stripe: 'Streifen', rim: 'Felgen', spoiler: 'Heckspoiler', lip: 'Frontlippe', skirts: 'Seitenschweller', diffuser: 'Diffusor', kit: 'Bodykit', glow: 'Neon', banner: 'Scheibenbanner', sticker: 'Aufkleber', body: 'Karosserie' };
 function tryName(k, v) {
-  const T = { paint: PAINTS, stripe: STRIPES, rim: RIMS, spoiler: SPOILERS, lip: LIPS, skirts: SKIRTS, diffuser: DIFFUSERS, sticker: STICKERS, body: BODIES }[k];
+  const T = { tireType: TIRE_TYPES, paint: PAINTS, stripe: STRIPES, rim: RIMS, spoiler: SPOILERS, lip: LIPS, skirts: SKIRTS, diffuser: DIFFUSERS, sticker: STICKERS, body: BODIES }[k];
   if (k === 'kit') return kitName(v, S.draft.body);
   if (k === 'glow') return v === 'none' ? 'Aus' : 'Farbe ' + v;
   if (k === 'banner') return v ? 'An' : 'Aus';
@@ -159,6 +159,8 @@ TABS.design = {
         ${DTAB === 'raeder' ? `        <div class="panel"><h3>${ico('wrench')}Felgen & Reifen</h3>
           ${optBtns('dset', 'rim', Object.entries(RIMS).map(([k, r]) => [k, r.name, r.tech]), d.rim)}
           <div class="lbl">Felgenfarbe</div>${swatches('dset', 'rimColor', has('shop_neon') ? RIM_COLORS.concat(RIM_COLORS_PRO) : RIM_COLORS, d.rimColor, 'dcolor')}
+          <div class="lbl">Reifentyp</div>${optBtns('dset', 'tireType', Object.entries(TIRE_TYPES).map(([k, t]) => [k, t.name, t.tech]), d.tireType || 'street')}
+          <div class="hint" style="margin-top:0">${(TIRE_TYPES[d.tireType] || TIRE_TYPES.street).desc}</div>
           <div class="lbl">Reifengrösse: <span id="lbl-tire">${rangeLabel('tire', d.tire)}</span></div>
           <input type="range" min="0" max="6" step="1" value="${d.tire}" data-inp="drange" data-k="tire">
         </div>

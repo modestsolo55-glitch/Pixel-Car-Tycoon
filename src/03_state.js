@@ -99,7 +99,7 @@ function computeEngine(e) {
   const psMul = 1 + bonus('psMul');
   let ps;
   if (isEV) ps = disp * T.ppl * EV_MOTORS[clamp(e.motors | 0, 1, 4)];
-  else ps = disp * T.ppl * ind.mul * exh.mul + (isHy ? 120 + disp * 25 : 0);
+  else ps = disp * T.ppl * ind.mul * exh.mul + (isHy ? 90 + disp * 20 : 0);   // Hybrid: E-Motor legt Leistung drauf
   ps = Math.round(ps * psMul * (e.wearMul || 1));          // wearMul: Leistungsverlust bei Gebrauchtwagen
   // Gewicht
   let weight = (T.w0 + disp * T.wpl) * (isEV ? 1 : mat.wm) + ind.w + exh.w + nos.w;
@@ -109,7 +109,9 @@ function computeEngine(e) {
   const idle = isEV ? 0 : 900;
   const u0 = isEV ? 0.33 : isHy ? 0.4 : ind.u0;
   // Normierte Drehmomentkurve f(u), u = rpm/red
-  const f = isEV ? (u => u < u0 ? 1 : u0 / u) : (u => Math.max(0.25, 1 - 1.15 * Math.pow(u - u0, 2) / Math.pow(Math.max(u0, 1 - u0), 2) * 0.55));
+  const fIce = u => Math.max(0.25, 1 - 1.15 * Math.pow(u - u0, 2) / Math.pow(Math.max(u0, 1 - u0), 2) * 0.55);
+  // Hybrid: der E-Motor füllt den unteren Drehzahlbereich (volles Drehmoment ab Standgas, kein Turboloch)
+  const f = isEV ? (u => u < u0 ? 1 : u0 / u) : isHy ? (u => Math.max(fIce(u), u < 0.5 ? 0.92 : 0.92 - (u - 0.5) * 1.2)) : fIce;
   let best = 0, bestU = 0.8;
   for (let u = 0.1; u <= 1.0001; u += 0.01) { const p = f(u) * u; if (p > best) { best = p; bestU = u; } }
   const redRad = red * Math.PI / 30;
@@ -153,6 +155,7 @@ function computeCar(d, engOverride) {
   const tier = INT_TIERS[I.tier] || INT_TIERS.basic, seat = SEATS[I.seats] || SEATS.cloth, steer = STEER[I.steer] || STEER.standard, dash = DASHES[I.dash] || DASHES.analog;
   const sp = SPOILERS[d.spoiler] || SPOILERS.none, lip = LIPS[d.lip] || LIPS.none, sk = SKIRTS[d.skirts] || SKIRTS.none, df = DIFFUSERS[d.diffuser] || DIFFUSERS.none;
   const rim = RIMS[d.rim] || RIMS.steel, tire = TIRES[clamp(d.tire | 0, 0, 6)], paint = PAINTS[d.paint] || PAINTS.gloss;
+  const tt = TIRE_TYPES[d.tireType] || TIRE_TYPES.street;
   const cage = I.cage && has('int_rollcage');
   // Gewicht
   const bodyW = B.w * (1 + bonus('wMul'));
@@ -162,28 +165,29 @@ function computeCar(d, engOverride) {
   const cd = Math.max(0.2, (B.cd + sp.cd + lip.cd + sk.cd + df.cd + d.ride * 0.003) * (1 + bonus('cdMul')));
   const cl = sp.df + lip.df + df.df + kit.df;
   // Grip
-  const grip = 0.92 + tire.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0);
+  const grip = 0.92 + tire.grip + tt.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0);
   // Antrieb & Gewichtsverteilung (statisch angetriebener Anteil)
-  const drive = E.isEV && B.cls !== 'small' && B.cls !== 'family' ? 'AWD' : B.drive;
+  // E-Autos (ab Mittelklasse) und Hybride: zusätzlicher E-Motor an der zweiten Achse = Allrad
+  const drive = (E.isEV && B.cls !== 'small' && B.cls !== 'family') || E.type === 'hybrid' ? 'AWD' : B.drive;
   const wd = drive === 'AWD' ? 1 : drive === 'FWD' ? 0.62 : (B.eng === 'rear' ? 0.62 : B.eng === 'mid' ? 0.58 : 0.48);
   // Komfort, Sicherheit, Zuverlässigkeit
   const exh = E.isEV ? EXHAUSTS.stock : (EXHAUSTS[eDef.exh] || EXHAUSTS.stock);
-  const comfort = clamp(Math.round(B.comfort + tier.comfort + seat.comfort + steer.comfort + dash.comfort + tire.comfort + d.ride * 2 + exh.comfort
+  const comfort = clamp(Math.round(B.comfort + tier.comfort + seat.comfort + steer.comfort + dash.comfort + tire.comfort + tt.comfort + d.ride * 2 + exh.comfort
     - (cage ? 10 : 0) + (I.ambient !== 'none' ? 3 : 0) + (E.isEV ? 4 : 0)), 0, 100);
   const safety = clamp(Math.round(B.safety + bonus('safety') + (cage ? 8 : 0) + (weight - 1200) * 0.01), 0, 100);
   const qc = S ? S.factory.qc : 0;
   const rel = clamp(Math.round(E.rel * 0.85 + 8 + qc * 3), 0, 100);
-  const style = clamp(Math.round(B.style + paint.style + rim.style + sp.style + (STICKERS[d.sticker] || STICKERS.none).style + (d.stripe !== 'none' ? 3 : 0) + kit.style + (glow ? 6 : 0) + (d.banner ? 2 : 0)
+  const style = clamp(Math.round(B.style + paint.style + rim.style + sp.style + (STICKERS[d.sticker] || STICKERS.none).style + (d.stripe !== 'none' ? 3 : 0) + kit.style + tt.style + (glow ? 6 : 0) + (d.banner ? 2 : 0)
     + (lip.df ? 2 : 0) + (sk.w ? 2 : 0) + (-d.ride) * 1.5 + tire.inch * 0.3 - 4), 0, 100);
   const cons = E.cons * Math.pow(weight / 1300, 0.5) * (1 + (cd - 0.3));
   // Produktionskosten
   const costMul = 1 + bonus('costMul') + modSum('cost');
-  const partsCost = sp.cost + lip.cost + sk.cost + df.cost + (rim.cost + tire.cost) * 4 + paint.cost + tier.cost + seat.cost + steer.cost + dash.cost
+  const partsCost = sp.cost + lip.cost + sk.cost + df.cost + (rim.cost + tire.cost + tt.cost) * 4 + paint.cost + tier.cost + seat.cost + steer.cost + dash.cost
     + (cage ? 2500 : 0) + (I.ambient !== 'none' ? 400 : 0) + (d.stripe !== 'none' ? 250 : 0) + (d.sticker !== 'none' ? 150 : 0) + kit.cost + (glow ? 600 : 0) + (d.banner ? 80 : 0);
   const prodCost = Math.round((B.cost + E.cost + partsCost) * costMul);
   const car = {
     B, E, weight, mass: weight + 75, ps: E.ps, nm: E.nm, cd, area: B.area, cl, grip, drive, wd, comfort, safety, rel, style, cons,
-    prac: B.prac, prodCost, cls: B.cls, isEV: E.isEV, interior: I, nos: E.nos
+    prac: B.prac, prodCost, cls: B.cls, isEV: E.isEV, interior: I, nos: E.nos, launch: tt.launch, tireWet: tt.wet, tireType: d.tireType || 'street'
   };
   // Fahrleistungen simulieren
   const perf = simulateRun(car);
@@ -293,7 +297,7 @@ class Vehicle {
     const wd = c.drive === 'AWD' ? 1 : c.drive === 'FWD' ? clamp(c.wd - transfer, 0.3, 1) : clamp(c.wd + transfer, 0, 0.95);
     const down = 0.5 * 1.2 * c.cl * c.area * this.v * this.v;
     const heatF = this.heat < 0.85 ? 0.82 + 0.25 * this.heat : 1.03 - (this.heat - 0.85) * 0.4;
-    const Fmax = c.grip * heatF * (m * g + down) * wd;
+    const Fmax = (c.grip + (c.launch || 0) * clamp(1 - this.v / 25, 0, 1)) * heatF * (m * g + down) * wd;   // Drag-Reifen: Zusatz-Grip beim Start
     let F = Fdrive;
     if (Fdrive > Fmax) {
       this.slip = clamp((Fdrive - Fmax) / Fmax, 0.15, 1); F = Fmax * (0.97 - 0.17 * this.slip);   // durchdrehende Reifen haften schlechter
@@ -317,7 +321,7 @@ const _simCache = new Map();
 /** Rennsimulation (teuer) – Ergebnis pro Fahrzeug-Kennwerten zwischenspeichern */
 function simulateRun(car, launchU, opt = {}) {
   const E = car.E, key = [car.ps, car.nm, car.weight, car.mass, car.cd, car.area, car.cl, car.grip, car.drive, car.wd, E.red, E.idle, E.peakU, E.type, E.disp, E.ratios.join(','), E.final, E.shiftTime, E.ind, car.nos ? car.nos.mul + ':' + car.nos.dur : 0,
-    launchU, opt.heat, opt.nos, has('tun_radials') ? 1 : 0].join('|');
+    launchU, opt.heat, opt.nos, has('tun_radials') ? 1 : 0, car.launch || 0].join('|');
   const hit = _simCache.get(key); if (hit) return hit;
   const res = simulateRunRaw(car, launchU, opt);
   if (_simCache.size > 600) _simCache.delete(_simCache.keys().next().value);

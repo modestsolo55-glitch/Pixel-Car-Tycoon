@@ -186,7 +186,7 @@ function cruiseWeatherStep(R, dt) {
   }
   R.rainK = clamp((R.rainK || 0) + (Wx.rain ? dt / 7 : -dt / 9), 0, 1);
   if (R.gripBase == null) { R.pc = Object.assign({}, R.pc); R.pv.c = R.pc; R.gripBase = R.pc.grip; }
-  R.pc.grip = R.gripBase * (1 - 0.18 * R.rainK);
+  R.pc.grip = Math.max(0.3, R.gripBase * (1 - 0.18 * R.rainK) + (R.pc.tireWet || 0) * R.rainK);   // Slicks im Regen: deutlich weniger Grip
 }
 /** nasse Fahrbahn: dunkler, mit Spiegelstreifen */
 function drawCruiseWet(ctx, W, camX) {
@@ -205,10 +205,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 5;
+const NEWS_VER = 6;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Werbung ist jetzt Pflicht', 'Neu: <b>Bekanntheit</b>. Ohne Werbung kennt kaum jemand deine Marke und du verkaufst wenig. Firma → Verkauf & Werbung.')}
+    ${li('Reifentypen', 'Strasse, Sport, Semi-Slick, Drag-Radial und Drag-Slick – mehr Start-Grip, aber schlechter im Regen. Garage → Räder.')}
+    ${li('Hybrid stärker', 'Hybride haben jetzt E-Allrad und volles Drehmoment ab Standgas.')}
+    ${li('Garage & Tuning neu', 'Reiter im Designer, Teile zuerst anprobieren, neue Einbau-Ansicht in der Tuning-Werkstatt.')}
     ${li('4 neue Autos', '60er Muscle-Car, Kei-Car, Rallye-Kompakt und 90er-Van – im Auto-Designer.')}
     ${li('Spezial-Kits', 'Bodykit „Spezial-Kit“ passt sich dem Auto an: Drag, Rallye, Bosozoku, Street-Van oder GT.')}
     ${li('Fotomodus', 'Garage → Foto: dein Auto gross vor einer Strecke deiner Wahl, Tag oder Nacht – speichern oder teilen.')}

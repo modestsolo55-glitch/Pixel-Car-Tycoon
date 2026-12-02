@@ -71,10 +71,20 @@ function tickProduction(dtDays) {
 }
 
 // ---------- Nachfrage ----------
+/** Bekanntheit der Marke (0..1): wächst nur durch Werbung, sinkt danach langsam auf eine Grundbekanntheit (abhängig vom Ruf) */
+const awareness = () => (S.aware == null ? 0.2 : S.aware);
+const awareFloor = () => 0.04 + S.rep / 100 * 0.32;
+function awareStep() {
+  let pow = 0;
+  for (const c of S.campaigns) { const C0 = CAMPAIGNS.find(x => x.id === c.id); if (C0 && c.until > S.day) pow += C0.mult; }
+  const A = awareness(), fl = awareFloor();
+  S.aware = clamp(A + pow * 0.045 * (1 - A) - (A - fl) * 0.03, 0, 1);
+}
+/** Werbe-Faktor: ohne Bekanntheit verkauft sich kaum etwas; laufende Kampagnen wirken zusätzlich */
 function adMult(seg) {
   let v = 0;
   for (const c of S.campaigns) { const C0 = CAMPAIGNS.find(x => x.id === c.id); if (C0 && c.until > S.day) v += C0.mult * (C0.seg[seg] || 0); }
-  return 1 + Math.min(2.5, v);
+  return (0.16 + 0.84 * awareness()) * (1 + Math.min(2.5, v));
 }
 /** erwartete Verkäufe pro Tag je Kundengruppe */
 function demandBreakdown(m) {
@@ -105,6 +115,7 @@ function demandBreakdown(m) {
 // ---------- Tageswechsel ----------
 function dayTick() {
   S.day++;
+  awareStep();
   // Verkäufe
   let soldToday = 0, revToday = 0;
   for (const m of S.models) {

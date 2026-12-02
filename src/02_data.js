@@ -174,6 +174,14 @@ const TIRES = [
   { inch: 20, grip: 0.09,  comfort: -5, w: 5,  cost: 850 },
   { inch: 21, grip: 0.1,   comfort: -8, w: 7,  cost: 1150 }
 ];
+// Reifentypen: grip = immer, launch = Zusatz-Grip beim Start (verschwindet mit Tempo), wet = Abzug bei Nässe/Schnee
+const TIRE_TYPES = {
+  street: { name: 'Strasse',     grip: 0,    launch: 0,    wet: 0,     comfort: 0,   cost: 0,   style: 0, tech: null,          desc: 'Alltagstauglich und bequem' },
+  sport:  { name: 'Sport',       grip: 0.03, launch: 0.02, wet: -0.02, comfort: -2,  cost: 90,  style: 1, tech: 'tun_tires',   desc: 'Mehr Grip, etwas härter' },
+  semi:   { name: 'Semi-Slick',  grip: 0.06, launch: 0.05, wet: -0.08, comfort: -5,  cost: 220, style: 2, tech: 'tun_tires',   desc: 'Viel Grip, schlecht bei Regen' },
+  radial: { name: 'Drag-Radial', grip: 0.04, launch: 0.13, wet: -0.12, comfort: -6,  cost: 320, style: 3, tech: 'tun_radials', desc: 'Sehr starker Start, Regen gefährlich' },
+  slick:  { name: 'Drag-Slick',  grip: 0.03, launch: 0.24, wet: -0.35, comfort: -12, cost: 600, style: 5, tech: 'tun_slicks',  desc: 'Maximaler Start-Grip, im Regen kaum fahrbar' }
+};
 const SPOILERS = {
   none:     { name: 'Keiner',        df: 0,    cd: 0,     w: 0,  cost: 0,     style: 0,  tech: null },
   ducktail: { name: 'Ducktail',      df: 0.03, cd: 0,     w: 3,  cost: 300,   style: 4,  tech: 'aero_spoiler' },
@@ -239,7 +247,7 @@ const ENGINE_TYPES = {
   v12:    { name: 'V12',      cyl: 12, dmin: 5.0, dmax: 7.0, ppl: 98,  w0: 200, wpl: 18, red: 9000,  cost: 30000, cpl: 3000, rel: 78, tech: 'eng_v12' },
   w16:    { name: 'W16',      cyl: 16, dmin: 7.0, dmax: 8.5, ppl: 100, w0: 300, wpl: 20, red: 7000,  cost: 80000, cpl: 6000, rel: 74, tech: 'eng_w16' },
   ev:     { name: 'Elektro',  cyl: 0,  dmin: 40,  dmax: 120, ppl: 4.5, w0: 80,  wpl: 5,  red: 20000, cost: 6000,  cpl: 220,  rel: 92, tech: 'eng_ev' },
-  hybrid: { name: 'Hybrid',   cyl: 4,  dmin: 1.5, dmax: 4.0, ppl: 78,  w0: 230, wpl: 15, red: 6600,  cost: 9000,  cpl: 900,  rel: 84, tech: 'eng_hybrid' }
+  hybrid: { name: 'Hybrid',   cyl: 4,  dmin: 1.5, dmax: 4.0, ppl: 78,  w0: 175, wpl: 15, red: 6600,  cost: 9000,  cpl: 900,  rel: 84, tech: 'eng_hybrid' }
 };
 const INDUCTIONS = {
   none:  { name: 'Sauger',     mul: 1.0,  u0: 0.68, w: 0,  cost: 0,    rel: 0, cons: 1.0,  red: 0,    tech: null },
@@ -281,7 +289,7 @@ const TECHS = [
   { id: 'eng_v8', cat: 'eng', name: 'V8-Motor', lvl: 7, cost: 2, req: ['eng_v6'], desc: 'Schaltet V8-Motoren frei.' },
   { id: 'eng_super', cat: 'eng', name: 'Kompressor', lvl: 8, cost: 2, req: ['eng_turbo'], desc: 'Sofortiger Ladedruck ohne Turboloch.' },
   { id: 'eng_twinturbo', cat: 'eng', name: 'Twin-Turbo', lvl: 10, cost: 3, req: ['eng_turbo'], desc: '+60 % Leistung mit zwei Turbos.' },
-  { id: 'eng_hybrid', cat: 'eng', name: 'Hybrid-Antrieb', lvl: 11, cost: 3, req: ['eng_turbo'], desc: 'Benziner plus E-Motor, sehr sparsam.' },
+  { id: 'eng_hybrid', cat: 'eng', name: 'Hybrid-Antrieb', lvl: 11, cost: 3, req: ['eng_turbo'], desc: 'Benziner plus E-Motor: viel mehr Leistung, E-Allrad, sehr sparsam.' },
   { id: 'eng_ev', cat: 'eng', name: 'Elektro-Antrieb', lvl: 13, cost: 3, req: ['eng_hybrid'], desc: 'Batterie & E-Motoren, sofortiges Drehmoment.' },
   { id: 'eng_tune2', cat: 'eng', name: 'Motoroptimierung II', lvl: 14, cost: 3, req: ['eng_tune1'], desc: '+8 % PS für alle Motoren.', fx: { psMul: 0.08 } },
   { id: 'eng_v10', cat: 'eng', name: 'V10-Motor', lvl: 15, cost: 3, req: ['eng_v8'], desc: 'Hochdrehender Zehnzylinder.' },
@@ -348,6 +356,7 @@ const TECHS = [
   { id: 'tun_kit', cat: 'tun', name: 'Bodykits', lvl: 7, cost: 2, req: [], desc: 'Widebody und Rennkit mit Nieten.' },
   { id: 'tun_airride', cat: 'tun', name: 'Luftfahrwerk', lvl: 8, cost: 1, req: [], desc: 'Tieferlegung bis 75 mm – richtig tief!' },
   { id: 'tun_nos2', cat: 'tun', name: 'NOS gross', lvl: 16, cost: 3, req: ['tun_nos'], desc: 'Grosse Lachgas-Flaschen.' },
+  { id: 'tun_slicks', cat: 'tun', name: 'Drag-Slicks', lvl: 16, cost: 2, req: ['tun_radials'], desc: 'Profillose Rennreifen: maximaler Grip beim Start – aber nichts für Regen.' },
   { id: 'tun_launch', cat: 'tun', name: 'Launch-Assistent', lvl: 18, cost: 2, req: ['tun_dct'], desc: 'Grüner Bereich beim Start breiter.' },
   // Produktion
   { id: 'prod_werkstatt', cat: 'prod', name: 'Werkstatt', lvl: 3, cost: 1, req: [], desc: 'Ausbau zur Werkstatt erlauben.' },

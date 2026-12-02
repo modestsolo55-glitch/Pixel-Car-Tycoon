@@ -212,7 +212,7 @@ function startRace(cfg) {
   const pc = computeCar(cfg.player.design, cfg.player.engine);
   const oc = computeCar(cfg.opp.design, cfg.opp.engine);
   const TT = TRACKS[trk];
-  if (TT.grip) { pc.grip *= TT.grip; oc.grip *= TT.grip; }        // Regen/Schnee: weniger Haftung
+  if (TT.grip) { pc.grip *= TT.grip; oc.grip *= TT.grip; pc.grip = Math.max(0.3, pc.grip + (pc.tireWet || 0)); pc.launch = (pc.launch || 0) * 0.3; }        // Regen/Schnee: weniger Haftung, Slicks besonders
   const skill = cfg.opp.skill;
   const R = RACE = {
     cfg, pc, oc, pv: new Vehicle(pc), ov: new Vehicle(oc), phase: 'prestage', t: 0, D: distOf(cfg.dist).m,

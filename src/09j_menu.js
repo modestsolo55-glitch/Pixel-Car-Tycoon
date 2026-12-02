@@ -197,6 +197,7 @@ function homeRender(el) {
   if (!S.factory.lines.some(l => l.active) && st === 0) tips.push(['Starte die <b>Produktion</b> deines Modells.', 'factory']);
   if (S.rp > 0 && TECHS.some(t => techState(t) === 'avail')) tips.push([`Du hast <b>${S.rp} Forschungspunkte</b> – schalte neue Technik frei!`, 'research']);
   if (st >= warehouseCap()) tips.push(['Dein <b>Lager ist voll</b>. Preis senken oder Werbung machen.', 'market']);
+  if (awareness() < 0.25) tips.push(['Kaum jemand kennt deine Marke (<b>' + Math.round(awareness() * 100) + ' % Bekanntheit</b>). Starte Werbung, sonst verkaufst du wenig.', 'market']);
   if (S.money < 5000) tips.push(['Wenig Geld? Gewinne <b>Drag Races</b> gegen Rookie Rudi.', 'race']);
   if (!S.campaigns.length && S.money > 3000 && S.stats.sold > 0) tips.push(['Eine <b>Werbekampagne</b> erhöht die Nachfrage.', 'market']);
   const G = S.goal < GOALS.length ? GOALS[S.goal] : null;
@@ -218,6 +219,7 @@ function homeRender(el) {
       ${tile('box', 'Lager', `${st} / ${warehouseCap()}`, st >= warehouseCap() ? 'bad' : '')}
       ${tile('market', 'Verkauft (30 Tage)', fmtNum(sold30))}
       ${tile('rep', 'Markenruf', Math.round(S.rep) + ' / 100')}
+      ${tile('ad', 'Bekanntheit', Math.round(awareness() * 100) + ' %', awareness() < 0.25 ? 'bad' : '')}
       ${tile('race', 'Rennen', `${S.stats.wins} Siege`)}
       ${tile('money', 'Kosten / Monat', '-' + fmtMoney(mc), 'bad')}
     </div>

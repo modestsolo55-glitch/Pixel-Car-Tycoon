@@ -51,7 +51,7 @@ const _spriteCache = new Map();
 const _layerCache = new Map();
 function carLayers(d, opt = {}) {
   const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
-    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '']);
+    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '']);
   let L = _layerCache.get(key);
   if (L) return L;
   const s = drawCarSprite(d, Object.assign({}, opt, { angle: 0, layers: true }));
@@ -65,12 +65,14 @@ function carWheelLayer(L, k) {
   if (L.wheelCv[k]) return L.wheelCv[k];
   const sp = L.spec, pb = new PB(sp.W, sp.H); pb.d.set(sp.wellD);
   const zero = sp.zero || (sp.zero = new Uint8Array(sp.W * sp.H));
+  _tireKind = sp.tKind || 'street';
   for (const w of sp.wheels) drawWheel(pb, w.cx, w.cy, sp.R, sp.rimR, sp.rimRGB, sp.rim, k / 16 * Math.PI * 2, zero, sp.W, sp.Q);
+  _tireKind = 'street';
   return (L.wheelCv[k] = pb.canvas());
 }
 function renderCar(d, opt = {}) {
   const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
-    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, opt.angle ? Math.round(opt.angle * 8 / Math.PI) : 0, opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '']);
+    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.angle ? Math.round(opt.angle * 8 / Math.PI) : 0, opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '']);
   if (_spriteCache.has(key)) return _spriteCache.get(key);
   const out = drawCarSprite(d, opt);
   if (_spriteCache.size > 260) _spriteCache.delete(_spriteCache.keys().next().value);
@@ -83,7 +85,8 @@ function drawCarSprite(d, opt) {
   const B = scaledBody(d.body, Q);
   const L = B.L, ti = clamp(d.tire | 0, 0, 6);
   let R = (B.art ? B.art.R + 0.3 + (ti >= 4 ? 0.2 : 0) + (ti >= 6 ? 0.2 : 0) : CLASSES[B.cls].r + (ti >= 4 ? 0.3 : 0) + (ti >= 6 ? 0.3 : 0)) * Q;
-  const rimFrac = B.art ? Math.min(0.84, RIM_FRAC[ti] + 0.1) : RIM_FRAC[ti];
+  const tKind = d.tireType || 'street';
+  const rimFrac = (B.art ? Math.min(0.84, RIM_FRAC[ti] + 0.1) : RIM_FRAC[ti]) * (tKind === 'slick' ? 0.84 : tKind === 'radial' ? 0.92 : 1);   // Drag-Reifen: hohe Flanke
   let rimR = R * rimFrac;
   const minBot = Math.min(...B.bot.map(p => p[1]));
   let by = B.art ? Math.round(Math.max(clamp(d.ride | 0, -5, 2) * 0.5, 0.5 - B.art.minY) * Q) : Math.max(clamp(d.ride | 0, -5, 2) * Q, 0.6 * Q - minBot);                 // Fahrhöhe verschiebt die Karosserie
@@ -782,7 +785,9 @@ function drawCarSprite(d, opt) {
   // ---------- 7) Räder ----------
   const rimRGB = d.wear && d.wear.w > 0.3 ? mixRGB(hex2rgb(d.rimColor || '#c8ccd4'), [96, 84, 70], d.wear.w * 0.6) : hex2rgb(d.rimColor || '#c8ccd4');
   const angle = opt.angle || 0;
+  _tireKind = tKind;
   for (const w of wheels) drawWheel(pb, ox + w.x, gy - w.y, R, rimR, rimRGB, d.rim, angle, mask, W, Q);
+  _tireKind = 'street';
   // ---------- 8) Aerodynamik-Anbauteile ----------
   const carbon = (x, k) => Chex(((x + k) & 1) ? '#1d1e25' : '#282a32');                // feines, dezentes Carbon-Gewebe
   const aeroPut = (x, k, c) => put(x, k, c, M_AERO);
@@ -909,7 +914,7 @@ function drawCarSprite(d, opt) {
       if (m === M_WHEEL) continue;
       if (m === M_WELL || ((i / W) | 0) >= gy) well[i] = c; else body.d[i] = c;
     }
-    layers = { bodyCv: body.canvas(), spec: { W, H, Q, R, rimR, rimRGB, rim: d.rim, wellD: well, wheels: wheels.map(w => ({ cx: ox + w.x, cy: gy - w.y })) } };
+    layers = { bodyCv: body.canvas(), spec: { tKind, W, H, Q, R, rimR, rimRGB, rim: d.rim, wellD: well, wheels: wheels.map(w => ({ cx: ox + w.x, cy: gy - w.y })) } };
   }
   const cv = pb.canvas(), iq = 1 / Q;
   const logical = a => { const n = Math.ceil(L / Q), o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = a[Math.min(L - 1, i * Q)] / Q; return o; };
@@ -920,6 +925,7 @@ function drawCarSprite(d, opt) {
     bodyCv: layers && layers.bodyCv, spec: layers && layers.spec, tailY: (gy - row(Math.floor((B.tail[1] || 12 * Q) + by)) ) * iq };
 }
 
+let _tireKind = 'street';
 /** Rad zeichnen: Reifen mit Profilkante, Felge nach Design, Bremsscheibe und Bremssattel */
 function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1) {
   // Proxy: Karosseriepixel (z. B. bei Tieferlegung) verdecken das Rad
@@ -940,11 +946,17 @@ function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1
     const dx = x + 0.5 - cx, dy = y + 0.5 - cy, dd = Math.sqrt(dx * dx + dy * dy);
     if (dd > R) continue;
     let c;
-    if (dd > R - Q) { const a = Math.atan2(dy, dx) + angle; c = (Math.floor(a * R * 0.95 + 100) % 2) ? '#363640' : '#24242a'; }   // Profilkante
+    if (dd > R - Q) {
+      const a = Math.atan2(dy, dx) + angle, tk = _tireKind;
+      if (tk === 'slick' || tk === 'radial') c = dd > R - 0.4 * Q ? '#2e2e36' : '#1c1c22';                                   // profillos, matt glänzend
+      else if (tk === 'semi') c = (Math.floor(a * R * 0.5 + 100) % 4) === 0 ? '#1c1c22' : '#30303a';                         // wenige Rillen
+      else if (tk === 'sport') c = (Math.floor(a * R * 1.4 + 100) % 2) ? '#34343e' : '#24242a';                             // feines Profil
+      else c = (Math.floor(a * R * 0.95 + 100) % 2) ? '#363640' : '#24242a';
+    }   // Profilkante
     else if (dd > rimR + 0.6 * Q) {
       c = (dx + dy < -R * 0.5 && dd > rimR + 1.2 * Q) ? '#3a3a44' : '#2a2a31';                                                // Flanke mit Glanz
       const mid = (rimR + 0.6 * Q + R - Q) / 2, aa = ((Math.atan2(dy, dx) + angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-      if (R - rimR > 2.2 * Q && Math.abs(dd - mid) < 0.55 * Q && ((aa > 0.4 && aa < 1.5) || (aa > 3.5 && aa < 4.6)) && (Math.floor(aa * R * 1.1) % 3) !== 0) c = '#d8d6cc';   // Schriftzug
+      if (R - rimR > 2.2 * Q && Math.abs(dd - mid) < 0.55 * Q && ((aa > 0.4 && aa < 1.5) || (aa > 3.5 && aa < 4.6)) && (Math.floor(aa * R * 1.1) % 3) !== 0) c = _tireKind === 'slick' ? '#ffcd75' : _tireKind === 'radial' ? '#f4f4f4' : '#d8d6cc';   // Schriftzug
     }
     else c = '#121218';                                                                                                    // Felgenbett
     if (free(x, y)) { pbOut.set(x, y, Chex(c)); mark(x, y); }
