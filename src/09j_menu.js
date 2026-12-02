@@ -52,7 +52,7 @@ function renderNavGrouped() {
   const anyTech = S && TECHS.some(t => techState(t) === 'avail');
   const cur = navOf(curTab);
   let lastSec = null;
-  nav.innerHTML = NAV.filter(n => !n.admin || isAdmin()).map(n => {
+  const html = NAV.filter(n => !n.admin || isAdmin()).map(n => {
     const head = n.sec && n.sec !== lastSec ? `<div class="nsec">${n.sec}</div>` : ''; lastSec = n.sec || lastSec;
     const inner = (icon, extra = '') => `${ico(icon, 'big')}<span class="nt"><span class="nn">${n.title}</span><small>${n.desc || ''}</small></span>${extra}`;
     if (n.act) return head + `<button data-act="navGo" data-v="${n.id}">${inner(n.icon)}</button>`;
@@ -61,6 +61,8 @@ function renderNavGrouped() {
     if (locked) return head + `<button class="nlock" data-act="navGo" data-v="${n.id}" title="Ab Level ${TAB_LVL[n.tabs[0]]}">${inner('lock', `<span class="lv">Lvl ${TAB_LVL[n.tabs[0]]}</span>`)}</button>`;
     return head + `<button data-act="navGo" data-v="${n.id}" class="${cur === n ? 'on' : ''}">${inner(n.icon, badge)}</button>`;
   }).join('');
+  if (nav._html === html) return;                          // unverändert: nichts neu bauen (kein Flackern)
+  nav._html = html; nav.innerHTML = html;
 }
 ACTIONS.navGo = d => {
   const n = NAV.find(x => x.id === d.v); if (!n) return;

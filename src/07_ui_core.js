@@ -16,12 +16,21 @@ function setTab(id) {
 }
 function renderTab(keep) {
   const c = $('#content'), st = c.scrollTop;
+  // gleiche Seite: vorhandene Bilder (Canvas) behalten, damit nichts leer aufblitzt
+  const LIVE = ['garagecv', 'cockpitcv', 'enginecv', 'factorycv', 'yardcv', 'dynocv', 'showcv'];   // werden laufend neu gezeichnet
+  const oldCv = keep ? new Map([...c.querySelectorAll('canvas[id]')].filter(cv => LIVE.includes(cv.id)).map(cv => [cv.id, cv])) : null;
   c.innerHTML = '';
   TABS[curTab].render(c);
+  if (oldCv && oldCv.size) for (const cv of c.querySelectorAll('canvas[id]')) {
+    if (!LIVE.includes(cv.id)) continue;
+    const o = oldCv.get(cv.id);
+    if (o && o !== cv && (o._lw || o.width) === cv.width && (o._lh || o.height) === cv.height) { o.className = cv.className; o.style.cssText = cv.style.cssText; cv.replaceWith(o); }
+  }
   const sn = subnavHTML(); if (sn) c.insertAdjacentHTML('afterbegin', sn);
   revBind();
   c.scrollTop = keep ? st : 0;
-  if (!keep) { c.classList.remove('anim'); void c.offsetWidth; c.classList.add('anim'); }
+  if (!keep) { c.classList.remove('anim'); void c.offsetWidth; c.classList.add('anim'); clearTimeout(c._animT); c._animT = setTimeout(() => c.classList.remove('anim'), 650); }
+  else c.classList.remove('anim');
 }
 const rerender = () => renderTab(true);
 
@@ -107,8 +116,10 @@ function toast(html, type = '', ms = 3200) {
 
 // ---------- Dialog ----------
 function openModal(html, small = false) {
-  const m = $('#modal');
-  m.innerHTML = `<div class="mbox ${small ? 'small' : ''}">${html}</div>`;
+  const m = $('#modal'), open = !m.classList.contains('hidden');
+  const st = open && m.firstElementChild ? m.firstElementChild.scrollTop : 0;
+  m.innerHTML = `<div class="mbox ${small ? 'small' : ''} ${open ? 'still' : ''}">${html}</div>`;
+  if (open && m.firstElementChild) m.firstElementChild.scrollTop = st;
   m.classList.remove('hidden');
 }
 function closeModal() {

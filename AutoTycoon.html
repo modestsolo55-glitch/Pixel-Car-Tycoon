@@ -434,6 +434,7 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
 }
 .pagehead ~ h2.title,.subnav ~ h2.title{font-size:19px;margin-top:2px;text-shadow:2px 2px 0 #000}
 .pagehead ~ h2.title img.ico.big,.subnav ~ h2.title img.ico.big{width:18px;height:18px}
+.mbox.still{animation:none}
 </style>
 </head>
 <body>
@@ -4195,12 +4196,21 @@ function setTab(id) {
 }
 function renderTab(keep) {
   const c = $('#content'), st = c.scrollTop;
+  // gleiche Seite: vorhandene Bilder (Canvas) behalten, damit nichts leer aufblitzt
+  const LIVE = ['garagecv', 'cockpitcv', 'enginecv', 'factorycv', 'yardcv', 'dynocv', 'showcv'];   // werden laufend neu gezeichnet
+  const oldCv = keep ? new Map([...c.querySelectorAll('canvas[id]')].filter(cv => LIVE.includes(cv.id)).map(cv => [cv.id, cv])) : null;
   c.innerHTML = '';
   TABS[curTab].render(c);
+  if (oldCv && oldCv.size) for (const cv of c.querySelectorAll('canvas[id]')) {
+    if (!LIVE.includes(cv.id)) continue;
+    const o = oldCv.get(cv.id);
+    if (o && o !== cv && (o._lw || o.width) === cv.width && (o._lh || o.height) === cv.height) { o.className = cv.className; o.style.cssText = cv.style.cssText; cv.replaceWith(o); }
+  }
   const sn = subnavHTML(); if (sn) c.insertAdjacentHTML('afterbegin', sn);
   revBind();
   c.scrollTop = keep ? st : 0;
-  if (!keep) { c.classList.remove('anim'); void c.offsetWidth; c.classList.add('anim'); }
+  if (!keep) { c.classList.remove('anim'); void c.offsetWidth; c.classList.add('anim'); clearTimeout(c._animT); c._animT = setTimeout(() => c.classList.remove('anim'), 650); }
+  else c.classList.remove('anim');
 }
 const rerender = () => renderTab(true);
 
@@ -4286,8 +4296,10 @@ function toast(html, type = '', ms = 3200) {
 
 // ---------- Dialog ----------
 function openModal(html, small = false) {
-  const m = $('#modal');
-  m.innerHTML = `<div class="mbox ${small ? 'small' : ''}">${html}</div>`;
+  const m = $('#modal'), open = !m.classList.contains('hidden');
+  const st = open && m.firstElementChild ? m.firstElementChild.scrollTop : 0;
+  m.innerHTML = `<div class="mbox ${small ? 'small' : ''} ${open ? 'still' : ''}">${html}</div>`;
+  if (open && m.firstElementChild) m.firstElementChild.scrollTop = st;
   m.classList.remove('hidden');
 }
 function closeModal() {
@@ -6969,7 +6981,7 @@ function renderNavGrouped() {
   const anyTech = S && TECHS.some(t => techState(t) === 'avail');
   const cur = navOf(curTab);
   let lastSec = null;
-  nav.innerHTML = NAV.filter(n => !n.admin || isAdmin()).map(n => {
+  const html = NAV.filter(n => !n.admin || isAdmin()).map(n => {
     const head = n.sec && n.sec !== lastSec ? `<div class="nsec">${n.sec}</div>` : ''; lastSec = n.sec || lastSec;
     const inner = (icon, extra = '') => `${ico(icon, 'big')}<span class="nt"><span class="nn">${n.title}</span><small>${n.desc || ''}</small></span>${extra}`;
     if (n.act) return head + `<button data-act="navGo" data-v="${n.id}">${inner(n.icon)}</button>`;
@@ -6978,6 +6990,8 @@ function renderNavGrouped() {
     if (locked) return head + `<button class="nlock" data-act="navGo" data-v="${n.id}" title="Ab Level ${TAB_LVL[n.tabs[0]]}">${inner('lock', `<span class="lv">Lvl ${TAB_LVL[n.tabs[0]]}</span>`)}</button>`;
     return head + `<button data-act="navGo" data-v="${n.id}" class="${cur === n ? 'on' : ''}">${inner(n.icon, badge)}</button>`;
   }).join('');
+  if (nav._html === html) return;                          // unverändert: nichts neu bauen (kein Flackern)
+  nav._html = html; nav.innerHTML = html;
 }
 ACTIONS.navGo = d => {
   const n = NAV.find(x => x.id === d.v); if (!n) return;
