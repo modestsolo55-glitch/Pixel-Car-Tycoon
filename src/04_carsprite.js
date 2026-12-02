@@ -113,14 +113,24 @@ function drawCarSprite(d, opt) {
   // Gezeichnete Formen: Kotflügel wölbt sich über dem Rad hoch (wie bei Supersportlern);
   // Pixel-Art-Karosserien: Rad wird, wenn nötig, etwas kleiner.
   if (!B.art) {
-    for (const wx of [B.wr, B.wf]) {
-      const need = 2 * R + 2.4 * Q, span = R * 1.4;
-      for (let x = Math.max(0, Math.floor(wx - span)); x <= Math.min(L - 1, Math.ceil(wx + span)); x++) {
-        if (top[x] >= need || top[x] <= 0) continue;
-        const f = 1 - Math.pow(Math.abs(x + 0.5 - wx) / span, 2); if (f <= 0) continue;
-        top[x] += (need - top[x]) * Math.min(1, f * 1.7);
+    // nur eine dezente Kotflügel-Linie (max. 1 Pixel, weich auslaufend) – reicht das nicht, wird das Rad etwas kleiner
+    // Front bzw. Heck gleichmässig etwas höher (max. 2 Pixel, sanfter Übergang zur Mitte) statt eines Buckels über dem Rad
+    const need = 2 * R + 2.4 * Q;
+    for (const [wx, front] of [[B.wr, false], [B.wf, true]]) {
+      let lo = 1e9; for (let x = Math.max(0, Math.round(wx - R * 0.55)); x <= Math.min(L - 1, Math.round(wx + R * 0.55)); x++) if (top[x] > 0) lo = Math.min(lo, top[x]);
+      const add = Math.min(Math.max(0, need - lo), 2 * Q); if (!add || lo >= 1e9) continue;
+      const ramp = R * 2.2;
+      for (let x = 0; x < L; x++) {
+        if (top[x] <= 0) continue;
+        const dIn = front ? (wx - x) : (x - wx);                   // Abstand Richtung Wagenmitte
+        const w = dIn <= 0 ? 1 : dIn >= ramp ? 0 : 0.5 + 0.5 * Math.cos(dIn / ramp * Math.PI);
+        if (w > 0) top[x] += add * w;
       }
     }
+    let minTop = 1e9;
+    for (const wx of [B.wr, B.wf]) for (let x = Math.max(0, Math.round(wx - R * 0.55)); x <= Math.min(L - 1, Math.round(wx + R * 0.55)); x++) if (top[x] > 0) minTop = Math.min(minTop, top[x]);
+    const Rmax = (minTop - 2.4 * Q) / 2;
+    if (minTop < 1e9 && R > Rmax) { R = Math.max(Rmax, R * 0.72); rimR = R * rimFrac; ra = R + (B.sharp ? 0.85 : 1.2) * Q; }
   } else {
     const fit = () => { let m = 1e9; for (const wx of [B.wr, B.wf]) for (let x = Math.max(0, Math.round(wx - R * 0.55)); x <= Math.min(L - 1, Math.round(wx + R * 0.55)); x++) if (top[x] > 0) m = Math.min(m, top[x]); return m; };
     let minTop = fit(); const need = 2 * R + 2.5 * Q;
