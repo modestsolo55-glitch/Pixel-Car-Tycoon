@@ -13,7 +13,7 @@ const cinemaOn = () => { try { return localStorage.getItem('at_cinema') !== '0';
 
 /** wird aus der Hauptschleife aufgerufen */
 function cinemaCheck() {
-  if (CUT || RACE || !S || !cinemaOn() || document.hidden) return;
+  if (CUT || RACE || (typeof DIRT !== 'undefined' && DIRT) || !S || !cinemaOn() || document.hidden) return;
   if (!$('#modal').classList.contains('hidden') || $('#login') && !$('#login').classList.contains('hidden')) return;
   if (performance.now() - _lastInput > CUT_IDLE_MS) cinemaStart();
 }

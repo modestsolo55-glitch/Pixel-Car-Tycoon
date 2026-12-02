@@ -12,6 +12,7 @@ const NAV = [
   { id: 'home',     title: 'Zentrale',     icon: 'home',     tabs: ['home'], desc: 'Übersicht & Ziele' },
   { id: 'racing',   title: 'Rennen',       icon: 'race',     tabs: ['race', 'career', 'league'], sub: ['Drag Race', 'Karriere', 'Liga'], sec: 'Spielen', desc: 'Drag Race, Karriere, Liga' },
   { id: 'cruise',   title: 'Cruisen',      icon: 'car',      tabs: [], act: 'qcruise', sec: 'Spielen', desc: 'Frei fahren mit Verkehr' },
+  { id: 'dirt',     title: 'Dirt-Track',   icon: 'fire',     tabs: [], act: 'dirtOpen', sec: 'Spielen', desc: 'Hügel – nicht umkippen!' },
   { id: 'garage',   title: 'Garage',       icon: 'wrench',   tabs: ['design', 'interior', 'engine', 'tuning'], sub: ['Karosserie', 'Innenraum', 'Motor', 'Tuning'], sec: 'Autos', desc: 'Autos bauen & tunen' },
   { id: 'show',     title: 'Autoshow',     icon: 'star',     tabs: ['show'], sec: 'Autos', desc: 'Ausstellen & Preise holen' },
   { id: 'salvage',  title: 'Schrottplatz', icon: 'magnet',   tabs: ['salvage'], sec: 'Autos', desc: 'Gebrauchtwagen & Funde' },
