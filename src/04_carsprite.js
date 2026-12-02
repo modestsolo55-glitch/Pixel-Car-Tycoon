@@ -872,20 +872,24 @@ function drawCarSprite(d, opt) {
   const pipe = (k0, big) => { const n = big ? Q + 1 : Q; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) aeroPut(-n + a, k0 - b, Chex(b === 0 ? shadeHex(exC, -0.3) : a === 0 ? '#101014' : b === n - 1 ? shadeHex(exC, 0.35) : exC)); };
   pipe(exK, exh === 'race' || exh === 'titan');
   if (exh !== 'stock') { pipe(exK - Q - 1, false); if (exh === 'titan') for (let a = 1; a <= Q; a++) aeroPut(-a, exK - Q - 1, Chex('#d8a040')); }
-  // ---------- 8b) Neon-Unterbodenbeleuchtung ----------
+  // ---------- 8b) Neon-Unterbodenbeleuchtung: LED-Leiste, Schein im Spalt, weicher Lichtfleck auf der Strasse ----------
   if (d.glow && d.glow !== 'none') {
-    const gc = Chex(d.glow), x0 = Math.floor(B.wr - R * 0.6), x1 = Math.ceil(B.wf + R * 0.6);
-    for (let x = x0 - 6 * Q; x <= x1 + 6 * Q; x++) {
-      const fade = x < x0 ? (x - x0 + 6 * Q) / (6 * Q) : x > x1 ? (x1 + 6 * Q - x) / (6 * Q) : 1;
-      if (fade <= 0) continue;
-      const bk = x >= 0 && x < L ? Math.floor(bot[x]) : 1;
-      for (let k = -3 * Q; k < bk; k++) {
-        const sx = ox + x, sy = row(k);
-        if (sx < 0 || sy < 0 || sx >= W || sy >= H || mask[sy * W + sx] === M_WHEEL) continue;
-        const a = (k < 0 ? 0.85 + k * 0.2 / Q : 0.75 - k / Math.max(1, bk) * 0.5) * fade;
-        pb.blend(sx, sy, gc, clamp(a, 0, 0.85));
-      }
-      if (x >= x0 && x <= x1 && x >= 0 && x < L) put(x, Math.floor(bot[x]), Chex(shadeHex(d.glow, 0.4)));   // Leuchtleiste
+    const gl = hex2rgb(d.glow), gc = Crgb(gl), core = Crgb(mixRGB(gl, [255, 255, 255], 0.6));
+    const x0 = B.wr - R * 0.3, x1 = B.wf + R * 0.3, xc = (x0 + x1) / 2, hw = (x1 - x0) / 2 + 6 * Q, depth = 2.8 * Q;
+    const inArch = x => wheels.some(w => Math.abs(x + 0.5 - w.x) < ra + 0.5 * Q);
+    // Lichtfleck auf der Strasse (elliptisch, weich auslaufend)
+    for (let x = Math.floor(xc - hw); x <= Math.ceil(xc + hw); x++) for (let k = -Math.ceil(depth); k < 1; k++) {
+      const sx = ox + x, sy = row(k); if (sx < 0 || sy < 0 || sx >= W || sy >= H || mask[sy * W + sx] === M_WHEEL) continue;
+      const u = (x + 0.5 - xc) / hw, v = (k + 0.5) / depth, e = u * u + v * v;
+      if (e < 1) pb.blend(sx, sy, gc, 0.5 * Math.pow(1 - e, 1.8));
+    }
+    // Schein im Spalt zwischen Unterboden und Strasse (oben schwächer, zu den Rädern hin auslaufend)
+    for (let x = Math.ceil(x0); x <= Math.floor(x1); x++) {
+      if (x < 0 || x >= L || inArch(x)) continue;
+      const bk = Math.floor(bot[x]), fe = clamp(Math.min(x - x0, x1 - x) / (3 * Q), 0, 1);
+      for (let k = 1; k < bk; k++) { const sx = ox + x, sy = row(k); if (mask[sy * W + sx] === M_WHEEL || mask[sy * W + sx] === M_WELL) continue; pb.blend(sx, sy, gc, (0.3 - 0.2 * k / Math.max(1, bk)) * fe); }
+      // LED-Leiste: heller Kern direkt unter der Karosserie, Farbe darunter
+      if (mAt(x, bk) === M_BODY || mAt(x, bk) === M_AERO) { put(x, bk - 1, x % (2 * Q) < Q ? core : Crgb(mixRGB(gl, [255, 255, 255], 0.45))); if (bk - 2 > 0) { const sy = row(bk - 2); pb.blend(ox + x, sy, gc, 0.55 * fe); } }
     }
   }
   // ---------- 9) Bodenschatten ----------
