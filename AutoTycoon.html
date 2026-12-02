@@ -559,7 +559,9 @@ function pbText(pb, s, x, y, c, sc = 1) {
   }
 }
 /** Text auf 2D-Canvas (fillRect = gestochen scharf), align: 'l' | 'c' | 'r' */
+const pixSafe = s => String(s).replace(/[–—]/g, '-').replace(/·/g, '-').replace(/[„“”]/g, '"');   // Zeichen, die die Pixelschrift nicht kennt
 function cxText(ctx, s, x, y, color, sc = 1, align = 'l', shadow = null) {
+  s = pixSafe(s);
   const k = ctx.getTransform ? ctx.getTransform().a : 1;
   if (k >= 2) return cxTextHD(ctx, s, x, y, color, sc, align, shadow, k);   // feine 5x7-Schrift
   s = String(s);
@@ -1426,6 +1428,46 @@ function artPolyMask(polys, Q, by, W, H, ox, gy, stroke) {
   }
   return artGrab(c, W, H, stroke ? 100 : 128);
 }
+/* =============================================================================
+   Teil 2d: Neue Karosserien – 60er-Muscle-Car, Kei-Car, Rallye-Kompakt, 90er-Van
+   (Koordinaten wie in Teil 2: x = 0 Heck bis L Front, y = Höhe über Boden)
+   ============================================================================= */
+Object.assign(BODIES, {
+  muscle60: { cls: 'sport', name: '60er Muscle-Car', L: 92, wr: 17, wf: 72, drive: 'RWD', eng: 'front', sharp: true,
+    top: [[0, 14], [1, 18.5], [3, 20.5], [14, 21], [24, 21.5], [31, 27.5], [37, 29.5], [49, 29.5], [55, 27], [59, 22.5], [66, 22], [84, 21.2], [89, 20], [92, 15.5]],
+    bot: [[0, 7], [3, 5], [89, 5], [92, 7]], belt: 21, glass: [32, 58], pillars: [45], doors: [31, 59],
+    head: [86, 15, 5, 4], tail: [0, 16, 3, 4], grille: [87, 8, 4, 6], wing: 6, mirror: 58,
+    w: 1480, cd: 0.42, area: 2.15, safety: 38, comfort: 50, prac: 42, style: 74, cost: 9500, tech: 'ch_sport' },
+  kei: { cls: 'small', name: 'Kei-Car', L: 52, wr: 9, wf: 43, drive: 'FWD', eng: 'front', sharp: true,
+    top: [[0, 13], [0.5, 24], [1.5, 30], [4, 31.5], [33, 31.5], [37, 29.5], [41, 22.5], [46, 19], [50, 16.5], [52, 12]],
+    bot: [[0, 6], [2, 4.5], [50, 4.5], [52, 6]], belt: 18.5, glass: [2, 40], pillars: [20], doors: [20, 41],
+    head: [47, 13, 4, 3], tail: [0, 15, 2, 6], grille: [48, 7, 4, 3], wing: 2, mirror: 38,
+    w: 560, cd: 0.36, area: 2.0, safety: 35, comfort: 36, prac: 56, style: 44, cost: 2900, tech: null },
+  rally: { cls: 'small', name: 'Rallye-Kompakt', L: 68, wr: 12, wf: 55, drive: 'AWD', eng: 'front', sharp: true,
+    top: [[0, 13.5], [1, 20], [2, 24], [4, 27], [9, 28], [22, 28.5], [33, 28], [37, 26], [42, 21.5], [46, 19.5], [55, 18], [62, 16.5], [65, 14.5], [68, 11.5]],
+    bot: [[0, 6.5], [2, 5], [65, 5], [68, 6.5]], belt: 18.5, glass: [3, 44], pillars: [29], doors: [29, 47],
+    head: [62, 13.5, 5, 3], tail: [0, 15, 2, 5], grille: [63, 6, 5, 5], wing: 3, mirror: 44,
+    w: 1180, cd: 0.34, area: 2.05, safety: 56, comfort: 40, prac: 55, style: 62, cost: 6800, tech: 'ch_hatch5' },
+  van90: { cls: 'family', name: '90er-Van', L: 84, wr: 14, wf: 66, drive: 'FWD', eng: 'front', sharp: true,
+    top: [[0, 13], [0.5, 24], [1.5, 31], [4, 33], [50, 33], [58, 31], [64, 26], [68, 22], [76, 19], [81, 17], [84, 13]],
+    bot: [[0, 6.5], [3, 5], [81, 5], [84, 6.5]], belt: 20, glass: [2, 66], pillars: [18, 38, 54], doors: [20, 40, 58],
+    head: [78, 14, 5, 3], tail: [0, 17, 2, 7], grille: [79, 8, 5, 4], wing: 3, mirror: 63,
+    w: 1320, cd: 0.36, area: 2.6, safety: 58, comfort: 62, prac: 92, style: 40, cost: 7200, tech: 'ch_wagon' }
+});
+
+// ---------- Spezial-Kits: pro Autotyp ein passender Look ----------
+KITS.sig = { name: 'Spezial-Kit', w: 8, cost: 5500, style: 14, df: 0.03, tech: 'tun_kit' };
+const SIG_STYLE = body => ({
+  muscle60: 'drag', c6: 'drag', f100: 'drag', coupe: 'drag', fastback: 'drag', sedan: 'drag',
+  rally: 'rally', evo: 'rally', gti: 'rally', hatch3: 'rally', hatch5: 'rally', e30: 'rally', suv: 'rally', offroad: 'rally', suvcoupe: 'rally',
+  kei: 'boso', city: 'boso', rx7: 'boso', z240: 'boso', supra: 'boso', r34: 'boso',
+  van90: 'van', mpv: 'van', wagon: 'van'
+}[body] || 'gt');
+const SIG_NAMES = {
+  drag: 'Drag-Kit (Hutze + Wheelie-Bar)', rally: 'Rallye-Kit (Schmutzfänger, Dachhutze, Lichtleiste)',
+  boso: 'Bosozoku-Kit (Riesenlippe, Takeyari-Auspuff)', van: 'Street-Van-Kit (Dachbox, Streifen)', gt: 'GT-Kit (Kiemen, Dachhutze)'
+};
+const kitName = (k, body) => k === 'sig' ? SIG_NAMES[SIG_STYLE(body)] : KITS[k].name;
 /* =============================================================================
    Teil 3: Spielzustand, Speichern, Werte-Berechnung (Motor/Auto), Fahrphysik
    ============================================================================= */
@@ -2316,7 +2358,7 @@ function drawCarSprite(d, opt) {
       .forEach(([dx, dk, c]) => { for (let a = 0; a < Q; a++) for (let b = 0; b < Q; b++) put(mx - Q + dx * Q + a, mk + dk * Q + b, c, M_BODY); }); }
   // Scheinwerfer und Rückleuchten: Form und Aufbau je nach Autotyp (modern, LED, rund, kantig)
   if (!ART) {
-    const LST = { offroad: 'round', roadster: 'round', wedge: 'boxy', midship: 'led', gt: 'led', hyperA: 'led', hyperB: 'led', lmp: 'led' }[d.body] || 'modern';
+    const LST = { offroad: 'round', roadster: 'round', muscle60: 'round', kei: 'round', van90: 'boxy', wedge: 'boxy', midship: 'led', gt: 'led', hyperA: 'led', hyperB: 'led', lmp: 'led' }[d.body] || 'modern';
     const ledHead = (rx, rw, rh) => {                     // LED-Scheinwerfer folgt der Haubenkante: schmaler Keil direkt darunter
       const lit = opt.lights, h = Math.max(3, Math.round(rh * 0.75));
       for (let x = Math.floor(rx); x < rx + rw; x++) {
@@ -2332,7 +2374,7 @@ function drawCarSprite(d, opt) {
     };
     const lamp = (rx, ry, rw, rh, front) => {
       if (front && LST === 'led') return ledHead(rx, rw, rh);
-      if (front && LST === 'boxy') {                      // 80er-Klappscheinwerfer: bei Licht hochgeklappt, sonst flach in der Haube
+      if (front && d.body === 'wedge') {                  // 80er-Klappscheinwerfer: bei Licht hochgeklappt, sonst flach in der Haube
         const px0 = Math.max(0, Math.round(rx - rw * 1.1)), px1 = Math.min(L - 1, Math.round(rx - rw * 0.15)), ph = 2 * Q;
         let kTop = 0; for (let x = px0; x <= px1; x++) kTop = Math.max(kTop, Math.ceil(top[x]) - 1 + ph);
         for (let x = px0; x <= px1; x++) {
@@ -2477,6 +2519,57 @@ function drawCarSprite(d, opt) {
       for (const [kc, len] of [[Math.floor(lerp(bot[L - 3 * Q], beltY, 0.22)), 4 * Q], [Math.floor(lerp(bot[L - 3 * Q], beltY, 0.45)), 3 * Q]]) {
         let xf = L - 1; while (xf > L / 2 && mAt(xf, kc) !== M_BODY) xf--;
         for (let i = 0; i < len; i++) { const x = xf - len + 1 + i, k = kc + Math.floor(i / (Q + 1)); if (mAt(x, k) === M_BODY || mAt(x, k) === M_LIGHT) { put(x, k, Chex('#1c1d24'), M_AERO); if (mAt(x, k + 1) === M_BODY) put(x, k + 1, Chex('#4a4c58'), M_AERO); } }
+      }
+    }
+  }
+  // Spezial-Kit: passender Look je Autotyp (Drag, Rallye, Bosozoku, Street-Van, GT)
+  if (d.kit === 'sig') {
+    const q = n => Math.round(n * Q), st = SIG_STYLE(d.body), dk = Chex('#16171d'), sp = (x, k, c) => put(x, k, c, M_AERO);
+    let roof = 0, xr0 = -1, xr1 = 0; for (let x = 0; x < L; x++) roof = Math.max(roof, top[x]);
+    for (let x = 0; x < L; x++) if (top[x] >= roof - 1.2 * Q) { if (xr0 < 0) xr0 = x; xr1 = x; }
+    const hump = (xc, w, h, openFront) => {                 // Hutze: steigt hinten an, vorne offen (dunkel)
+      for (let x = Math.round(xc - w / 2); x <= Math.round(xc + w / 2); x++) {
+        if (x < 0 || x >= L) continue;
+        const u = (x - (xc - w / 2)) / w, hh = Math.max(1, Math.round(h * Math.min(1, u * 3))), k0 = Math.ceil(top[x]);
+        for (let j = 0; j < hh; j++) sp(x, k0 + j, openFront && u > 0.86 && j < hh - 1 ? Chex('#0b0b10') : j === hh - 1 ? outC : Crgb(paintCol(c1, j === hh - 2 ? 5 : 3, x, k0 + j, 0.95)));
+      }
+    };
+    if (st === 'drag') {
+      hump((B.glass[1] + L) / 2 + q(1), q(11), q(2.4), true);                                  // Haubenhutze
+      for (const [k1, k2] of [[q(5), q(1.8)], [q(3.6), q(1.8)]]) for (let t = 0; t <= q(11); t++) { const x = q(2) - t, k = Math.round(k1 + (k2 - k1) * t / q(11)); sp(x, k, Chex('#c8ccd4')); sp(x, k - 1, Chex('#6a6e7a')); }   // Wheelie-Bar
+      const wx = q(2) - q(11), wk = q(1.3);
+      for (let a = 0; a < 6.3; a += 0.15) for (let r = 0; r <= q(1.3); r += 0.5) sp(Math.round(wx + Math.cos(a) * r), Math.round(wk + Math.sin(a) * r), Chex(r > q(0.8) ? '#1a1a20' : '#9aa0ac'));
+    } else if (st === 'gt') {
+      for (let i = 0; i < 3; i++) { const x0 = Math.round(B.wf - ra - q(2) - i * q(1.7)); for (let j = 0; j < q(3.2); j++) { const x = x0 + Math.round(j * 0.35), k = Math.round(archY + q(0.5) + j); if (mAt(x, k) === M_BODY) { put(x, k, dk); if (mAt(x + 1, k) === M_BODY) put(x + 1, k, Crgb(paintCol(c1, 5, x, k, 0.6))); } } }   // Kiemen
+      if (xr0 >= 0) hump((xr0 + xr1) / 2, q(7), q(1.6), true);                                  // Dachhutze
+    } else if (st === 'rally') {
+      for (const w of wheels) for (let x = Math.round(w.x - R - q(1.6)); x <= Math.round(w.x - R - q(0.5)); x++) for (let k = q(0.7); k <= q(4.2); k++) sp(x, k, k === q(3) || k === q(3) + 1 ? Crgb(c2) : x === Math.round(w.x - R - q(1.6)) ? Chex('#2a2c34') : dk);   // Schmutzfänger
+      if (xr0 >= 0) {
+        hump(xr0 + (xr1 - xr0) * 0.35, q(5), q(1.3), true);                                         // Dachhutze
+        const k0 = Math.ceil(top[xr1]);                                                                 // Lichtleiste vorne auf dem Dach
+        for (let x = xr1 - q(4); x <= xr1 + q(1); x++) for (let j = 0; j < q(1.6); j++) sp(x, k0 + j, x > xr1 ? Chex(j === 0 ? '#c8a040' : '#fff6c8') : j === q(1.6) - 1 ? Chex('#3a3c48') : dk);
+      }
+    } else if (st === 'boso') {
+      const lx0 = Math.max(L - q(16), Math.round(B.wf + ra + q(0.5))), lx1 = L + q(3);
+      for (let x = lx0; x <= lx1; x++) {                                                              // riesige Frontlippe in Zweitfarbe, erst vor dem Vorderrad
+        const u = (x - lx0) / Math.max(1, lx1 - lx0), kk = Math.floor(bot[Math.min(L - 1, Math.max(0, x))]) - (x >= L ? 0 : 1), h = Math.round(q(0.6) + u * q(2.4));
+        for (let t = 0; t < h; t++) { const k = kk - t; if (k < q(0.6)) break; sp(x, k, t === h - 1 || x === lx1 ? dk : Crgb(shadeRGB(c2, t < Q ? 0.15 : -0.05))); }
+      }
+      for (const off of [0, q(1.8)]) for (let t = 0; t < q(26); t++) {                               // Takeyari-Auspuff: steil nach oben, Spitze farbig
+        const x = q(1) - off - Math.round(t * 0.32), k = Math.floor(bot[0]) + q(1) + t;
+        for (let a = 0; a < Math.max(1, Q - 1); a++) sp(x + a, k, t > q(23) ? Crgb(c2) : Chex(a ? '#e8ecf4' : '#9aa0ac'));
+      }
+    } else if (st === 'van') {
+      if (xr0 >= 0) {                                                                               // Dachbox auf Relingen
+        const b0 = Math.round(xr0 + (xr1 - xr0) * 0.18), b1 = Math.round(xr0 + (xr1 - xr0) * 0.7), k0 = Math.ceil(roof);
+        for (let x = b0 - q(1); x <= b1 + q(1); x++) sp(x, k0 + q(0.6), Chex('#3a3c48'));
+        for (let x = b0; x <= b1; x++) { const e = Math.min(x - b0, b1 - x) / q(2.5), hh = Math.round(q(2.6) * Math.min(1, 0.45 + e)); for (let j = 1; j <= hh; j++) sp(x, k0 + q(0.6) + j, j === hh ? Chex('#6a6e7c') : j === hh - 1 ? Chex('#4a4e5a') : Chex('#2c2e36')); }
+      }
+      for (let x = Math.round(B.wr + ra); x < Math.round(B.wf - ra); x++) for (let k = Math.floor(bot[x]); k < beltY; k++) {   // drei schräge 90er-Streifen
+        if (mAt(x, k) !== M_BODY) continue;
+        const f = (k - bot[x]) / Math.max(1, beltY - bot[x]); if (f < 0.22 || f > 0.6) continue;
+        const b = (((x + (k - bot[x]) * 1.3) / Q) % 14 + 14) % 14;
+        if (b < 1.3 || (b > 2.2 && b < 3.5) || (b > 4.4 && b < 5.7)) put(x, k, Crgb(paintCol(c2, f > 0.45 ? 4 : 3, x, k, f)));
       }
     }
   }
@@ -4457,7 +4550,7 @@ TABS.design = {
           <input type="range" min="0" max="4" step="1" value="${d.tint}" data-inp="drange" data-k="tint">
         </div>
         <div class="panel"><h3>${ico('fire')}Street-Style</h3>
-          <div class="lbl">Bodykit</div>${optBtns('dset', 'kit', Object.entries(KITS).map(([k, p]) => [k, p.name, p.tech]), d.kit || 'none')}
+          <div class="lbl">Bodykit</div>${optBtns('dset', 'kit', Object.entries(KITS).map(([k, p]) => [k, kitName(k, d.body), p.tech]), d.kit || 'none')}
           <div class="lbl">Neon-Unterbodenbeleuchtung</div>${has('tun_glow') ? swatches('dset', 'glow', has('shop_neon') ? GLOWS.concat(GLOWS_PRO) : GLOWS, d.glow || 'none', null) : `<div class="hint">${ico('lock')} Benötigt ${techLabel('tun_glow')}</div>`}
           <div class="lbl">Scheibenbanner</div>${optBtns('dset', 'banner', [['false', 'Aus'], ['true', 'An (Zweitfarbe)']], String(!!d.banner), 'b')}
           <div class="hint">Street-Style bringt viel Stil – Sportfahrer lieben das!</div>
@@ -9301,7 +9394,7 @@ ACTIONS.cinemaToggle = () => { try { localStorage.setItem('at_cinema', cinemaOn(
    Spur wechseln, Verkehr überholen, Automatik oder selbst schalten.
    Nutzt Strecke, Physik, Sound und Zeichnen des Drag Race (RACE.cruise = true).
    ============================================================================= */
-const TRAFFIC_IDS = ['hatch3', 'hatch5', 'city', 'sedan', 'wagon', 'mpv', 'suv', 'offroad', 'coupe'];
+const TRAFFIC_IDS = ['hatch3', 'hatch5', 'city', 'sedan', 'wagon', 'mpv', 'suv', 'offroad', 'coupe', 'kei', 'van90'];
 const TRAFFIC_COLS = ['#f4f4f4', '#1a1c2c', '#94b0c2', '#b13e53', '#3b5dc9', '#38b764', '#8a8e98', '#ef7d57', '#29366f'];
 const trafficAng = k => k / 4 * Math.PI * 2;
 // Drei Spuren: 0 = oben (hinten), 1 = Mitte, 2 = unten (vorne). Boden-y je Spur, Trennlinien dazwischen
@@ -10447,10 +10540,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 4;
+const NEWS_VER = 5;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('4 neue Autos', '60er Muscle-Car, Kei-Car, Rallye-Kompakt und 90er-Van – im Auto-Designer.')}
+    ${li('Spezial-Kits', 'Bodykit „Spezial-Kit“ passt sich dem Auto an: Drag, Rallye, Bosozoku, Street-Van oder GT.')}
+    ${li('Fotomodus', 'Garage → Foto: dein Auto gross vor einer Strecke deiner Wahl, Tag oder Nacht – speichern oder teilen.')}
+    ${li('Motorsound testen', 'Einstellungen → jede Motorart anhören, als Sauger, Turbo oder Kompressor.')}
     ${li('Pedale wie bei Pixel Car Racer', 'Gas rechts, Bremse/Kupplung links. + und − in den Einstellungen links oder rechts.')}
     ${li('Mehr Spuren beim Cruisen', 'Wähle 3 bis 6 Spuren unter Rennen → Cruisen.')}
     ${li('Cruise-Welt', 'Tankstellen und Tuning-Shops zum Anhalten, Tunnel, Landstrasse mit Gegenverkehr, Regen, Lastwagen, Busse und Motorräder, die blinken und die Spur wechseln.')}
@@ -10476,6 +10573,48 @@ function perfTrack(R, now) {
     if (P.n > 30 && P.acc / P.n > 25) { SET.gfx = 'low'; saveSettings(); raceMsg('GRAFIK AUTOMATISCH AUF NIEDRIG', '#94b0c2', 2.2); }
     P.t0 = now; P.acc = 0; P.n = 0;
   }
+}
+
+// ---------- Soundtest in den Einstellungen: Motor anhören (Leerlauf, Gasstoss, Knallen, zweiter Stoss) ----------
+let _sndTest = null, _sndInd = 'none';
+function soundTestStop() {
+  if (!_sndTest) return;
+  clearInterval(_sndTest.iv);
+  try { _sndTest.V.out.gain.setTargetAtTime(0, AUD.currentTime, 0.05); const V = _sndTest.V; setTimeout(() => V.nodes.forEach(n => { try { n.stop(); } catch (e) { /* egal */ } }), 300); } catch (e) { /* egal */ }
+  _sndTest = null;
+}
+function soundTest(type) {
+  try { AUD = AUD || new (window.AudioContext || window.webkitAudioContext)(); if (AUD.state === 'suspended') AUD.resume(); } catch (e) { return; }
+  soundTestStop();
+  const T = ENGINE_TYPES[type]; if (!T) return;
+  const isEV = type === 'ev', red = T.red, idle = isEV ? 0 : 850, ind = isEV ? 'none' : _sndInd;
+  const V = makeVoice({ isEV, cyl: T.cyl || 4, type }, { ind }, 0.1, 0); engineGrit(V);
+  const veh = { c: { E: { red } }, rpm: idle }, t0 = performance.now();
+  // Ablauf (Sekunden): Leerlauf → Gasstoss → kurz am Begrenzer → Gas weg (Knallen) → zweiter kurzer Stoss → Leerlauf
+  const keys = [[0, idle, 0.1], [0.5, idle, 1], [1.25, red * 0.93, 1], [1.55, red * 0.97, 1], [1.6, red * 0.95, 0.05], [2.6, idle * 1.3, 0.05], [2.9, idle, 0.3], [3.05, red * 0.6, 1], [3.35, red * 0.62, 0.05], [4.2, idle, 0.1], [4.8, idle, 0.1]];
+  let popped = false, popped2 = false;
+  const iv = setInterval(() => {
+    const t = (performance.now() - t0) / 1000;
+    let i = 0; while (i < keys.length - 2 && keys[i + 1][0] <= t) i++;
+    const [ta, ra, thr] = keys[i], [tb, rb] = keys[i + 1], u = clamp((t - ta) / Math.max(0.01, tb - ta), 0, 1);
+    veh.rpm = ra + (rb - ra) * (thr > 0.5 ? 1 - Math.pow(1 - u, 2) : u);
+    if (t > 1.25 && t < 1.6) veh.rpm *= 1 + (Math.random() - 0.5) * 0.02;                  // Begrenzer flattert
+    voiceUpdate(V, veh, thr, false, AUD.currentTime);
+    if (!isEV && !popped && t > 1.62) { popped = true; for (let k = 0; k < 3; k++) setTimeout(() => testPop(0.12, 400 + Math.random() * 300), k * 110); if (ind === 'turbo' || ind === 'twin') testBlowOff(); }
+    if (!isEV && !popped2 && t > 3.4) { popped2 = true; testPop(0.09, 500); }
+    if (t > 4.8) soundTestStop();
+  }, 25);
+  _sndTest = { V, iv };
+}
+function testPop(vol, freq) { try { const s = AUD.createBufferSource(), f = AUD.createBiquadFilter(), g = AUD.createGain(), now = AUD.currentTime; s.buffer = noiseBuffer(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2; g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12); s.connect(f); f.connect(g); g.connect(AUD.destination); s.start(now, Math.random() * 0.5, 0.15); } catch (e) { /* egal */ } }
+function testBlowOff() { try { const s = AUD.createBufferSource(), f = AUD.createBiquadFilter(), g = AUD.createGain(), now = AUD.currentTime; s.buffer = noiseBuffer(); f.type = 'highpass'; f.frequency.setValueAtTime(2600, now); f.frequency.exponentialRampToValueAtTime(900, now + 0.35); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.07, now + 0.03); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4); s.connect(f); f.connect(g); g.connect(AUD.destination); s.start(now, Math.random() * 0.5, 0.45); } catch (e) { /* egal */ } }
+ACTIONS.sndTest = d => soundTest(d.v);
+ACTIONS.sndInd = d => { _sndInd = d.v; _setRefresh(); };
+function soundTestHTML() {
+  const order = ['i4', 'i6', 'v6', 'v8', 'v10', 'v12', 'w16', 'rotary', 'flat6', 'hybrid', 'ev'].filter(k => ENGINE_TYPES[k]);
+  return `<div class="card"><b>Motorsound testen</b><div class="hint" style="margin:0">Leerlauf, Gasstoss bis zum Begrenzer, Gas weg (Knallen), zweiter kurzer Stoss</div>
+    <div class="opts" style="margin:6px 0 4px">${[['none', 'Sauger'], ['turbo', 'Turbo'], ['twin', 'Twin-Turbo'], ['super', 'Kompressor']].map(([v, l]) => `<button class="btn sm ${_sndInd === v ? 'sel' : ''}" data-act="sndInd" data-v="${v}">${l}</button>`).join('')}</div>
+    <div class="opts" style="margin:0">${order.map(k => `<button class="btn sm yellow" data-act="sndTest" data-v="${k}">▶ ${ENGINE_TYPES[k].name}</button>`).join('')}</div></div>`;
 }
 /* =============================================================================
    Teil 10q: Musik (selbst erzeugte Chiptune-Musik, 3 Stimmungen) und kräftigerer Motorsound
@@ -10811,6 +10950,92 @@ ACTIONS.decMirror = () => { const g = DEC.grid.slice(); for (let j = 0; j < DECA
 ACTIONS.decPreset = d => { const p = DECAL_PRESETS[d.v]; if (!p) return; DEC.grid = p.padEnd(DECAL_N * DECAL_N, '.').slice(0, DECAL_N * DECAL_N).split(''); decDraw(); decPreview(); };
 ACTIONS.decSave = () => { const s = DEC.grid.join(''); S.draft.decal = /[^.]/.test(s) ? s : null; closeModal(); rerender(); toast(`${ico('star')} Aufkleber aufs Auto geklebt`, 'good'); };
 ACTIONS.decRemove = () => { S.draft.decal = null; closeModal(); rerender(); };
+/* =============================================================================
+   Teil 9p: Fotomodus – dein Auto vor einer Strecke deiner Wahl, ohne Anzeigen.
+   Strecke und Tageszeit wählbar, Name ein-/ausblenden, speichern oder teilen.
+   ============================================================================= */
+const PHOTO = { track: null, tod: 'day', text: true, angle: 0.5 };
+const photoTracks = () => Object.keys(TRACKS).filter(k => !S || S.level >= (TRACKS[k].lvl || 1));
+ACTIONS.dphoto = () => {
+  if (!PHOTO.track || !photoTracks().includes(PHOTO.track)) PHOTO.track = photoTracks().includes(RSEL.track) ? RSEL.track : 'sunset';
+  photoOpen();
+};
+function photoOpen() { openModal(photoHTML()); setTimeout(photoDraw, 20); }
+function photoHTML() {
+  const can = !!(navigator.share && navigator.canShare);
+  return `<h2 class="title">${ico('star', 'big')} Fotomodus</h2>
+    <canvas id="photocv" width="960" height="540" style="width:100%;image-rendering:pixelated;display:block;background:#000;box-shadow:0 0 0 3px var(--line)"></canvas>
+    <div class="lbl">Strecke</div><div class="opts">${photoTracks().map(k => `<button class="btn sm ${k === PHOTO.track ? 'sel' : ''}" data-act="phTrack" data-v="${k}">${esc(TRACKS[k].name)}</button>`).join('')}</div>
+    <div class="flex" style="flex-wrap:wrap;gap:6px;margin-top:6px">
+      <div class="opts" style="margin:0">${[['day', 'Tag'], ['night', 'Nacht']].map(([v, l]) => `<button class="btn sm ${PHOTO.tod === v ? 'sel' : ''}" data-act="phTod" data-v="${v}">${l}</button>`).join('')}</div>
+      <button class="btn sm ${PHOTO.text ? 'green' : 'gray'}" data-act="phText">Name ${PHOTO.text ? 'an' : 'aus'}</button>
+      <span class="sp"></span>
+      <button class="btn green" data-act="phSave">Speichern</button>
+      ${can ? '<button class="btn yellow" data-act="phShare">Teilen</button>' : ''}
+      <button class="btn gray" data-act="close">Schliessen</button></div>`;
+}
+ACTIONS.phTrack = d => { PHOTO.track = d.v; photoOpen(); };
+ACTIONS.phTod = d => { PHOTO.tod = d.v; photoOpen(); };
+ACTIONS.phText = () => { PHOTO.text = !PHOTO.text; photoOpen(); };
+
+/** Bild zusammensetzen (320 x 180 Szenenpixel, 3-fach aufgelöst) */
+function photoDraw() {
+  const cv = $('#photocv'); if (!cv) return;
+  const ctx = cv.getContext('2d'); ctx.setTransform(3, 0, 0, 3, 0, 0); ctx.imageSmoothingEnabled = false;
+  const prevBG = _raceBG, prevRW = RW_; RW_ = RW0;
+  const key = PHOTO.track + '|' + PHOTO.tod, BG = _raceBGCache[key] || (_raceBGCache[key] = buildRaceBG(PHOTO.track, PHOTO.tod));
+  _raceBG = BG;
+  const T = BG.T, night = !!T.night, TH = THEMES[T.scene], t = 1.7;
+  const camX = 40, W = x => Math.round((x - camX) * PPM * 2) / 2;
+  const safe = f => { try { f(); } catch (e) { /* Kulisse ohne diesen Teil */ } };
+  try {
+    ctx.fillStyle = `rgb(${T.skyTop.join(',')})`; ctx.fillRect(0, 0, 320, 180);
+    ctx.drawImage(BG.sky, 0, 0, 320, 80);
+    if (TH && TH.landmark) safe(() => { if (night) ctx.filter = 'brightness(0.4) saturate(0.75)'; TH.landmark(ctx, t); ctx.filter = 'none'; });
+    ctx.drawImage(BG.skyline, 0, 10);
+    const V = BG.standsV ? BG.standsV[1] : BG.stands, st = V[T.town ? (night ? 1 : 0) : 0];
+    for (let x = -60; x < 320; x += 192) ctx.drawImage(st, x, 34);
+    const TW = T.wall; ctx.fillStyle = TW[0]; ctx.fillRect(0, 66, 320, 9); ctx.fillStyle = TW[1]; ctx.fillRect(0, 66, 320, 1); ctx.fillStyle = TW[2]; ctx.fillRect(0, 74, 320, 1);
+    for (let x = 0; x < 320; x += 64) for (let y = 75; y < 168; y += 26) { const hh = Math.min(26, 168 - y); ctx.drawImage(BG.asph, 0, 0, 64, hh, x, y, 64, hh); }
+    ctx.fillStyle = '#c8ccd4'; ctx.fillRect(0, 75, 320, 1);
+    for (let x = 6; x < 320; x += 40) { ctx.fillStyle = '#e4e6ec'; ctx.fillRect(x, 104, 20, 1); }
+    ctx.fillStyle = '#e8d44d'; ctx.fillRect(0, 165, 320, 1);
+    if (night) { ctx.fillStyle = 'rgba(4,6,20,0.42)'; ctx.fillRect(0, 30, 320, 150); }
+    if (TH && TH.front) safe(() => { if (night) ctx.filter = 'brightness(0.55) saturate(0.85)'; TH.front(ctx, W, camX, t); ctx.filter = 'none'; });
+    ctx.fillStyle = night ? '#2a2c38' : '#8a8e98'; ctx.fillRect(0, 167, 320, 13); ctx.fillStyle = night ? '#3a3e4c' : '#a8acb6'; ctx.fillRect(0, 167, 320, 1);
+    // Auto gross im Vordergrund (doppelte Grösse, ganzzahlig skaliert = scharf)
+    const d = Object.assign({}, S.draft), s = renderCar(d, { angle: PHOTO.angle, lights: night }), SC = 2;
+    const gy = 160, x0 = Math.round(160 - s.W * SC / 2);
+    if (night) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(lightCone('head'), x0 + (s.ox + s.L) * SC - 4, gy - 40, 140, 64); ctx.restore(); }
+    const sg = ctx.createRadialGradient(x0 + (s.ox + s.L / 2) * SC, gy, 4, x0 + (s.ox + s.L / 2) * SC, gy, s.L * SC * 0.6);
+    sg.addColorStop(0, 'rgba(0,0,0,0.45)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sg; ctx.fillRect(x0, gy - 8, s.W * SC, 14);
+    ctx.drawImage(s.cv, x0, gy - s.gy * SC, s.W * SC, s.H * SC);
+    if (TH && TH.ambient) safe(() => TH.ambient(ctx, camX, t));
+    // Vignette
+    const g = ctx.createRadialGradient(160, 100, 70, 160, 100, 220); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${night ? 0.5 : 0.28})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 180);
+    if (PHOTO.text) {
+      const car = computeCar(S.draft), nm = String(S.draft.name || 'Mein Auto').toUpperCase().slice(0, 24);
+      ctx.fillStyle = 'rgba(10,12,20,0.72)'; ctx.fillRect(6, 6, Math.max(textW(nm), 130) + 12, 24);
+      cxText(ctx, nm, 12, 10, '#ffcd75', 1);
+      cxText(ctx, `${S.company.toUpperCase().slice(0, 16)} - ${carKnown(car) ? car.ps + ' PS - 1/4 ' + car.t14.toFixed(2) + ' S' : BODIES[S.draft.body].name.toUpperCase()}`, 12, 19, '#c8ccd4', 1);
+      cxText(ctx, TRACKS[PHOTO.track].name.toUpperCase(), 314, 171, 'rgba(255,255,255,0.7)', 1, 'r');
+    }
+  } finally { _raceBG = prevBG; RW_ = prevRW; }
+}
+function photoBlob(cb) { const cv = $('#photocv'); if (cv) cv.toBlob(cb, 'image/png'); }
+const photoName = () => 'autotycoon_' + String((S.draft && S.draft.name) || 'auto').replace(/[^a-z0-9_-]+/gi, '_') + '.png';
+ACTIONS.phSave = () => photoBlob(b => {
+  const a = document.createElement('a'); a.download = photoName(); a.href = URL.createObjectURL(b); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(`${ico('star')} Foto gespeichert`, 'good');
+});
+ACTIONS.phShare = () => photoBlob(async b => {
+  try {
+    const f = new File([b], photoName(), { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Mein Auto in AutoTycoon' });
+    else ACTIONS.phSave();
+  } catch (e) { /* abgebrochen */ }
+});
 /* =============================================================================
    Teil 10c: Motor starten & hochdrehen (Garage, Motor-Designer, Rennauswahl)
    Nutzt die Motorstimmen aus 10b_race_plus.js – klingt je nach Motortyp,
@@ -11213,6 +11438,7 @@ function settingsHTML(inGame) {
     ${row('Musik-Lautstärke', '', opt('setMusicVol', SET.musicVol, [[0.25, 'Leise'], [0.5, 'Mittel'], [0.75, 'Laut'], [1, 'Voll']]))}
     ${row('Grafik', 'Niedrig: weniger Rauch, keine Spiegelungen und Licht-Effekte – für ältere Handys', opt('setGfx', SET.gfx, [['high', 'Hoch'], ['low', 'Niedrig']]))}
     ${row('Motorsound im Rennen', 'Motor, Turbo, NOS und Hupe beim Fahren', tog('setRaceSnd', !raceMuted()))}
+    ${typeof soundTestHTML === 'function' ? soundTestHTML() : ''}
     ${row('Schaltknöpfe', 'Wo + (hochschalten) im Rennen liegt. Wie bei Pixel Car Racer links, oder rechts', opt('setShiftSide', SET.shiftPlus || 'left', [['left', '+ links'], ['right', '+ rechts']]))}
     ${row('Kamera wackelt', 'Bildschirm-Wackeln bei Start, Schalten und NOS', tog('setShake', SET.shake))}
     ${row('Kino-Modus bei Pause', 'Nach 60 s ohne Eingabe zeigt die Kamera dein Auto', tog('setCinema', cinemaOn()))}

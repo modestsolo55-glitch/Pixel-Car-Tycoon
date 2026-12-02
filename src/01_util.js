@@ -169,7 +169,9 @@ function pbText(pb, s, x, y, c, sc = 1) {
   }
 }
 /** Text auf 2D-Canvas (fillRect = gestochen scharf), align: 'l' | 'c' | 'r' */
+const pixSafe = s => String(s).replace(/[–—]/g, '-').replace(/·/g, '-').replace(/[„“”]/g, '"');   // Zeichen, die die Pixelschrift nicht kennt
 function cxText(ctx, s, x, y, color, sc = 1, align = 'l', shadow = null) {
+  s = pixSafe(s);
   const k = ctx.getTransform ? ctx.getTransform().a : 1;
   if (k >= 2) return cxTextHD(ctx, s, x, y, color, sc, align, shadow, k);   // feine 5x7-Schrift
   s = String(s);

@@ -3,7 +3,7 @@
    Spur wechseln, Verkehr überholen, Automatik oder selbst schalten.
    Nutzt Strecke, Physik, Sound und Zeichnen des Drag Race (RACE.cruise = true).
    ============================================================================= */
-const TRAFFIC_IDS = ['hatch3', 'hatch5', 'city', 'sedan', 'wagon', 'mpv', 'suv', 'offroad', 'coupe'];
+const TRAFFIC_IDS = ['hatch3', 'hatch5', 'city', 'sedan', 'wagon', 'mpv', 'suv', 'offroad', 'coupe', 'kei', 'van90'];
 const TRAFFIC_COLS = ['#f4f4f4', '#1a1c2c', '#94b0c2', '#b13e53', '#3b5dc9', '#38b764', '#8a8e98', '#ef7d57', '#29366f'];
 const trafficAng = k => k / 4 * Math.PI * 2;
 // Drei Spuren: 0 = oben (hinten), 1 = Mitte, 2 = unten (vorne). Boden-y je Spur, Trennlinien dazwischen

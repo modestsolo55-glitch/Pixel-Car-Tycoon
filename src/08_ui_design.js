@@ -136,7 +136,7 @@ TABS.design = {
           <input type="range" min="0" max="4" step="1" value="${d.tint}" data-inp="drange" data-k="tint">
         </div>
         <div class="panel"><h3>${ico('fire')}Street-Style</h3>
-          <div class="lbl">Bodykit</div>${optBtns('dset', 'kit', Object.entries(KITS).map(([k, p]) => [k, p.name, p.tech]), d.kit || 'none')}
+          <div class="lbl">Bodykit</div>${optBtns('dset', 'kit', Object.entries(KITS).map(([k, p]) => [k, kitName(k, d.body), p.tech]), d.kit || 'none')}
           <div class="lbl">Neon-Unterbodenbeleuchtung</div>${has('tun_glow') ? swatches('dset', 'glow', has('shop_neon') ? GLOWS.concat(GLOWS_PRO) : GLOWS, d.glow || 'none', null) : `<div class="hint">${ico('lock')} Benötigt ${techLabel('tun_glow')}</div>`}
           <div class="lbl">Scheibenbanner</div>${optBtns('dset', 'banner', [['false', 'Aus'], ['true', 'An (Zweitfarbe)']], String(!!d.banner), 'b')}
           <div class="hint">Street-Style bringt viel Stil – Sportfahrer lieben das!</div>

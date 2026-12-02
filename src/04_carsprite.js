@@ -492,7 +492,7 @@ function drawCarSprite(d, opt) {
       .forEach(([dx, dk, c]) => { for (let a = 0; a < Q; a++) for (let b = 0; b < Q; b++) put(mx - Q + dx * Q + a, mk + dk * Q + b, c, M_BODY); }); }
   // Scheinwerfer und Rückleuchten: Form und Aufbau je nach Autotyp (modern, LED, rund, kantig)
   if (!ART) {
-    const LST = { offroad: 'round', roadster: 'round', wedge: 'boxy', midship: 'led', gt: 'led', hyperA: 'led', hyperB: 'led', lmp: 'led' }[d.body] || 'modern';
+    const LST = { offroad: 'round', roadster: 'round', muscle60: 'round', kei: 'round', van90: 'boxy', wedge: 'boxy', midship: 'led', gt: 'led', hyperA: 'led', hyperB: 'led', lmp: 'led' }[d.body] || 'modern';
     const ledHead = (rx, rw, rh) => {                     // LED-Scheinwerfer folgt der Haubenkante: schmaler Keil direkt darunter
       const lit = opt.lights, h = Math.max(3, Math.round(rh * 0.75));
       for (let x = Math.floor(rx); x < rx + rw; x++) {
@@ -508,7 +508,7 @@ function drawCarSprite(d, opt) {
     };
     const lamp = (rx, ry, rw, rh, front) => {
       if (front && LST === 'led') return ledHead(rx, rw, rh);
-      if (front && LST === 'boxy') {                      // 80er-Klappscheinwerfer: bei Licht hochgeklappt, sonst flach in der Haube
+      if (front && d.body === 'wedge') {                  // 80er-Klappscheinwerfer: bei Licht hochgeklappt, sonst flach in der Haube
         const px0 = Math.max(0, Math.round(rx - rw * 1.1)), px1 = Math.min(L - 1, Math.round(rx - rw * 0.15)), ph = 2 * Q;
         let kTop = 0; for (let x = px0; x <= px1; x++) kTop = Math.max(kTop, Math.ceil(top[x]) - 1 + ph);
         for (let x = px0; x <= px1; x++) {
@@ -653,6 +653,57 @@ function drawCarSprite(d, opt) {
       for (const [kc, len] of [[Math.floor(lerp(bot[L - 3 * Q], beltY, 0.22)), 4 * Q], [Math.floor(lerp(bot[L - 3 * Q], beltY, 0.45)), 3 * Q]]) {
         let xf = L - 1; while (xf > L / 2 && mAt(xf, kc) !== M_BODY) xf--;
         for (let i = 0; i < len; i++) { const x = xf - len + 1 + i, k = kc + Math.floor(i / (Q + 1)); if (mAt(x, k) === M_BODY || mAt(x, k) === M_LIGHT) { put(x, k, Chex('#1c1d24'), M_AERO); if (mAt(x, k + 1) === M_BODY) put(x, k + 1, Chex('#4a4c58'), M_AERO); } }
+      }
+    }
+  }
+  // Spezial-Kit: passender Look je Autotyp (Drag, Rallye, Bosozoku, Street-Van, GT)
+  if (d.kit === 'sig') {
+    const q = n => Math.round(n * Q), st = SIG_STYLE(d.body), dk = Chex('#16171d'), sp = (x, k, c) => put(x, k, c, M_AERO);
+    let roof = 0, xr0 = -1, xr1 = 0; for (let x = 0; x < L; x++) roof = Math.max(roof, top[x]);
+    for (let x = 0; x < L; x++) if (top[x] >= roof - 1.2 * Q) { if (xr0 < 0) xr0 = x; xr1 = x; }
+    const hump = (xc, w, h, openFront) => {                 // Hutze: steigt hinten an, vorne offen (dunkel)
+      for (let x = Math.round(xc - w / 2); x <= Math.round(xc + w / 2); x++) {
+        if (x < 0 || x >= L) continue;
+        const u = (x - (xc - w / 2)) / w, hh = Math.max(1, Math.round(h * Math.min(1, u * 3))), k0 = Math.ceil(top[x]);
+        for (let j = 0; j < hh; j++) sp(x, k0 + j, openFront && u > 0.86 && j < hh - 1 ? Chex('#0b0b10') : j === hh - 1 ? outC : Crgb(paintCol(c1, j === hh - 2 ? 5 : 3, x, k0 + j, 0.95)));
+      }
+    };
+    if (st === 'drag') {
+      hump((B.glass[1] + L) / 2 + q(1), q(11), q(2.4), true);                                  // Haubenhutze
+      for (const [k1, k2] of [[q(5), q(1.8)], [q(3.6), q(1.8)]]) for (let t = 0; t <= q(11); t++) { const x = q(2) - t, k = Math.round(k1 + (k2 - k1) * t / q(11)); sp(x, k, Chex('#c8ccd4')); sp(x, k - 1, Chex('#6a6e7a')); }   // Wheelie-Bar
+      const wx = q(2) - q(11), wk = q(1.3);
+      for (let a = 0; a < 6.3; a += 0.15) for (let r = 0; r <= q(1.3); r += 0.5) sp(Math.round(wx + Math.cos(a) * r), Math.round(wk + Math.sin(a) * r), Chex(r > q(0.8) ? '#1a1a20' : '#9aa0ac'));
+    } else if (st === 'gt') {
+      for (let i = 0; i < 3; i++) { const x0 = Math.round(B.wf - ra - q(2) - i * q(1.7)); for (let j = 0; j < q(3.2); j++) { const x = x0 + Math.round(j * 0.35), k = Math.round(archY + q(0.5) + j); if (mAt(x, k) === M_BODY) { put(x, k, dk); if (mAt(x + 1, k) === M_BODY) put(x + 1, k, Crgb(paintCol(c1, 5, x, k, 0.6))); } } }   // Kiemen
+      if (xr0 >= 0) hump((xr0 + xr1) / 2, q(7), q(1.6), true);                                  // Dachhutze
+    } else if (st === 'rally') {
+      for (const w of wheels) for (let x = Math.round(w.x - R - q(1.6)); x <= Math.round(w.x - R - q(0.5)); x++) for (let k = q(0.7); k <= q(4.2); k++) sp(x, k, k === q(3) || k === q(3) + 1 ? Crgb(c2) : x === Math.round(w.x - R - q(1.6)) ? Chex('#2a2c34') : dk);   // Schmutzfänger
+      if (xr0 >= 0) {
+        hump(xr0 + (xr1 - xr0) * 0.35, q(5), q(1.3), true);                                         // Dachhutze
+        const k0 = Math.ceil(top[xr1]);                                                                 // Lichtleiste vorne auf dem Dach
+        for (let x = xr1 - q(4); x <= xr1 + q(1); x++) for (let j = 0; j < q(1.6); j++) sp(x, k0 + j, x > xr1 ? Chex(j === 0 ? '#c8a040' : '#fff6c8') : j === q(1.6) - 1 ? Chex('#3a3c48') : dk);
+      }
+    } else if (st === 'boso') {
+      const lx0 = Math.max(L - q(16), Math.round(B.wf + ra + q(0.5))), lx1 = L + q(3);
+      for (let x = lx0; x <= lx1; x++) {                                                              // riesige Frontlippe in Zweitfarbe, erst vor dem Vorderrad
+        const u = (x - lx0) / Math.max(1, lx1 - lx0), kk = Math.floor(bot[Math.min(L - 1, Math.max(0, x))]) - (x >= L ? 0 : 1), h = Math.round(q(0.6) + u * q(2.4));
+        for (let t = 0; t < h; t++) { const k = kk - t; if (k < q(0.6)) break; sp(x, k, t === h - 1 || x === lx1 ? dk : Crgb(shadeRGB(c2, t < Q ? 0.15 : -0.05))); }
+      }
+      for (const off of [0, q(1.8)]) for (let t = 0; t < q(26); t++) {                               // Takeyari-Auspuff: steil nach oben, Spitze farbig
+        const x = q(1) - off - Math.round(t * 0.32), k = Math.floor(bot[0]) + q(1) + t;
+        for (let a = 0; a < Math.max(1, Q - 1); a++) sp(x + a, k, t > q(23) ? Crgb(c2) : Chex(a ? '#e8ecf4' : '#9aa0ac'));
+      }
+    } else if (st === 'van') {
+      if (xr0 >= 0) {                                                                               // Dachbox auf Relingen
+        const b0 = Math.round(xr0 + (xr1 - xr0) * 0.18), b1 = Math.round(xr0 + (xr1 - xr0) * 0.7), k0 = Math.ceil(roof);
+        for (let x = b0 - q(1); x <= b1 + q(1); x++) sp(x, k0 + q(0.6), Chex('#3a3c48'));
+        for (let x = b0; x <= b1; x++) { const e = Math.min(x - b0, b1 - x) / q(2.5), hh = Math.round(q(2.6) * Math.min(1, 0.45 + e)); for (let j = 1; j <= hh; j++) sp(x, k0 + q(0.6) + j, j === hh ? Chex('#6a6e7c') : j === hh - 1 ? Chex('#4a4e5a') : Chex('#2c2e36')); }
+      }
+      for (let x = Math.round(B.wr + ra); x < Math.round(B.wf - ra); x++) for (let k = Math.floor(bot[x]); k < beltY; k++) {   // drei schräge 90er-Streifen
+        if (mAt(x, k) !== M_BODY) continue;
+        const f = (k - bot[x]) / Math.max(1, beltY - bot[x]); if (f < 0.22 || f > 0.6) continue;
+        const b = (((x + (k - bot[x]) * 1.3) / Q) % 14 + 14) % 14;
+        if (b < 1.3 || (b > 2.2 && b < 3.5) || (b > 4.4 && b < 5.7)) put(x, k, Crgb(paintCol(c2, f > 0.45 ? 4 : 3, x, k, f)));
       }
     }
   }

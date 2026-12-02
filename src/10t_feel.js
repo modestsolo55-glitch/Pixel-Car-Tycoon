@@ -205,10 +205,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 4;
+const NEWS_VER = 5;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('4 neue Autos', '60er Muscle-Car, Kei-Car, Rallye-Kompakt und 90er-Van – im Auto-Designer.')}
+    ${li('Spezial-Kits', 'Bodykit „Spezial-Kit“ passt sich dem Auto an: Drag, Rallye, Bosozoku, Street-Van oder GT.')}
+    ${li('Fotomodus', 'Garage → Foto: dein Auto gross vor einer Strecke deiner Wahl, Tag oder Nacht – speichern oder teilen.')}
+    ${li('Motorsound testen', 'Einstellungen → jede Motorart anhören, als Sauger, Turbo oder Kompressor.')}
     ${li('Pedale wie bei Pixel Car Racer', 'Gas rechts, Bremse/Kupplung links. + und − in den Einstellungen links oder rechts.')}
     ${li('Mehr Spuren beim Cruisen', 'Wähle 3 bis 6 Spuren unter Rennen → Cruisen.')}
     ${li('Cruise-Welt', 'Tankstellen und Tuning-Shops zum Anhalten, Tunnel, Landstrasse mit Gegenverkehr, Regen, Lastwagen, Busse und Motorräder, die blinken und die Spur wechseln.')}
@@ -234,4 +238,46 @@ function perfTrack(R, now) {
     if (P.n > 30 && P.acc / P.n > 25) { SET.gfx = 'low'; saveSettings(); raceMsg('GRAFIK AUTOMATISCH AUF NIEDRIG', '#94b0c2', 2.2); }
     P.t0 = now; P.acc = 0; P.n = 0;
   }
+}
+
+// ---------- Soundtest in den Einstellungen: Motor anhören (Leerlauf, Gasstoss, Knallen, zweiter Stoss) ----------
+let _sndTest = null, _sndInd = 'none';
+function soundTestStop() {
+  if (!_sndTest) return;
+  clearInterval(_sndTest.iv);
+  try { _sndTest.V.out.gain.setTargetAtTime(0, AUD.currentTime, 0.05); const V = _sndTest.V; setTimeout(() => V.nodes.forEach(n => { try { n.stop(); } catch (e) { /* egal */ } }), 300); } catch (e) { /* egal */ }
+  _sndTest = null;
+}
+function soundTest(type) {
+  try { AUD = AUD || new (window.AudioContext || window.webkitAudioContext)(); if (AUD.state === 'suspended') AUD.resume(); } catch (e) { return; }
+  soundTestStop();
+  const T = ENGINE_TYPES[type]; if (!T) return;
+  const isEV = type === 'ev', red = T.red, idle = isEV ? 0 : 850, ind = isEV ? 'none' : _sndInd;
+  const V = makeVoice({ isEV, cyl: T.cyl || 4, type }, { ind }, 0.1, 0); engineGrit(V);
+  const veh = { c: { E: { red } }, rpm: idle }, t0 = performance.now();
+  // Ablauf (Sekunden): Leerlauf → Gasstoss → kurz am Begrenzer → Gas weg (Knallen) → zweiter kurzer Stoss → Leerlauf
+  const keys = [[0, idle, 0.1], [0.5, idle, 1], [1.25, red * 0.93, 1], [1.55, red * 0.97, 1], [1.6, red * 0.95, 0.05], [2.6, idle * 1.3, 0.05], [2.9, idle, 0.3], [3.05, red * 0.6, 1], [3.35, red * 0.62, 0.05], [4.2, idle, 0.1], [4.8, idle, 0.1]];
+  let popped = false, popped2 = false;
+  const iv = setInterval(() => {
+    const t = (performance.now() - t0) / 1000;
+    let i = 0; while (i < keys.length - 2 && keys[i + 1][0] <= t) i++;
+    const [ta, ra, thr] = keys[i], [tb, rb] = keys[i + 1], u = clamp((t - ta) / Math.max(0.01, tb - ta), 0, 1);
+    veh.rpm = ra + (rb - ra) * (thr > 0.5 ? 1 - Math.pow(1 - u, 2) : u);
+    if (t > 1.25 && t < 1.6) veh.rpm *= 1 + (Math.random() - 0.5) * 0.02;                  // Begrenzer flattert
+    voiceUpdate(V, veh, thr, false, AUD.currentTime);
+    if (!isEV && !popped && t > 1.62) { popped = true; for (let k = 0; k < 3; k++) setTimeout(() => testPop(0.12, 400 + Math.random() * 300), k * 110); if (ind === 'turbo' || ind === 'twin') testBlowOff(); }
+    if (!isEV && !popped2 && t > 3.4) { popped2 = true; testPop(0.09, 500); }
+    if (t > 4.8) soundTestStop();
+  }, 25);
+  _sndTest = { V, iv };
+}
+function testPop(vol, freq) { try { const s = AUD.createBufferSource(), f = AUD.createBiquadFilter(), g = AUD.createGain(), now = AUD.currentTime; s.buffer = noiseBuffer(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2; g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12); s.connect(f); f.connect(g); g.connect(AUD.destination); s.start(now, Math.random() * 0.5, 0.15); } catch (e) { /* egal */ } }
+function testBlowOff() { try { const s = AUD.createBufferSource(), f = AUD.createBiquadFilter(), g = AUD.createGain(), now = AUD.currentTime; s.buffer = noiseBuffer(); f.type = 'highpass'; f.frequency.setValueAtTime(2600, now); f.frequency.exponentialRampToValueAtTime(900, now + 0.35); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.07, now + 0.03); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4); s.connect(f); f.connect(g); g.connect(AUD.destination); s.start(now, Math.random() * 0.5, 0.45); } catch (e) { /* egal */ } }
+ACTIONS.sndTest = d => soundTest(d.v);
+ACTIONS.sndInd = d => { _sndInd = d.v; _setRefresh(); };
+function soundTestHTML() {
+  const order = ['i4', 'i6', 'v6', 'v8', 'v10', 'v12', 'w16', 'rotary', 'flat6', 'hybrid', 'ev'].filter(k => ENGINE_TYPES[k]);
+  return `<div class="card"><b>Motorsound testen</b><div class="hint" style="margin:0">Leerlauf, Gasstoss bis zum Begrenzer, Gas weg (Knallen), zweiter kurzer Stoss</div>
+    <div class="opts" style="margin:6px 0 4px">${[['none', 'Sauger'], ['turbo', 'Turbo'], ['twin', 'Twin-Turbo'], ['super', 'Kompressor']].map(([v, l]) => `<button class="btn sm ${_sndInd === v ? 'sel' : ''}" data-act="sndInd" data-v="${v}">${l}</button>`).join('')}</div>
+    <div class="opts" style="margin:0">${order.map(k => `<button class="btn sm yellow" data-act="sndTest" data-v="${k}">▶ ${ENGINE_TYPES[k].name}</button>`).join('')}</div></div>`;
 }
