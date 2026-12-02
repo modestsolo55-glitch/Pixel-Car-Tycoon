@@ -372,6 +372,37 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
   .ttl-foot{display:none}
   .tour-card{width:min(360px,60vw)}
 }
+
+/* ===================== Feinschliff Menüs ===================== */
+#topbar{background:linear-gradient(180deg,#31407e,var(--dark))}
+#topbar > .chip:last-child{margin-left:auto}
+.panel{background:linear-gradient(180deg,#3b4564 0,var(--panel) 48px)}
+.panel h3{padding-bottom:7px;border-bottom:2px solid rgba(13,15,26,.45);box-shadow:0 2px 0 rgba(255,255,255,.05)}
+.btn:hover{filter:brightness(1.1)}
+.btn:active{transform:translateY(1px);filter:brightness(.9)}
+#nav button.on{box-shadow:inset 5px 0 0 var(--orange),inset -3px -3px 0 rgba(0,0,0,.2)}
+.tile{background:linear-gradient(180deg,#3b4564,var(--panel))}
+.tile img.ico.big{filter:drop-shadow(1px 1px 0 #000)}
+.card{background:linear-gradient(180deg,#2c3252,#262b44)}
+.hero{display:grid;grid-template-columns:minmax(260px,1.25fr) 1fr;gap:12px;margin:0 4px 16px}
+.hero-car{position:relative;cursor:pointer;min-height:170px;overflow:hidden;box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px rgba(255,255,255,.08);
+  background:linear-gradient(180deg,#3b78c9 0%,#8cc8f4 58%,#cfe6f4 62%,#4a4e5c 62%,#383b47 86%,#2c2e38 100%);transition:transform .12s}
+.hero-car:hover{transform:translateY(-2px)}
+.hero-car img{position:absolute;left:58%;bottom:3%;transform:translateX(-50%);height:84%;width:auto;max-width:82%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 5px 0 rgba(0,0,0,.25))}
+.hero-txt{position:absolute;top:8px;left:8px;background:rgba(13,15,26,.78);padding:6px 10px;box-shadow:0 0 0 2px var(--line)}
+.hero-txt .tl{font-size:11px;color:var(--muted);letter-spacing:1px}
+.hero-txt .hn{font-size:20px;color:var(--yellow);line-height:1.2}
+.hero-txt .hs{font-size:13px;color:var(--text)}
+.qtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qtile{display:flex;align-items:center;gap:10px;text-align:left;font-family:inherit;color:#fff;border:0;cursor:pointer;padding:12px;min-height:70px;
+  box-shadow:0 0 0 4px var(--line),inset -4px -4px 0 rgba(0,0,0,.28),inset 4px 4px 0 rgba(255,255,255,.18);transition:transform .1s,filter .1s}
+.qtile:hover{transform:translateY(-2px);filter:brightness(1.1)} .qtile:active{transform:translateY(1px);filter:brightness(.92)}
+.qtile b{display:block;color:#fff;font-size:17px;text-shadow:2px 2px 0 rgba(0,0,0,.35)} .qtile small{display:block;font-size:12px;opacity:.9}
+.qtile img.ico.big{width:32px;height:32px;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.35))}
+.qt-red{background:linear-gradient(135deg,#d6485e,#a8384c)} .qt-blue{background:linear-gradient(135deg,#4f78dc,#3552b8)}
+.qt-yellow{background:linear-gradient(135deg,#eaa63e,#c27424)} .qt-green{background:linear-gradient(135deg,#48c872,#2f9452)}
+@media (max-width:780px){ .hero{grid-template-columns:1fr} .hero-car{min-height:140px} }
+@media (orientation:landscape) and (max-height:520px){ .hero-car{min-height:130px} .qtile{min-height:54px;padding:8px} .qtile b{font-size:15px} }
 </style>
 </head>
 <body>
@@ -6993,6 +7024,25 @@ function goalTab(G) {
 }
 const TAB_LABEL = { factory: 'Zur Fabrik', race: 'Zum Drag Race', research: 'Zur Forschung', engine: 'Zum Motor-Designer', salvage: 'Zum Schrottplatz', design: 'Zum Auto-Designer', market: 'Zu Verkauf & Werbung' };
 
+/** Startseite: schnellstes Auto gross + vier Schnellstart-Kacheln */
+function homeHeroHTML() {
+  const best = S.models.map(m => ({ m, c: carOf(m) })).sort((a, b) => a.c.t14 - b.c.t14)[0];
+  const car = best && best.m, c = best && best.c, beat = ((S.career && S.career.beat) || []).filter(id => BOSSES.some(b => b.id === id)).length;
+  const qt = (icon, title, sub, act, v, col) => `<button class="qtile ${col}" data-act="${act}" ${v ? `data-v="${v}"` : ''}>${ico(icon, 'big')}<span><b>${title}</b><small>${sub}</small></span></button>`;
+  return `<div class="hero">
+    <div class="hero-car" data-act="tab" data-v="design" title="Zur Garage">
+      ${car ? `<img src="${carThumbURL(car)}" alt="">` : ''}
+      <div class="hero-txt"><div class="tl">DEIN SCHNELLSTES AUTO</div><div class="hn">${esc(car ? car.name : '–')}</div>
+        <div class="hs">${c && carKnown(c) ? `${c.ps} PS · 1/4 Meile ${c.t14.toFixed(2)} s` : 'Noch nicht vermessen – fahr ein Rennen!'}</div></div>
+    </div>
+    <div class="qtiles">
+      ${qt('race', 'Drag Race', 'Gegner herausfordern', 'tab', 'race', 'qt-red')}
+      ${qt('car', 'Cruisen', 'Frei fahren, Verkehr, Polizei', 'qcruise', '', 'qt-blue')}
+      ${qt('trophy', 'Karriere', `${beat} / ${BOSSES.length} Bosse besiegt`, 'tab', 'career', 'qt-yellow')}
+      ${qt('wrench', 'Garage', 'Designen und tunen', 'tab', 'design', 'qt-green')}
+    </div></div>`;
+}
+ACTIONS.qcruise = () => { if (!raceEntry(RSEL.modelId)) RSEL.modelId = S.models[0].id; ACTIONS.cruise(); };
 function homeRender(el) {
   const st = stockTotal(), mc = monthlyCost();
   const sold30 = S.models.reduce((a, m) => a + (m.stat.recent || []).reduce((x, y) => x + y, 0), 0);
@@ -7008,6 +7058,7 @@ function homeRender(el) {
   const mods = S.mods.filter(m => m.until > S.day), camp = S.campaigns;
   el.innerHTML = `
     <h2 class="title">${ico('home', 'big')} ${esc(S.company)}</h2>
+    ${homeHeroHTML()}
     <div class="next">
       <div class="nl">${ico('star', 'big')}<div><div class="tl">NÄCHSTER SCHRITT</div>
         <div class="nt">${G ? G.t : 'Alle Ziele erreicht – du bist eine Auto-Legende!'}</div>

@@ -142,6 +142,25 @@ function goalTab(G) {
 }
 const TAB_LABEL = { factory: 'Zur Fabrik', race: 'Zum Drag Race', research: 'Zur Forschung', engine: 'Zum Motor-Designer', salvage: 'Zum Schrottplatz', design: 'Zum Auto-Designer', market: 'Zu Verkauf & Werbung' };
 
+/** Startseite: schnellstes Auto gross + vier Schnellstart-Kacheln */
+function homeHeroHTML() {
+  const best = S.models.map(m => ({ m, c: carOf(m) })).sort((a, b) => a.c.t14 - b.c.t14)[0];
+  const car = best && best.m, c = best && best.c, beat = ((S.career && S.career.beat) || []).filter(id => BOSSES.some(b => b.id === id)).length;
+  const qt = (icon, title, sub, act, v, col) => `<button class="qtile ${col}" data-act="${act}" ${v ? `data-v="${v}"` : ''}>${ico(icon, 'big')}<span><b>${title}</b><small>${sub}</small></span></button>`;
+  return `<div class="hero">
+    <div class="hero-car" data-act="tab" data-v="design" title="Zur Garage">
+      ${car ? `<img src="${carThumbURL(car)}" alt="">` : ''}
+      <div class="hero-txt"><div class="tl">DEIN SCHNELLSTES AUTO</div><div class="hn">${esc(car ? car.name : '–')}</div>
+        <div class="hs">${c && carKnown(c) ? `${c.ps} PS · 1/4 Meile ${c.t14.toFixed(2)} s` : 'Noch nicht vermessen – fahr ein Rennen!'}</div></div>
+    </div>
+    <div class="qtiles">
+      ${qt('race', 'Drag Race', 'Gegner herausfordern', 'tab', 'race', 'qt-red')}
+      ${qt('car', 'Cruisen', 'Frei fahren, Verkehr, Polizei', 'qcruise', '', 'qt-blue')}
+      ${qt('trophy', 'Karriere', `${beat} / ${BOSSES.length} Bosse besiegt`, 'tab', 'career', 'qt-yellow')}
+      ${qt('wrench', 'Garage', 'Designen und tunen', 'tab', 'design', 'qt-green')}
+    </div></div>`;
+}
+ACTIONS.qcruise = () => { if (!raceEntry(RSEL.modelId)) RSEL.modelId = S.models[0].id; ACTIONS.cruise(); };
 function homeRender(el) {
   const st = stockTotal(), mc = monthlyCost();
   const sold30 = S.models.reduce((a, m) => a + (m.stat.recent || []).reduce((x, y) => x + y, 0), 0);
@@ -157,6 +176,7 @@ function homeRender(el) {
   const mods = S.mods.filter(m => m.until > S.day), camp = S.campaigns;
   el.innerHTML = `
     <h2 class="title">${ico('home', 'big')} ${esc(S.company)}</h2>
+    ${homeHeroHTML()}
     <div class="next">
       <div class="nl">${ico('star', 'big')}<div><div class="tl">NÄCHSTER SCHRITT</div>
         <div class="nt">${G ? G.t : 'Alle Ziele erreicht – du bist eine Auto-Legende!'}</div>
