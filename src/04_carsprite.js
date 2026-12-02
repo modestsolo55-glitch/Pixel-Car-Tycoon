@@ -631,16 +631,29 @@ function drawCarSprite(d, opt) {
   }
   // ---------- 5c) Street-Style: Kotflügelverbreiterung, Canards, Scheibenbanner ----------
   if (d.kit === 'wide' || d.kit === 'race') {
-    for (const w of wheels) for (let a = Math.PI * 0.04; a < Math.PI * 0.96; a += 0.03 / Q) for (let rr = ra + 0.1 * Q; rr < ra + 2.4 * Q; rr += 0.4) {
+    // Kotflügelverbreiterung: Innenkante dunkel, Fläche mit Glanz oben, Stufe zur Karosserie; jedes Pixel nur einmal
+    const fw = (d.kit === 'wide' ? 1.8 : 1.15) * Q, band = new Map();
+    for (const w of wheels) for (let a = -0.12; a < Math.PI + 0.12; a += 0.02 / Q) for (let rr = ra; rr < ra + fw; rr += 0.3) {
       const x = Math.floor(w.x + Math.cos(a) * rr), k = Math.floor(archY + Math.sin(a) * rr);
       if (mAt(x, k) !== M_BODY) continue;
-      const sx = ox + x, sy = row(k), u = unC(pb.d[sy * W + sx]);
-      pb.d[sy * W + sx] = rr < ra + 0.7 * Q ? outC : rr > ra + 1.8 * Q ? Crgb(shadeRGB([u[0], u[1], u[2]], -0.5)) : Crgb(shadeRGB([u[0], u[1], u[2]], 0.28));
-      if (rr > ra + 0.9 * Q && rr < ra + 1.6 * Q && Math.round(a * 30) % 7 === 0) pb.d[sy * W + sx] = Chex('#e0e4ec');          // Nieten
+      const key = x + ',' + k, b = rr - ra, prev = band.get(key);
+      if (!prev || b < prev.b) band.set(key, { x, k, b, s: Math.sin(a) });
+    }
+    for (const { x, k, b, s: sn } of band.values()) {
+      const i = row(k) * W + ox + x, u = unC(pb.d[i]);
+      const sh = b < 0.45 * Q ? -0.5 : b > fw - 0.45 * Q ? -0.3 : (sn > 0.25 && b < 0.95 * Q ? 0.14 : 0.03);
+      pb.d[i] = Crgb(shadeRGB([u[0], u[1], u[2]], sh));
+    }
+    if (d.kit === 'wide') for (const w of wheels) for (let j = 1; j < 8; j++) {         // Nieten
+      const a = Math.PI * j / 8, rr = ra + fw * 0.6, x = Math.floor(w.x + Math.cos(a) * rr), k = Math.floor(archY + Math.sin(a) * rr);
+      if (mAt(x, k) === M_BODY) { put(x, k, Chex('#2a2c34')); if (mAt(x - 1, k + 1) === M_BODY) put(x - 1, k + 1, Chex('#b8bcc8')); }
     }
     if (d.kit === 'race') {
-      const kc = Math.floor(lerp(bot[L - 3], beltY, 0.3));                                              // Canards vorne
-      for (let i = 0; i < 4 * Q; i++) { put(L - 2 * Q + i, kc + Math.floor(i / 2), Chex('#22232a'), M_AERO); put(L - 3 * Q + i, kc + 3 * Q + Math.floor(i / 2), Chex('#22232a'), M_AERO); }
+      // Canards: zwei kleine schräge Finnen auf der Stossstangen-Ecke (nur auf der Karosserie)
+      for (const [kc, len] of [[Math.floor(lerp(bot[L - 3 * Q], beltY, 0.22)), 4 * Q], [Math.floor(lerp(bot[L - 3 * Q], beltY, 0.45)), 3 * Q]]) {
+        let xf = L - 1; while (xf > L / 2 && mAt(xf, kc) !== M_BODY) xf--;
+        for (let i = 0; i < len; i++) { const x = xf - len + 1 + i, k = kc + Math.floor(i / (Q + 1)); if (mAt(x, k) === M_BODY || mAt(x, k) === M_LIGHT) { put(x, k, Chex('#1c1d24'), M_AERO); if (mAt(x, k + 1) === M_BODY) put(x, k + 1, Chex('#4a4c58'), M_AERO); } }
+      }
     }
   }
   if (d.banner && !B.open) {
@@ -710,7 +723,7 @@ function drawCarSprite(d, opt) {
   const angle = opt.angle || 0;
   for (const w of wheels) drawWheel(pb, ox + w.x, gy - w.y, R, rimR, rimRGB, d.rim, angle, mask, W, Q);
   // ---------- 8) Aerodynamik-Anbauteile ----------
-  const carbon = (x, k) => Chex(((x + k) & 1) ? '#22232a' : '#34353e');
+  const carbon = (x, k) => Chex(((x + k) & 1) ? '#1d1e25' : '#282a32');                // feines, dezentes Carbon-Gewebe
   const aeroPut = (x, k, c) => put(x, k, c, M_AERO);
   // Frontlippe / Splitter
   if (d.lip !== 'none') {
@@ -730,34 +743,65 @@ function drawCarSprite(d, opt) {
     for (let x = 0; x <= 9 * Q; x++) {
       const kk = Math.floor(bot[x]) - 1;
       for (let t = 0; t < Q; t++) aeroPut(x, kk - t, Chex('#1c1c22'));
-      if (d.diffuser === 'race' && x % (2 * Q) < Q) for (let t = Q; t < 2 * Q; t++) aeroPut(x, kk - t, Chex('#2a2b33'));
+      if (d.diffuser === 'race' && x % (3 * Q) < Math.max(1, Q - 1)) for (let t = Q; t < Q + Math.ceil(Q * 0.6); t++) aeroPut(x, kk - t, Chex('#2a2b33'));   // kurze Finnen
     }
   }
-  // Heckflügel (alle Masse mit Q skaliert)
+  // Heckflügel / Dachspoiler: Form und Platz passen sich der Karosserie an (alle Masse mit Q skaliert)
   if (d.spoiler !== 'none') {
     const q = n => Math.round(n * Q);
-    const wx = B.wing, deck = Math.ceil(top[wx + q(4)]);
-    const wcB = Crgb(paintCol(c1, 3, 0, 0, 1)), wcL = Crgb(paintCol(c1, 5, 0, 0, 1)), wcD = Crgb(paintCol(c1, 1, 0, 0, 1));
-    const vbar = (x, k0, k1, c) => { for (let k = k0; k < k1; k++) for (let t = 0; t < Q; t++) aeroPut(x + t, k, c); };
-    if (d.spoiler === 'ducktail') {
-      for (let x = 0; x <= wx + q(4); x++) { const k = Math.ceil(top[x]); for (let t = 0; t < Q; t++) aeroPut(x, k + t, x <= wx + q(1) ? wcL : wcB); if (x <= wx) aeroPut(x, k + Q, outC); }
-    } else if (d.spoiler === 'low') {
-      vbar(wx + q(5), deck, deck + q(3), Chex('#1c1c22'));
-      for (let x = wx - q(1); x <= wx + q(9); x++) { for (let t = 0; t < Q; t++) aeroPut(x, deck + q(3) + t, x < wx + q(8) ? wcD : outC); for (let t = 0; t < Q; t++) aeroPut(x, deck + q(4) + t, x > wx - q(1) ? (t === Q - 1 ? wcL : wcB) : outC); }
-    } else if (d.spoiler === 'gt' || d.spoiler === 'swan') {
-      if (d.spoiler === 'gt') { vbar(wx + q(6), deck, deck + q(5), Chex('#1c1c22')); vbar(wx + q(7), deck, deck + q(5), Chex('#2a2b33')); }
-      else { vbar(wx + q(9), deck, deck + q(11), Chex('#1c1c22')); for (let x = wx + q(4); x <= wx + q(9); x++) for (let t = 0; t < Q; t++) aeroPut(x, deck + q(10) + t, Chex('#2a2b33')); }
-      // Endplatte mit Carbon-Muster
-      const ex0 = wx - q(2), ex1 = wx + q(11), ek0 = deck + q(4), ek1 = deck + q(9);
-      for (let x = ex0; x <= ex1; x++) for (let k = ek0; k <= ek1; k++) {
-        const edge = x === ex0 || x === ex1 || k === ek0 || k === ek1;
-        if ((x === ex0 || x === ex1) && (k === ek0 || k === ek1)) continue;
-        aeroPut(x, k, edge ? Chex('#0e0f14') : carbon(x >> (Q - 1), k >> (Q - 1)));
+    const wcB = Crgb(paintCol(c1, 3, 0, 0, 1)), wcL = Crgb(paintCol(c1, 5, 0, 0, 1));
+    const cf = (x, k) => carbon(x, k);
+    const HATCH = ['hatch3', 'hatch5', 'city', 'wagon', 'mpv', 'suv', 'offroad', 'gti'].includes(d.body);
+    // Flügelprofil von xa (hinten) bis xb (vorne): Hinterkante höher (Anstellwinkel) und dünn, oben Glanzkante, unten dunkel
+    const airfoil = (xa, xb, kBase, thick, rise, mat) => {
+      for (let x = xa; x <= xb; x++) {
+        const u = (x - xa) / Math.max(1, xb - xa), kk = Math.round(kBase + (1 - u) * rise);
+        const th = Math.max(Q, Math.round(thick * (u < 0.2 ? 0.55 + u * 2.25 : u > 0.9 ? 0.8 : 1)));
+        for (let t = 0; t < th; t++) aeroPut(x, kk + t, t === th - 1 ? (mat === 'paint' ? wcL : Chex('#6a6e7c')) : t === 0 ? Chex('#0e0f14') : mat === 'paint' ? wcB : cf(x, kk + t));
       }
-      for (let x = wx - q(1); x <= wx + q(10); x++) for (let t = 0; t < Q; t++) aeroPut(x, deck + q(7) - Math.floor((x - wx + q(1)) / q(6)) + t, Chex(t ? '#3a3c48' : '#6a6e80'));  // Flügelprofil
-    } else if (d.spoiler === 'active') {
-      vbar(wx + q(8), deck, deck + q(3), Chex('#5a5e68'));
-      for (let x = wx - q(2); x <= wx + q(15); x++) { const kk = deck + q(3) + (x < wx + q(4) ? Q : 0); for (let t = 0; t < Q; t++) aeroPut(x, kk + t, carbon(x >> (Q - 1), kk + t)); aeroPut(x, kk + Q, Chex('#0e0f14')); }
+    };
+    const post = (x, k0, k1, lean) => { for (let k = k0; k < k1; k++) { const xo = x + Math.round((k - k0) * lean); for (let t = 0; t < Math.max(1, Q - 1); t++) aeroPut(xo + t, k, Chex(t ? '#3a3c48' : '#1c1d24')); } };
+    const endplate = (xa, xb, ka, kb) => {                // schmale Endplatte, vorne schräg
+      for (let k = ka; k <= kb; k++) { const sl = Math.round((k - ka) / Math.max(1, kb - ka) * q(1.5)); for (let x = xa; x <= xb - sl; x++) { const edge = k === ka || k === kb || x === xa || x === xb - sl; aeroPut(x, k, edge ? Chex(k === kb ? '#4a4c58' : '#0e0f14') : cf(x, k)); } }
+    };
+    if (HATCH) {
+      // Schrägheck/SUV: Dachspoiler an der hinteren Dachkante statt Kofferraumflügel
+      let roof = 0; for (let x = 0; x < L; x++) roof = Math.max(roof, top[x]);
+      let xr = 0; while (xr < L - 1 && top[xr] < roof - 1.5 * Q) xr++;
+      const big = d.spoiler === 'gt' || d.spoiler === 'swan' || d.spoiler === 'active';
+      const len = q(big ? 7 : d.spoiler === 'low' ? 5 : 3.5), kRoof = Math.ceil(top[Math.min(L - 1, xr + q(1))]) - 1;
+      const xa = Math.max(-q(1), xr - len + q(2));
+      if (big) post(xr + q(1), kRoof + 1, kRoof + q(1.6), 0);
+      airfoil(xa, xr + q(2), kRoof + (big ? q(1.6) : 0), q(big ? 1.6 : 1.2), big ? q(0.9) : q(0.5), 'paint');
+      if (big) endplate(xa - q(0.5), xa + q(3), kRoof + q(0.6), kRoof + q(3.6));
+    } else if (d.spoiler === 'ducktail') {
+      // Entenbürzel: Kofferraumdeckel steigt zum Heck hin an
+      const xe = B.wing + q(5);
+      for (let x = 0; x <= xe; x++) {
+        const u = 1 - x / xe, h = Math.round(Q * (0.3 + 1.9 * u * u)), k0 = Math.ceil(top[x]);
+        for (let t = 0; t < h; t++) aeroPut(x, k0 + t, x === 0 ? outC : t === h - 1 ? wcL : wcB);
+        if (h > 0) aeroPut(x, k0 + h, x < xe - q(1) ? outC : wcB);
+      }
+    } else {
+      const wx = B.wing, deck = Math.ceil(top[Math.min(L - 1, wx + q(4))]);
+      if (d.spoiler === 'low') {
+        post(wx + q(5), deck, deck + q(2.5), 0);
+        airfoil(wx - q(1), wx + q(8), deck + q(2.5), q(1.3), q(0.6), 'paint');
+      } else if (d.spoiler === 'gt') {
+        post(wx + q(3), deck, deck + q(5), -0.12); post(wx + q(7), deck, deck + q(5), -0.12);
+        airfoil(wx - q(1), wx + q(10), deck + q(5), q(1.6), q(1), 'carbon');
+        endplate(wx - q(2), wx + q(5), deck + q(4), deck + q(8));
+      } else if (d.spoiler === 'swan') {
+        for (const sx of [wx + q(2), wx + q(6)]) {          // Schwanenhals: Halter greift von oben ans Profil
+          for (let k = deck; k < deck + q(8.5); k++) aeroPut(sx + Math.round((k - deck) * 0.3), k, Chex('#1c1d24'));
+          for (let t = 0; t < q(2); t++) aeroPut(sx + Math.round(q(8.5) * 0.3) - t, deck + q(8.5), Chex('#1c1d24'));
+        }
+        airfoil(wx - q(1), wx + q(11), deck + q(6), q(1.6), q(1.2), 'carbon');
+        endplate(wx - q(2), wx + q(5), deck + q(5), deck + q(9));
+      } else if (d.spoiler === 'active') {
+        post(wx + q(6), deck, deck + q(3.5), 0);
+        airfoil(wx - q(2), wx + q(13), deck + q(3.5), q(1.2), q(1.4), 'carbon');
+      }
     }
   }
   // Auspuff

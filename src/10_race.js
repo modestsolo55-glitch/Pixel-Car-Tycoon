@@ -448,7 +448,7 @@ function raceStep(dt) {
     if (R.p.blown && !R.p.fin) { pv.step(dt, { thr: 0, clutch: true }); pv.v = Math.max(0, pv.v - 2.5 * dt); if (Math.random() < 0.5) emitSmoke('p', 2, true); }
     else if (R.p.fin) { pv.step(dt, { thr: 0, clutch: true }); pv.v = Math.max(0, pv.v - (chuteOpen(R.p) ? 13 : 7) * dt); }
     else { pv.step(dt, { thr, clutch: I.clutch }); if (pv.limiterT > 0 && pv.gear < R.pc.E.ratios.length) R.p.limT = (R.p.limT || 0) + dt; }   // Begrenzer im letzten Gang zählt nicht
-    if (pv.slip > 0.25 && pv.v < 70) emitSmoke('p', pv.slip);
+    tireSmokeStep('p', pv, dt);
   }
   // --- KI ---
   const ai = R.ai;
@@ -467,7 +467,7 @@ function raceStep(dt) {
       if (!ov.c.E.isEV && ov.rpm >= ov.c.E.red * ai.shiftU && ov.shiftT <= 0 && ov.gear < ov.c.E.ratios.length) { ov.shiftUp(); R.flame.o = 0.14; fxExhaust('o', 'pop'); }
       if (ov.c.nos && !ov.nosUsed && R.t - R.o.launchT > ai.nosAt) ov.fireNos();
     }
-    if (ov.slip > 0.25 && ov.v < 70) emitSmoke('o', ov.slip);
+    tireSmokeStep('o', ov, dt);
   }
   ghostRecord(R);
   suspStep(pv, dt, { idle: !pv.launched && pv.rpm > pv.c.E.red * 0.5 ? pv.rpm / pv.c.E.red : 0 }); suspStep(ov, dt, { idle: !ov.launched && ov.rpm > ov.c.E.red * 0.5 ? 0.6 : 0 });
@@ -516,6 +516,13 @@ function playerWins() {
   return R.p.fin <= R.o.fin;
 }
 
+/** Reifenqualm nur bei echtem Durchdrehen: stark und anhaltend, bei Tempo verschwindet er */
+function tireSmokeStep(who, v, dt) {
+  v.spinT = v.slip > 0.55 ? (v.spinT || 0) + dt : Math.max(0, (v.spinT || 0) - dt * 3);
+  if (v.spinT < 0.2) return;
+  const a = clamp((v.slip - 0.55) / 0.45, 0, 1) * clamp(1 - v.v / 16, 0, 1);
+  if (a > 0.05) emitSmoke(who, a * 1.6);
+}
 function emitSmoke(who, amount, black) {
   const R = RACE, v = who === 'p' ? R.pv : R.ov, s = R.sprites[who];
   if (!s || Math.random() > 0.5 * amount) return;
@@ -730,12 +737,11 @@ function drawBodySprung(ctx, s, v, x0, y0, night) {
   const al = night ? 0.22 : 0.13;
   g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.45, `rgba(255,255,255,${al})`); g.addColorStop(0.55, `rgba(255,255,255,${al})`); g.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = g; c.fillRect(0, 0, fx.width, fx.height);
-  const hq = (z, prev) => { const q = Math.round(z * 2) / 2; return prev != null && Math.abs(z - prev) < 0.4 ? prev : q; };   // Hysterese
+  // Karosserie als EIN Stück neigen (Scherung): hinten um zR, vorne um zF verschoben – keine Stufen mehr
+  const hq = (z, prev) => { const q = Math.round(z * 3) / 3; return prev != null && Math.abs(z - prev) < 0.25 ? prev : q; };   // feine Stufen + Hysterese gegen Flimmern
   v.qR = hq(v.zR || 0, v.qR); v.qF = hq(v.zF || 0, v.qF);
-  const qM = Math.round((v.qR + v.qF)) / 2;
-  const cut1 = Math.round((wr + (wf - wr) * 0.33) * Q), cut2 = Math.round((wr + (wf - wr) * 0.67) * Q);
-  const seg = [[0, cut1, v.qR], [cut1, cut2, qM], [cut2, cv.width, v.qF]];
-  for (const [a, b, dy] of seg) if (b > a) ctx.drawImage(fx, a, 0, b - a, cv.height, x0 + a / Q, y0 + dy, (b - a) / Q, cv.height / Q);
+  const sl = (v.qF - v.qR) / Math.max(1, wf - wr), dy0 = v.qR - sl * wr;
+  ctx.save(); ctx.translate(x0, y0 + dy0); ctx.transform(1, sl, 0, 1, 0, 0); ctx.drawImage(fx, 0, 0, s.W, s.H); ctx.restore();
 }
 
 /** Lichtkegel (Flutlicht / Scheinwerfer) – einmal gezeichnet, dann nur kopiert */

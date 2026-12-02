@@ -167,7 +167,7 @@ function cruiseStep(dt) {
   cruiseWorldStep(R, dt);
   speedShake(R);
   suspStep(pv, dt, { idle: pv.v < 0.5 && I.gas ? 0.4 : 0 });
-  if (pv.slip > 0.25 && pv.v < 60) emitSmoke('p', pv.slip);
+  tireSmokeStep('p', pv, dt);
   fxStep(R, dt);
 }
 
