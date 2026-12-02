@@ -86,10 +86,10 @@ function bayBase(bodyColor) {
 
 // ---------- Motor (statisch, pro Konfiguration) ----------
 function bayEngine(e) {
-  const key = 'eng|' + JSON.stringify([e.type, e.disp, e.ind, e.mat, e.exh, e.nos, e.motors]);
+  const key = 'eng|' + JSON.stringify([e.type, e.disp, e.ind, e.mat, e.exh, e.nos, e.motors, e.hyb || 'none']);
   if (_bayCache.has(key)) return _bayCache.get(key);
   const cv = document.createElement('canvas'); cv.width = BAY_W; cv.height = BAY_H; const c = hdCtx(cv);
-  const T = ENGINE_TYPES[e.type] || ENGINE_TYPES.i4, ty = e.type, cx = 96, isEV = ty === 'ev', hyb = ty === 'hybrid';
+  const T = ENGINE_TYPES[e.type] || ENGINE_TYPES.i4, ty = e.type, cx = 96, isEV = ty === 'ev', hyb = ty === 'hybrid', hyKit = !isEV && !hyb && e.hyb && e.hyb !== 'none' ? e.hyb : null;
   const cover = MAT_COVER[e.mat] || MAT_COVER.steel, exC = EXH_TUBE[e.exh] || EXH_TUBE.stock;
   const info = { pulleys: [], fans: [], turbos: [], glow: [], sc: null };
   const head = (x, y, w, h, n, label, rot) => {                                         // Zylinderkopf mit Ventildeckel
@@ -170,6 +170,20 @@ function bayEngine(e) {
       for (let i = 0; i < 4; i++) { c.fillStyle = '#101114'; c.fillRect(cx - 21 + i * 11, y0 + len - 6, 3, 3); c.fillStyle = '#c03040'; c.fillRect(cx - 20 + i * 11, y0 + len - 5, 1, 1); }
       header([[cx + 23, y0 + 8], [cx + 30, y0 + 12], [cx + 34, y0 + len * 0.7]], 3); header([[cx + 23, y0 + len - 8], [cx + 30, y0 + len - 4], [cx + 34, y0 + len * 0.7]], 3);
       info.glow.push([cx + 32, y0 + len * 0.6]); info.exOut = [cx + 34, y0 + len * 0.7]; info.exSide = 1;
+    }
+    if (hyKit) {
+      // Hybrid-Modul: E-Motor zwischen Motor und Getriebe, Inverter, orange Hochvolt-Kabel, Akku-Box
+      const lab = { mild: '48V', full: 'HYBRID', perf: 'E-BOOST', hyper: 'HYPER-E x3' }[hyKit] || 'HYBRID';
+      part(c, cx - 20, y0 + len + 3, 40, 11, 3, ['#c8ccd4', '#8a8e98', '#5a5e68'], true);
+      c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 0.5; for (let xx = cx - 17; xx < cx + 18; xx += 2.5) { c.beginPath(); c.moveTo(xx, y0 + len + 5); c.lineTo(xx, y0 + len + 12); c.stroke(); }
+      cxText(c, lab, cx, y0 + len + 6, '#e8781a', 1, 'c');
+      if (hyKit !== 'mild') {
+        part(c, 140, 62, 34, 18, 2, ['#d8dce4', '#9aa0ac', '#6a6e78']); cxText(c, 'HV', 157, 68, '#e8781a', 1, 'c');
+        c.fillStyle = '#e8781a'; c.fillRect(142, 64, 3, 3);
+        tube(c, [[cx + 18, y0 + len + 8], [cx + 34, y0 + len + 10], [140, 74]], 2.4, '#e8781a');
+        tube(c, [[cx - 18, y0 + len + 8], [cx - 34, y0 + len + 14], [36, 92]], 2.4, '#e8781a');
+        if (hyKit === 'hyper' || hyKit === 'perf') tube(c, [[157, 80], [160, 96], [150, 104]], 2.2, '#e8781a');
+      } else tube(c, [[cx + 18, y0 + len + 8], [cx + 30, y0 + len + 12], [150, 90]], 1.8, '#3b5dc9');
     }
     if (hyb) { part(c, cx - 18, y0 + len + 4, 36, 9, 3, ['#9aa2b2', '#5a6070']); tube(c, [[cx + 16, y0 + len + 8], [cx + 40, y0 + len + 14], [150, 90]], 2.2, '#e8781a'); cxText(c, 'HYBRID', cx, y0 + len + 6, '#e8781a', 1, 'c'); }
     // Riementrieb vorne: Kurbelwelle, Lichtmaschine, Wasserpumpe, Klima

@@ -131,7 +131,7 @@ function rivalsDay() {
     rivalNews(kind, r, cls, `${r.name} hat einen Lieferengpass bei ${cn}-Modellen – lange Wartezeiten beim Händler.`, { mul: 1.15, days: randi(12, 20) });
   } else {
     const me = myBestModel(cls), rv = rivalBest(cls), win = me.v >= rv.v;
-    if (win) addRep(3);
+    if (win) { addRep(3); S.stats.tests = (S.stats.tests || 0) + 1; }
     rivalNews(kind, r, cls, `Auto-Magazin vergleicht <b>${esc(me.m.name)}</b> (${me.v}) mit dem <b>${esc(rivalModelName(rv.r, cls))}</b> (${Math.round(rv.v)}): ${win ? '<b>Testsieg für dich!</b> +3 Ruf' : `${rv.r.name} gewinnt. Verbessere dein Modell!`}`, win ? { mul: 1.18, days: 20 } : { mul: 0.92, days: 14 });
   }
 }
@@ -141,7 +141,7 @@ ACTIONS.rivalCounter = d => {
   const cost = rivalCounterCost(f);
   if (S.money < cost) { toast('Zu wenig Geld für die Gegenaktion.', 'bad'); return; }
   S.money -= cost; if (typeof finAdd === 'function') finAdd('ads', cost);
-  f.countered = true; f.mul = 1.05;
+  f.countered = true; f.mul = 1.05; S.stats.counters = (S.stats.counters || 0) + 1; try { checkAchievements(); } catch (e) { /* egal */ }
   toast(`${ico('check')} Gegenaktion läuft: ${f.kind === 'price' ? 'Rabatt-Wochen bei den Händlern' : 'eigene Werbespots'} – die Kunden bleiben bei dir (+5 %).`, 'good', 5000);
   try { sfx('cash'); } catch (e) { /* egal */ }
   updateTopbar(true); rerender();

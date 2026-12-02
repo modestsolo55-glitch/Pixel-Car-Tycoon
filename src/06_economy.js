@@ -64,7 +64,7 @@ function tickProduction(dtDays) {
       L.prog = 0; L.paid = false; L.done++;
       S.stock[m.id] = (S.stock[m.id] || 0) + 1;
       m.stat.prod++; S.stats.produced++;
-      addXP(6 + carOf(m).prodCost / 1500);
+      addXP(6 + Math.min(30, Math.sqrt(carOf(m).prodCost) / 30));
       if (L.mode !== 'keep' && L.qty > 0 && L.done >= L.qty) { L.active = false; toast(`${ico('factory')} Auftrag fertig: ${L.qty}× ${esc(m.name)}`, 'good'); }
     }
   }
@@ -103,7 +103,7 @@ function demandBreakdown(m) {
   for (const seg in SEGMENTS) {
     const G = SEGMENTS[seg];
     const base = G.size * (cls.aff[seg] || 0) * Math.pow(car.score[seg] / 100, 2.2);
-    const pf = clamp(Math.exp(-G.sens * (pr - 1)), 0, 3);
+    const pf = clamp(Math.exp(-G.sens * (pr - 1)), 0, 3) * (G.budget && price > G.budget ? Math.pow(G.budget / price, 2.5) : 1);   // Kunden haben ein Budget: viel teurer = kaum Käufer
     const segMod = seg === 'sport' ? 1 + modSum('sport') : 1;
     out[seg] = base * pf * repF * dem * comp * evF * adMult(seg) * segMod * Math.max(0.1, mBoost) * rivF;
     total += out[seg];
@@ -132,7 +132,7 @@ function dayTick() {
     const rev = Math.round(n * m.price * prestigeMul());
     S.money += rev; m.stat.sold += n; m.stat.rev += rev; S.stats.sold += n; S.stats.revenue += rev;
     soldToday += n; revToday += rev;
-    addXP(n * (10 + m.price / 600));
+    addXP(n * (10 + Math.min(60, Math.sqrt(m.price) / 12)));
     const q = Math.max(car.score.family, car.score.sport, car.score.hyper) / 100;
     addRep(n * (q - 0.45) * 0.05 * (1 + ci * 0.4) * (m.price > car.value * 1.4 ? 0.5 : 1));
   }
@@ -360,7 +360,11 @@ function checkAchievements() {
     boss8: !!(S.career && S.career.gold), elite: !!(S.career && S.career.phantom), tokyo: !!st.tokyoWin,
     pass100: (st.cpass || 0) >= 100, pass1000: (st.cpass || 0) >= 1000, km100: (st.ckm || 0) >= 100, escape5: (st.escape || 0) >= 5,
     street10: (st.swin || 0) >= 10, stops10: (st.stop || 0) >= 10, daily7: !!(S.dstreak && S.dstreak.n >= 7),
-    duel1: !!(S.duel && S.duel.w >= 1), duel10: !!(S.duel && S.duel.w >= 10), duelgold: !!(S.duel && S.duel.rating >= 1250), duel20: !!(S.duel && S.duel.flawless >= 1)
+    duel1: !!(S.duel && S.duel.w >= 1), duel10: !!(S.duel && S.duel.w >= 10), duelgold: !!(S.duel && S.duel.rating >= 1250), duel20: !!(S.duel && S.duel.flawless >= 1),
+    shiftall: !!st.perfAll, shift100: (st.perfShifts || 0) >= 100, q9: st.best14 > 0 && st.best14 < 9,
+    kmh400: S.models.some(m => carOf(m).top >= 400), kmh500: S.models.some(m => carOf(m).top >= 500),
+    v16: S.engines.some(e => e.type === 'v16'), hyhyper: S.engines.some(e => e.hyb === 'hyper'), ev6: S.engines.some(e => e.type === 'ev' && (e.motors | 0) >= 6),
+    dirt1: !!(S.dirt && S.dirt.wins >= 1), dirt5: !!(S.dirt && S.dirt.wins >= 5), counter5: (st.counters || 0) >= 5, test3: (st.tests || 0) >= 3
   };
   for (const a of ACHIEVEMENTS) {
     if (S.ach.includes(a.id) || !cond[a.id]) continue;
@@ -371,4 +375,52 @@ function checkAchievements() {
     toast(`${ico('trophy')} Erfolg: <b>${a.name}</b>${a.reward ? ' +' + fmtMoney(a.reward) : ''}`, 'good', 5000);
   }
   checkGoals();
+}
+
+// ---------- Werbe-Vorschau ----------
+/** Was bringt eine Kampagne? Simuliert Bekanntheit und Gewinn der produzierten Modelle über Laufzeit + 30 Tage Nachwirkung,
+    einmal mit und einmal ohne Kampagne. Liefert Bekanntheit am Kampagnenende, Zusatzverkäufe/Woche und Zusatzgewinn nach Kosten. */
+function campaignForecast(id) {
+  const C0 = CAMPAIGNS.find(x => x.id === id); if (!C0) return null;
+  const prodIds = new Set(S.factory.lines.filter(l => l.active && l.modelId).map(l => l.modelId));
+  const keep = { aware: S.aware, camps: S.campaigns, day: S.day }, A0 = awareness();
+  const fl = awareFloor(), H = C0.days + 30, STEP = 5;
+  const run = withC => {
+    const camps = withC ? keep.camps.concat([{ id, until: keep.day + C0.days }]) : keep.camps;
+    let A = A0, profit = 0, units = 0, aEnd = A0;
+    for (let t = 0; t < H; t += STEP) {
+      S.day = keep.day + t; S.aware = A; S.campaigns = camps;
+      for (const m of S.models) if (prodIds.has(m.id)) { const r = modelProfitDay(m); profit += r.profit * STEP; units += r.units * STEP; }
+      for (let k = 0; k < STEP; k++) {
+        let pow = 0; for (const c of camps) { const X = CAMPAIGNS.find(x => x.id === c.id); if (X && c.until > keep.day + t + k) pow += X.mult; }
+        A = clamp(A + pow * 0.045 * (1 - A) - (A - fl) * 0.03, 0, 1);
+        if (t + k + 1 === C0.days) aEnd = A;
+      }
+    }
+    return { profit, units, aEnd };
+  };
+  try {
+    const a = run(false), b = run(true);
+    return { aNow: A0, aEnd: b.aEnd, extraWeek: (b.units - a.units) / H * 7, extraProfit: Math.round(b.profit - a.profit - C0.cost), prod: prodIds.size };
+  } finally { S.aware = keep.aware; S.campaigns = keep.camps; S.day = keep.day; }
+}
+let _fcCache = { key: '', map: {} };
+/** Vorschau aller startbaren Kampagnen (pro Spieltag zwischengespeichert) + Empfehlung = höchster Zusatzgewinn */
+function campaignForecasts() {
+  const key = S.day + '|' + S.campaigns.map(c => c.id).join(',') + '|' + S.factory.lines.map(l => (l.active ? l.modelId : '-') + ':' + l.modelId).join(',') + '|' + S.models.map(m => m.price).join(',');
+  if (_fcCache.key === key) return _fcCache.map;
+  const map = {}; let best = null;
+  for (const c of CAMPAIGNS) {
+    if (!has(c.tech) || S.campaigns.some(x => x.id === c.id)) continue;
+    const f = campaignForecast(c.id); map[c.id] = f;
+    if (f && f.prod && f.extraProfit > 0 && (!best || f.extraProfit > map[best].extraProfit)) best = c.id;
+  }
+  map._best = best;
+  return (_fcCache = { key, map }).map;
+}
+function campaignForecastHTML(id) {
+  const all = campaignForecasts(), f = all[id]; if (!f) return '';
+  if (!f.prod) return `<div class="hint" style="margin:2px 0">Vorschau: Starte zuerst eine <b>Produktion</b> – ohne Autos bringt Werbung nichts.</div>`;
+  const pct = v => Math.round(v * 100) + ' %', good = f.extraProfit > 0;
+  return `<div class="fc ${good ? 'g' : 'b'}">${ico('ad')} <span>Vorschau: Bekanntheit ${pct(f.aNow)} → <b>~${pct(f.aEnd)}</b> · <b>${f.extraWeek >= 0 ? '+' : ''}${f.extraWeek.toFixed(1)}</b> Verkäufe/Woche · <b class="${good ? 'good' : 'bad'}">${good ? '+' : ''}${fmtMoney(f.extraProfit)}</b> Gewinn nach Kosten</span></div>`;
 }

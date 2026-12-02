@@ -135,6 +135,7 @@ function drawSpeedFxFront(ctx, W, camX) {
     const x = W(k * 25 + 19), y = 118;
     ctx.fillStyle = '#f4f4f8'; ctx.fillRect(x, y, 2, 8); ctx.fillStyle = '#1a1c2c'; ctx.fillRect(x, y + 1, 2, 2); ctx.fillStyle = '#ff4b30'; ctx.fillRect(x, y + 2, 2, 0.5);
   }
+  sonicFx(ctx);
   if (R.flashT != null && R.t - R.flashT < 0.3) {                               // grüner Rand beim perfekten Schalten
     const a = 1 - (R.t - R.flashT) / 0.3;
     ctx.strokeStyle = `rgba(167,240,112,${(a * 0.7).toFixed(3)})`; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, RW_ - 3, HUD_Y - 3);
@@ -241,10 +242,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 9;
+const NEWS_VER = 10;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Rennvorbereitung', 'Vor jedem Drag Race: Strecke und Wetter, deine Zeit gegen die des Gegners, Reifenwahl nur für dieses Rennen mit Empfehlung und Tipps.')}
+    ${li('2 Meilen & Druckwelle', 'Neue Distanz „2 Meilen – Topspeed“ ab Level 25. Wer mit dem schnellsten Auto 600 km/h schafft, erlebt die Druckwelle.')}
+    ${li('Werbe-Vorschau & Bestzeiten', 'Jede Kampagne zeigt vorher, was sie bringt (★ Empfohlen). Rennen → Bestzeiten je Strecke. Neu: Leistungsgewicht in kg/PS.')}
+    ${li('Kunden haben ein Budget', 'Familien zahlen bis ca. $55'000, Sportfahrer bis ca. $260'000 – ein Kleinwagen mit V16 für 1 Mio. verkauft sich kaum. Passende Motoren je Klasse wählen!')}
     ${li('Perfekt schalten = kurz vor Rot', 'Der grüne Bogen am Drehzahlmesser zeigt den Perfekt-Bereich direkt vor der roten Zone; wenn alle Schaltlichter blau leuchten: HOCH! Motoren haben jetzt ihre beste Leistung kurz vor der Drehzahlgrenze.')}
     ${li('Hybrid mit jedem Motor', 'Motor-Designer → Antrieb „Hybrid“: wähle den Verbrenner (Reihe-3 bis V16) und die E-Motor-Stufe dazu.')}
     ${li('Mehr Grip', 'Neu: Traktionskontrolle, Launch-Control Pro und Pro-Slicks – starke Autos drehen weniger durch und sind viel schneller.')}
@@ -328,4 +333,69 @@ function soundTestHTML() {
   return `<div class="card"><b>Motorsound testen</b><div class="hint" style="margin:0">Leerlauf, Gasstoss bis zum Begrenzer, Gas weg (Knallen), zweiter kurzer Stoss</div>
     <div class="opts" style="margin:6px 0 4px">${[['none', 'Sauger'], ['turbo', 'Turbo'], ['twin', 'Twin-Turbo'], ['super', 'Kompressor']].map(([v, l]) => `<button class="btn sm ${_sndInd === v ? 'sel' : ''}" data-act="sndInd" data-v="${v}">${l}</button>`).join('')}</div>
     <div class="opts" style="margin:0">${order.map(k => `<button class="btn sm yellow" data-act="sndTest" data-v="${k}">▶ ${ENGINE_TYPES[k].name}</button>`).join('')}</div></div>`;
+}
+
+// ---------- Überschall-Effekt (Druckwelle) ab 600 km/h – nur für die allerschnellsten Autos ----------
+// Echte Schallmauer wäre ~1235 km/h – so schnell wird kein Auto. Als Belohnung für die schnellsten Autos gibt es
+// beim ersten Überschreiten von 600 km/h einen Dampfkegel, eine Druckwelle, einen Knall und Wackeln.
+const SONIC_STEPS = [600];
+function sonicBoom(big) {
+  if (!AUD || !RACE || RACE.muted) return;
+  try {
+    const now = AUD.currentTime, out = AUD.createGain(); out.gain.value = big ? 0.55 : 0.42; out.connect(AUD.destination);
+    for (const [dt, v] of [[0, 1], [0.13, 0.75]]) {                       // „Ba-Bumm“: zwei Stösse wie eine N-Welle
+      const s = AUD.createBufferSource(), lp = AUD.createBiquadFilter(), g = AUD.createGain();
+      s.buffer = noiseBuffer(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, now + dt); lp.frequency.exponentialRampToValueAtTime(90, now + dt + 0.5);
+      g.gain.setValueAtTime(0.0001, now + dt); g.gain.exponentialRampToValueAtTime(v, now + dt + 0.008); g.gain.exponentialRampToValueAtTime(0.001, now + dt + 0.7);
+      s.connect(lp); lp.connect(g); g.connect(out); s.start(now + dt, Math.random() * 0.5, 0.8);
+      const o = AUD.createOscillator(), og = AUD.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(70, now + dt); o.frequency.exponentialRampToValueAtTime(28, now + dt + 0.5);
+      og.gain.setValueAtTime(0.0001, now + dt); og.gain.exponentialRampToValueAtTime(v * 0.9, now + dt + 0.01); og.gain.exponentialRampToValueAtTime(0.001, now + dt + 0.6);
+      o.connect(og); og.connect(out); o.start(now + dt); o.stop(now + dt + 0.65);
+    }
+  } catch (e) { /* egal */ }
+}
+function sonicFx(ctx) {
+  const R = RACE, P = R.pScr; if (!P) return;
+  const kmh = R.pv.v * 3.6;
+  R.sonic = R.sonic || {};
+  for (const th of SONIC_STEPS) if (kmh >= th && R.sonic[th] == null) {
+    R.sonic[th] = R.t; R.sonicLast = th;
+    sonicBoom(true); R.shake = Math.max(R.shake || 0, 7);
+    raceMsg('600 KM/H – DRUCKWELLE!!', '#73eff7', 1.8);
+    try { if (navigator.vibrate) navigator.vibrate([40, 30, 60]); } catch (e) { /* egal */ }
+  }
+  const th = R.sonicLast; if (th == null) return;
+  const age = R.t - R.sonic[th], big = true; if (age > 1.8) return;
+  const cx = P.fx - P.L * 0.45, cy = P.gy - P.h * 0.55, hgt = P.h * (big ? 1.9 : 1.6);
+  ctx.save();
+  // Bildschirm-Blitz
+  if (age < 0.25) { ctx.fillStyle = `rgba(230,245,255,${(0.35 * (1 - age / 0.25)).toFixed(3)})`; ctx.fillRect(0, 0, RW_, HUD_Y); }
+  // Druckringe: laufen vom Auto nach aussen
+  for (let k = 0; k < (big ? 3 : 2); k++) {
+    const a2 = age - k * 0.12; if (a2 < 0 || a2 > 0.8) continue;
+    const r = 8 + a2 * (big ? 260 : 200), al = (1 - a2 / 0.8) * 0.7;
+    ctx.strokeStyle = `rgba(235,248,255,${al.toFixed(3)})`; ctx.lineWidth = 2.2 - a2 * 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  // Dampfkegel: weisse Glocke, die vom Wagenmittelteil nach hinten aufgeht
+  const fade = age < 0.15 ? age / 0.15 : Math.max(0, 1 - (age - 0.15) / 1.6);
+  if (fade > 0 && SET.gfx !== 'low') {
+    const tipX = P.fx - P.L * 0.3, backX = P.fx - P.L * (big ? 1.05 : 0.95) - age * 10;
+    const g = ctx.createLinearGradient(tipX, 0, backX, 0);
+    g.addColorStop(0, `rgba(255,255,255,${(0.92 * fade).toFixed(3)})`); g.addColorStop(0.5, `rgba(230,242,255,${(0.68 * fade).toFixed(3)})`); g.addColorStop(1, 'rgba(210,230,255,0)');
+    ctx.fillStyle = g; ctx.beginPath();
+    ctx.moveTo(tipX, cy);
+    ctx.bezierCurveTo(tipX - P.L * 0.12, cy - hgt * 0.55, backX + P.L * 0.2, cy - hgt * 0.75, backX, cy - hgt * 0.62);
+    ctx.lineTo(backX, cy + hgt * 0.3);
+    ctx.bezierCurveTo(backX + P.L * 0.2, cy + hgt * 0.38, tipX - P.L * 0.12, cy + hgt * 0.22, tipX, cy);
+    ctx.fill();
+    // Kante des Kegels (Kondensationsrand) und feine Nebelstreifen
+    ctx.strokeStyle = `rgba(255,255,255,${(0.85 * fade).toFixed(3)})`; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(tipX, cy); ctx.bezierCurveTo(tipX - P.L * 0.12, cy - hgt * 0.55, backX + P.L * 0.2, cy - hgt * 0.75, backX + P.L * 0.1, cy - hgt * 0.66); ctx.stroke();
+    for (let i = 0; i < 14; i++) {
+      const fy = cy - hgt * 0.6 + hash2(i, 77) * hgt * 0.9, fx = tipX - P.L * 0.2 - ((age * 260 + hash2(i, 78) * 120) % (P.L * 1.2));
+      ctx.fillStyle = `rgba(255,255,255,${(0.35 * fade * hash2(i, 79)).toFixed(3)})`; ctx.fillRect(Math.round(fx), Math.round(fy), 6 + hash2(i, 80) * 10, 0.6);
+    }
+  }
+  ctx.restore();
 }

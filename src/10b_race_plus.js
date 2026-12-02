@@ -170,7 +170,7 @@ function makeVoice(car, eng, vol, pan) {
   let dst = out;
   if (AUD.createStereoPanner) { const p = AUD.createStereoPanner(); p.pan.value = pan; out.connect(p); p.connect(AUD.destination); }
   else out.connect(AUD.destination);
-  const V = { out, vol, ev: car.isEV, ind: eng.ind || 'none', cyl: car.cyl || 4, type: car.type, nodes: [] };
+  const V = { out, vol, ev: car.isEV, ind: eng.ind || 'none', cyl: car.cyl || 4, type: car.type, nodes: [], hy: !car.isEV && ((car.hyb && car.hyb !== 'none') || car.type === 'hybrid' || (eng.hyb && eng.hyb !== 'none')) };
   const osc = (type, g0) => { const o = AUD.createOscillator(), g = AUD.createGain(); o.type = type; g.gain.value = g0; o.connect(g); o.start(); V.nodes.push(o); return { o, g }; };
   const lp = AUD.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 2; lp.connect(dst);
   V.lp = lp;
@@ -192,6 +192,7 @@ function makeVoice(car, eng, vol, pan) {
     V.a.g.connect(am); V.b.g.connect(am); V.c.g.connect(am); am.connect(lp);
     const lfo = osc('sine', TN.lfo); lfo.g.connect(am.gain); V.lfo = lfo;
     if (/turbo|twin|quad/.test(V.ind)) { V.t = osc('sine', 0); V.t.g.connect(dst); }
+    if (V.hy) { V.hw = osc('sine', 0); V.hw2 = osc('triangle', 0); V.hw.g.connect(dst); V.hw2.g.connect(dst); }   // E-Motor-Surren des Hybrids
     if (V.ind === 'super') { V.t = osc('sawtooth', 0); const hp = AUD.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; V.t.g.connect(hp); hp.connect(dst); }
   }
   return V;
@@ -209,6 +210,7 @@ function voiceUpdate(V, veh, thr, mute, now) {
     if (V.tone && V.tone.burble) V.lfo.g.gain.setTargetAtTime(V.tone.lfo * (1.35 - u * 0.7) * (thr < 0.3 ? 1.25 : 1), now, 0.05);   // V8: unruhiges Blubbern unten
     if (V.pk) V.pk.frequency.setTargetAtTime(clamp(fire * 1.05, 60, 900), now, 0.04);
     if (V.rasp) { V.rasp.bp.frequency.setTargetAtTime(clamp(fire * 3, 200, 4000), now, 0.03); V.rasp.rg.gain.setTargetAtTime(V.rasp.amt * (0.2 + thr * 0.8) * Math.min(1, 0.4 + u), now, 0.05); }
+    if (V.hw) { const hf = 240 + rpm * 0.15, hg = 0.03 * (0.25 + thr * 0.75) * (u < 0.5 ? 1 : 1.4 - u * 0.8); V.hw.o.frequency.setTargetAtTime(hf, now, 0.04); V.hw2.o.frequency.setTargetAtTime(hf * 3.02, now, 0.04); V.hw.g.gain.setTargetAtTime(hg, now, 0.08); V.hw2.g.gain.setTargetAtTime(hg * 0.25, now, 0.08); }
     const LP = V.tone ? V.tone.lp : [380, 1300];
     V.lp.frequency.setTargetAtTime(LP[0] + thr * LP[1] + rpm / 8, now, 0.05);
     if (V.t) {

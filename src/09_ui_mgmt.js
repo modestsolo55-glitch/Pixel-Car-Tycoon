@@ -177,8 +177,8 @@ TABS.market = {
           ${CAMPAIGNS.map(c => {
             const run = S.campaigns.find(x => x.id === c.id), locked = !has(c.tech);
             const focus = Object.entries(c.seg).filter(([, v]) => v >= 1).map(([k]) => SEGMENTS[k].name).join(', ');
-            return `<div class="card"><div class="flex"><b>${c.name}</b><span class="tag">${c.days} Tage</span><span class="tag g">+${Math.round(c.mult * 100)} % Nachfrage</span><span class="tag y">+${c.rep} Ruf</span></div>
-              <div class="hint">Zielgruppe: ${focus || 'alle'} · ${c.xp} XP</div>
+            return `<div class="card ${!run && campaignForecasts()._best === c.id ? 'rec' : ''}"><div class="flex"><b>${c.name}</b>${!run && campaignForecasts()._best === c.id ? '<span class="tag g">★ EMPFOHLEN</span>' : ''}<span class="tag">${c.days} Tage</span><span class="tag g">+${Math.round(c.mult * 100)} % Nachfrage</span><span class="tag y">+${c.rep} Ruf</span></div>
+              <div class="hint">Zielgruppe: ${focus || 'alle'} · ${c.xp} XP</div>${run || locked ? '' : campaignForecastHTML(c.id)}
               ${run ? `<div class="good">Läuft noch ${run.until - S.day} Tage</div>` : `<button class="btn sm ${locked ? 'lock' : 'green'}" data-act="camp" data-v="${c.id}" data-why="${locked ? esc('Benötigt Forschung: ' + techLabel(c.tech)) : ''}">Starten – ${fmtMoney(c.cost)}</button>`}</div>`;
           }).join('')}
         </div>
@@ -305,8 +305,8 @@ TABS.race = {
           ${ent.risk ? `<div class="bad" style="margin:4px">${ico('fire')} Motorschaden! Der Motor kann im Rennen platzen (Risiko ca. ${Math.round(ent.risk * 100)} %).</div>` : ''}
           <div style="background:linear-gradient(#41a6f6,#a8d8f0 70%,#566c86 70%);margin-top:6px"><img src="${carThumbURL(m, ent.brand)}" style="width:100%;image-rendering:pixelated;display:block"></div>
           ${revPanelHTML('race').replace('class="panel revbox"', 'class="revbox" style="margin-top:6px"')}
-          <div class="grid2" style="margin-top:6px"><div>Leistung</div><div>${psStr(car)} / ${fmtNum(car.weight)} kg</div><div>0–100</div><div>${tStr(car, car.t100)}</div>
-            <div>1/8 Meile (perfekt)</div><div>${tStr(car, car.t18)}</div><div>1/4 Meile (perfekt)</div><div>${carKnown(car) ? car.t14.toFixed(2) + ' s @ ' + Math.round(car.trap14) + ' km/h' : '?.?? s'}</div>${RSEL.dist === 'half' || RSEL.dist === 'mile' ? `<div>${distOf(RSEL.dist).short} (perfekt)</div><div>${myT.toFixed(2)} s</div>` : ''}
+          <div class="grid2" style="margin-top:6px"><div>Leistung</div><div>${psStr(car)} / ${fmtNum(car.weight)} kg${carKnown(car) ? ` · <b>${car.kgps.toFixed(2)} kg/PS</b>` : ''}</div><div>0–100</div><div>${tStr(car, car.t100)}</div>
+            <div>1/8 Meile (perfekt)</div><div>${tStr(car, car.t18)}</div><div>1/4 Meile (perfekt)</div><div>${carKnown(car) ? car.t14.toFixed(2) + ' s @ ' + Math.round(car.trap14) + ' km/h' : '?.?? s'}</div>${RSEL.dist === 'half' || RSEL.dist === 'mile' || RSEL.dist === 'twomile' ? `<div>${distOf(RSEL.dist).short} (perfekt)</div><div>${myT.toFixed(2)} s</div>` : ''}
             <div>NOS</div><div>${car.nos ? '+' + Math.round(car.nos.mul * 100) + ' % / ' + car.nos.dur + ' s' : 'keins'}</div></div>
           ${wearPanelHTML(RSEL.modelId)}
           <div class="lbl">Strecke</div>${trackOK() && optBtns('rtrack', 'track', Object.entries(TRACKS).map(([k, t]) => [k, t.name, null, S.level < (t.lvl || 1) ? 'Ab Level ' + t.lvl : '']), RSEL.track)}
@@ -323,6 +323,7 @@ TABS.race = {
           <b>B</b> = Burnout (vor dem Staging, Kupplung + Gas) · <b>S</b> = Stage<br>
           Ablauf: Burnout für warme Reifen → Stage → Kupplung treten und Gas geben → bei <b>Grün</b> Kupplung loslassen. Schalte, wenn die Schaltlichter grün/blau leuchten. Zu früh losfahren = <span class="bad">Rot (Frühstart)</span>!</div>
         </div>
+        ${recordsHTML()}
         <div class="panel"><h3>${ico('car')}Cruisen – einfach fahren</h3>
           <div class="hint" style="color:var(--text)">Ohne Gegner, Ziel und Zeit: fahren, Spur wechseln und den Verkehr überholen – auf der oben gewählten Strecke und Tageszeit.<br><b>Leertaste/→</b> Gas · <b>←</b> Bremse · <b>↑/↓</b> Spur · <b>M</b> Automatik an/aus · <b>E/Q</b> schalten · <b>H</b> Hupe · <b>N</b> NOS</div>
           <div class="lbl">Spuren</div><div class="opts">${CR_LANE_OPTS.map(n => `<button class="btn sm ${n === (SET.cruiseLanes || 4) ? 'sel' : ''}" data-act="crLanes" data-v="${n}">${n} Spuren</button>`).join('')}</div>

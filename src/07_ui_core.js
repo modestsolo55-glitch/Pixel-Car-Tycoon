@@ -289,9 +289,9 @@ function statsHTML(car, price, base) {
   return statsHTMLRaw(car, price, false, base && carKnown(base) ? base : null);
 }
 function statsHTMLRaw(car, price, hide, base) {
-  if (hide) car = Object.assign({}, car, { ps: 0, nm: 0, top: 0, t100: 15, t18: 14, t14: 22 });
+  if (hide) car = Object.assign({}, car, { ps: 0, nm: 0, top: 0, t100: 15, t18: 14, t14: 22, kgps: 99 });
   // Änderung zum Vergleichsauto: grün = besser, rot = schlechter
-  const DIFF = { 'Leistung': ['ps', 1, 0], 'Drehmoment': ['nm', 1, 0], 'Gewicht': ['weight', -1, 0], 'Vmax': ['top', 1, 0], '0–100 km/h': ['t100', -1, 2], '1/8 Meile': ['t18', -1, 2], '1/4 Meile': ['t14', -1, 2],
+  const DIFF = { 'Leistung': ['ps', 1, 0], 'Drehmoment': ['nm', 1, 0], 'Gewicht': ['weight', -1, 0], 'Leistungsgew.': ['kgps', -1, 2], 'Vmax': ['top', 1, 0], '0–100 km/h': ['t100', -1, 2], '1/8 Meile': ['t18', -1, 2], '1/4 Meile': ['t14', -1, 2],
     'Verbrauch': ['cons', -1, 1], 'Sicherheit': ['safety', 1, 0], 'Komfort': ['comfort', 1, 0], 'Zuverlässigk.': ['rel', 1, 0], 'Stil': ['style', 1, 0] };
   const diff = lbl => {
     const D = DIFF[lbl]; if (!base || !D) return '';
@@ -305,6 +305,7 @@ function statsHTMLRaw(car, price, hide, base) {
     ${row('Leistung', car.ps, 1600, car.ps + ' PS', 'var(--orange)')}
     ${row('Drehmoment', car.nm, 1800, car.nm + ' Nm', 'var(--orange)')}
     ${row('Gewicht', 2600 - car.weight, 2000, fmtNum(car.weight) + ' kg', 'var(--sky)')}
+    ${row('Leistungsgew.', Math.max(0, 12 - (car.kgps || 99)), 11.5, car.kgps < 90 ? car.kgps.toFixed(2) + ' kg/PS' : '?', 'var(--sky)')}
     ${row('Vmax', car.top, 480, car.top + ' km/h', 'var(--yellow)')}
     ${row('0–100 km/h', 15 - car.t100, 13, car.t100.toFixed(2) + ' s', 'var(--yellow)')}
     ${row('1/8 Meile', 14 - car.t18, 10, car.t18.toFixed(2) + ' s', 'var(--yellow)')}

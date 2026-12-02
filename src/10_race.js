@@ -662,6 +662,7 @@ function drawRaceCar(ctx, who, v, frontX, groundY) {
   const s = carLayers(d, opt);
   R.sprites[who] = s;
   const x0 = frontX - (s.ox + s.L), y0 = groundY - s.gy;
+  if (who === 'p') R.pScr = { fx: frontX, gy: groundY, L: s.L, h: Math.max(...s.top) };
   if (x0 > RW_ + 10 || x0 + s.W < -10) return;
   drawChute(ctx, who === 'p' ? R.p : R.o, v, x0 + s.ox, groundY);
   // Räder (bei hohem Tempo verwischt, damit sie nicht „rückwärts“ flackern)
@@ -937,6 +938,13 @@ function showRaceResult() {
   const leagueTxt = cfg.league ? leagueAfterRace(cfg, p, o) : '';
   const careerTxt = careerAfterRace(cfg, win);
   const ghostTxt = ghostSave(R), wearTxt = wearAfter(R), mg = finishMargin(R);
+  // Bestzeiten-Tafel je Strecke und Distanz
+  let newRec = false;
+  if (!p.foul && !p.blown && p.et && !cfg.cruise) {
+    S.records = S.records || {}; const rk = cfg.track + '|' + (cfg.dist || 'quarter'), old = S.records[rk];
+    if (!old || p.et < old.et) { S.records[rk] = { et: +p.et.toFixed(3), trap: Math.round(p.trap || 0), car: cfg.player.name || '', ps: R.pc.ps, day: S.day, prev: old ? old.et : null }; newRec = true; }
+  }
+  { const pf = p.shifts.filter(s => s === 'perfect').length; S.stats.perfShifts = (S.stats.perfShifts || 0) + pf; if (p.shifts.length >= 5 && pf === p.shifts.length && !p.foul) S.stats.perfAll = 1; }
   if (typeof chalEvent === 'function') chalEvent('race', { win, R });
   checkAchievements();
   const fmt = v => v != null ? v.toFixed(3) + ' s' : '–';
@@ -955,6 +963,7 @@ function showRaceResult() {
       <div class="rr-sub">${rec.trap ? Math.round(rec.trap) + ' km/h im Ziel' : ''}${rec.react != null && !rec.foul ? ' · R/T ' + rec.react.toFixed(3) : ''}</div></div>`;
   };
   const pills = [];
+  if (newRec) pills.push(['trophy', 'Neue Bestzeit auf dieser Strecke!', 'g']);
   if (win) { if (cfg.prize) pills.push(['money', '+' + fmtMoney(cfg.prize), 'g']); pills.push(['level', '+' + cfg.xp + ' XP', 'g']); if (cfg.rep) pills.push(['rep', '+' + cfg.rep + ' Ruf', 'g']); }
   else pills.push(['level', '+' + Math.round(cfg.xp * 0.25) + ' XP fürs Mitmachen', '']);
   if (p.launchQ) pills.push(['race', 'Start: ' + ({ perfect: 'perfekt', high: 'zu viel Gas', low: 'zu wenig Drehzahl' })[p.launchQ], p.launchQ === 'perfect' ? 'g' : 'y']);
@@ -1058,4 +1067,18 @@ function timeslipHTML(R, win, mg) {
     <tr><td style="padding:1px 6px;font-size:11px"></td><td style="text-align:right;padding:1px 6px;font-size:11px">${esc(R.cfg.opp.name).slice(0, 14)}</td><td style="text-align:right;padding:1px 6px;font-size:11px">${esc(R.cfg.player.name).slice(0, 14)}</td></tr>
     ${tr}</table>
     <div style="text-align:center;margin-top:4px;font-weight:bold">${win ? '◄ SIEG: RECHTE BAHN ►' : '◄ SIEG: LINKE BAHN ►'}${mg != null ? ` · ${Math.abs(mg).toFixed(3)} s${R.photo ? ' FOTOFINISH' : ''}` : ''}</div></div>`;
+}
+
+// ---------- Bestzeiten-Tafel ----------
+/** Deine Rekorde je Distanz (schnellste zuerst) und je Strecke */
+function recordsHTML() {
+  const R = S.records || {}, keys = Object.keys(R);
+  if (!keys.length) return `<details class="panel fold"><summary><h3>${ico('trophy')}Bestzeiten</h3></summary><div class="muted">Noch keine Zeiten – fahr ein Rennen!</div></details>`;
+  const rows = Object.keys(DISTS).map(dk => {
+    const list = keys.filter(k => k.split('|')[1] === dk).map(k => Object.assign({ trk: k.split('|')[0] }, R[k])).sort((a, b) => a.et - b.et);
+    if (!list.length) return '';
+    return `<tr><th colspan="5" style="text-align:left;color:var(--yellow)">${DISTS[dk].short}</th></tr>` + list.map((r, i) => `<tr class="${i === 0 ? 'good' : ''}"><td>${i === 0 ? ico('trophy') + ' ' : ''}${esc((TRACKS[r.trk] || {}).name || r.trk)}</td><td><b>${r.et.toFixed(3)} s</b></td><td>${r.trap} km/h</td><td>${esc(r.car)}${r.ps ? ` <span class="muted">${r.ps} PS</span>` : ''}</td><td class="muted">${fmtDate(r.day)}</td></tr>`).join('');
+  }).join('');
+  return `<details class="panel fold" open><summary><h3>${ico('trophy')}Bestzeiten</h3></summary><div style="overflow:auto"><table class="t">${rows}</table></div>
+    <div class="hint">Deine schnellste Zeit je Strecke und Distanz (ohne Reaktionszeit). Neue Rekorde siehst du im Ergebnis.</div></details>`;
 }

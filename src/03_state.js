@@ -196,7 +196,7 @@ function computeCar(d, engOverride) {
     + (cage ? 2500 : 0) + (I.ambient !== 'none' ? 400 : 0) + (d.stripe !== 'none' ? 250 : 0) + (d.sticker !== 'none' ? 150 : 0) + kit.cost + (glow ? 600 : 0) + (d.banner ? 80 : 0);
   const prodCost = Math.round((B.cost + E.cost + partsCost) * costMul);
   const car = {
-    tc: has('tun_tc2') ? 1.01 : has('tun_tc') ? 1.05 : 0,
+    tc: has('tun_tc2') ? 1.01 : has('tun_tc') ? 1.05 : 0, kgps: E.ps ? weight / E.ps : 99,
     B, E, weight, mass: weight + 75, ps: E.ps, nm: E.nm, cd, area: B.area, cl, grip, drive, wd, comfort, safety, rel, style, cons,
     prac: B.prac, prodCost, cls: B.cls, isEV: E.isEV, interior: I, nos: E.nos, launch: tt.launch, tireWet: tt.wet, tireType: d.tireType || 'street'
   };
@@ -368,7 +368,7 @@ function simulateRunRaw(car, launchU, opt = {}) {
 function topSpeed(car) {
   const E = car.E, m = car.mass;
   let top = 0;
-  for (let kmh = 20; kmh <= 620; kmh += 1) {
+  for (let kmh = 20; kmh <= 720; kmh += 1) {
     const v = kmh / 3.6;
     let fAvail = 0;
     for (const r of E.ratios) {

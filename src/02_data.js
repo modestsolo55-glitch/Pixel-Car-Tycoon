@@ -400,9 +400,9 @@ const UPGRADES = {
 
 // ---------- Kundengruppen ----------
 const SEGMENTS = {
-  family: { name: 'Familien',         size: 3.0,  sens: 3.0, desc: 'Sicherheit, Verbrauch, Komfort, Preis' },
-  sport:  { name: 'Sportfahrer',      size: 1.2,  sens: 2.0, desc: 'PS, Beschleunigung, Speed, Stil' },
-  hyper:  { name: 'Hypercar-Käufer',  size: 0.25, sens: 0.8, desc: 'Leistung, Exklusivität, Luxus' }
+  family: { name: 'Familien',         size: 3.0,  sens: 3.0, budget: 55000,   desc: 'Sicherheit, Verbrauch, Komfort, Preis · Budget bis ca. $55\'000' },
+  sport:  { name: 'Sportfahrer',      size: 1.2,  sens: 2.0, budget: 260000,  desc: 'PS, Beschleunigung, Speed, Stil · Budget bis ca. $260\'000' },
+  hyper:  { name: 'Hypercar-Käufer',  size: 0.25, sens: 0.8, budget: 4500000, desc: 'Leistung, Exklusivität, Luxus · Budget bis ca. $4,5 Mio.' }
 };
 
 // ---------- Werbekampagnen ----------
@@ -472,7 +472,19 @@ const ACHIEVEMENTS = [
   { id: 'duel1',    name: 'Duellant',           desc: 'Gewinne ein Zufalls-Duell in der Duell-Arena.', reward: 15000 },
   { id: 'duel20',   name: 'Makellos',           desc: 'Gewinne ein Duell 2 : 0.', reward: 25000 },
   { id: 'duel10',   name: 'Arena-Held',         desc: 'Gewinne 10 Zufalls-Duelle.', reward: 80000 },
-  { id: 'duelgold', name: 'Gold-Rang',          desc: 'Erreiche den Rang Gold (1250 Arena-Punkte).', reward: 120000 }
+  { id: 'duelgold', name: 'Gold-Rang',          desc: 'Erreiche den Rang Gold (1250 Arena-Punkte).', reward: 120000 },
+  { id: 'shiftall', name: 'Schaltgott',         desc: 'Schalte in einem Rennen jeden Gang perfekt (mindestens 5 Schaltungen).', reward: 30000 },
+  { id: 'shift100', name: 'Schaltmeister',      desc: 'Schalte insgesamt 100-mal perfekt.', reward: 50000 },
+  { id: 'q9',       name: 'Neun-Sekunden-Club', desc: 'Fahre die 1/4 Meile unter 9 Sekunden.', reward: 150000 },
+  { id: 'kmh400',   name: 'Vierhunderter',      desc: 'Baue ein Auto mit über 400 km/h Spitze.', reward: 80000 },
+  { id: 'kmh500',   name: 'Schallmauer light',  desc: 'Baue ein Auto mit über 500 km/h Spitze.', reward: 250000 },
+  { id: 'v16',      name: 'Sechzehn in V',      desc: 'Baue einen V16-Motor.', reward: 100000 },
+  { id: 'hyhyper',  name: 'Hybrid-Monster',     desc: 'Baue einen Motor mit Hyper-Hybrid (3 E-Motoren).', reward: 120000 },
+  { id: 'ev6',      name: 'Sechs Herzen',       desc: 'Baue ein E-Auto mit 6 E-Motoren.', reward: 100000 },
+  { id: 'dirt1',    name: 'Hügelkönig',         desc: 'Gewinne ein Dirt-Track-Rennen.', reward: 20000 },
+  { id: 'dirt5',    name: 'Staubfresser',       desc: 'Gewinne 5 Dirt-Track-Rennen.', reward: 60000 },
+  { id: 'counter5', name: 'Gegenschlag',        desc: 'Kontere 5 Aktionen der Konkurrenz.', reward: 50000 },
+  { id: 'test3',    name: 'Testsieger',         desc: 'Gewinne 3 Vergleichstests im Auto-Magazin.', reward: 60000 }
 ];
 
 // ---------- KI-Gegner für Drag Races (erfundene Marken) ----------

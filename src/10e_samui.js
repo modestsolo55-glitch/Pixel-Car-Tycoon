@@ -7,7 +7,8 @@ const DISTS = {
   eighth:  { m: 201.17,  label: '1/8 Meile (201 m)',   short: '1/8 Meile', prize: 0.6, lvl: 1 },
   quarter: { m: 402.34,  label: '1/4 Meile (402 m)',   short: '1/4 Meile', prize: 1,   lvl: 1 },
   half:    { m: 804.67,  label: '1/2 Meile (805 m)',   short: '1/2 Meile', prize: 1.5, lvl: 6 },
-  mile:    { m: 1609.34, label: '1 Meile (1609 m)',    short: '1 Meile',   prize: 2.2, lvl: 12 }
+  mile:    { m: 1609.34, label: '1 Meile (1609 m)',    short: '1 Meile',   prize: 2.2, lvl: 12 },
+  twomile: { m: 3218.69, label: '2 Meilen – Topspeed (3219 m)', short: '2 Meilen', prize: 3.2, lvl: 25 }
 };
 const distOf = k => DISTS[k] || DISTS.quarter;
 const distOK = () => S.level >= distOf(RSEL.dist).lvl || (RSEL.dist = 'quarter');
