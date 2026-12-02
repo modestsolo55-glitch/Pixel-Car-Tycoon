@@ -16,7 +16,7 @@ function prepTime(design, engine, tt, trk, dist, isOpp) {
 const tireUsable = k => { const t = TIRE_TYPES[k]; return t && (!t.tech || has(t.tech)); };
 
 function prepOpen(oppId) {
-  const m = raceEntry(RSEL.modelId), o = OPPONENTS.find(x => x.id === oppId); if (!m || !o) return;
+  const m = raceEntry(RSEL.modelId), o0 = OPPONENTS.find(x => x.id === oppId); if (!m || !o0) return; const o = oppLive(o0);
   const trk = RSEL.track, T = TRACKS[trk], dist = RSEL.dist, D = distOf(dist);
   const cur = m.design.tireType || 'street';
   if (!PREP || PREP.opp !== oppId || PREP.model !== m.id) PREP = { opp: oppId, model: m.id, tire: cur };
@@ -70,13 +70,14 @@ function rstartGo(o, tire) {
   if (S.money < o.fee) { toast('Zu wenig Geld für das Startgeld.', 'bad'); return; }
   S.money -= o.fee;
   const design = tire && tire !== (m.design.tireType || 'street') ? Object.assign({}, m.design, { tireType: tire }) : m.design;
+  if (design !== m.design) S.stats.prepTire = 1;
   startRace({ player: { design, engine: m.engine, name: m.name, brand: m.brand, blowAt: m.risk && Math.random() < m.risk ? rand(1.2, 7) : null, salvageId: m.salvage ? m.id : null }, opp: { design: o.design, engine: o.engine, name: o.name, brand: o.brand, react: o.react, skill: o.skill },
     dist: RSEL.dist, prize: Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1)), xp: Math.round(o.xp * (1 + (distOf(RSEL.dist).prize - 1) * 0.5)), rep: o.rep, fee: o.fee, oppId: o.id, track: RSEL.track, tod: RSEL.tod });
 }
-ACTIONS.prepGo = () => { const o = PREP && OPPONENTS.find(x => x.id === PREP.opp); if (!o) return; closeModal(); rstartGo(o, PREP.tire); };
+ACTIONS.prepGo = () => { const o0 = PREP && OPPONENTS.find(x => x.id === PREP.opp); if (!o0) return; const o = oppLive(o0); closeModal(); rstartGo(o, PREP.tire); };
 ACTIONS.rstart = d => {
   const m = raceEntry(RSEL.modelId); if (!m) return;
-  const o = OPPONENTS.find(x => x.id === d.v); if (!o) return;
+  const o0 = OPPONENTS.find(x => x.id === d.v); if (!o0) return; const o = oppLive(o0);
   if (S.level < o.lvl) { toast(`Gegner erst ab Level ${o.lvl}.`, 'bad'); return; }
   if (S.money < o.fee) { toast('Zu wenig Geld für das Startgeld.', 'bad'); return; }
   if (SET.skipPrep) { rstartGo(o, null); return; }

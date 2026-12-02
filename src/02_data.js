@@ -133,7 +133,8 @@ const PAINTS = {
   carbon:   { name: 'Carbon-Folie', cost: 4000, style: 13, tech: 'ch_metallic' },
   chameleon:{ name: 'Chamäleon',  cost: 9000, style: 18, tech: 'ch_chrome' },
   gold:     { name: 'Champion-Gold', cost: 0, style: 24, tech: null, career: true },
-  phantom:  { name: 'Phantom-Chrom', cost: 0, style: 30, tech: null, career: 'elite' }
+  phantom:  { name: 'Phantom-Chrom', cost: 0, style: 30, tech: null, career: 'elite' },
+  worldchamp: { name: 'Weltmeister-Regenbogen', cost: 0, style: 40, tech: null, career: 'wm' }
 };
 const STRIPES = {
   none: { name: 'Keine' }, side: { name: 'Seitenstreifen' }, double: { name: 'Doppelstreifen' },
@@ -484,6 +485,7 @@ const ACHIEVEMENTS = [
   { id: 'dirt1',    name: 'Hügelkönig',         desc: 'Gewinne ein Dirt-Track-Rennen.', reward: 20000 },
   { id: 'dirt5',    name: 'Staubfresser',       desc: 'Gewinne 5 Dirt-Track-Rennen.', reward: 60000 },
   { id: 'counter5', name: 'Gegenschlag',        desc: 'Kontere 5 Aktionen der Konkurrenz.', reward: 50000 },
+  { id: 'wm',       name: 'Weltmeister',        desc: 'Gewinne die Hypercar-WM in der Karriere.', reward: 2000000 },
   { id: 'test3',    name: 'Testsieger',         desc: 'Gewinne 3 Vergleichstests im Auto-Magazin.', reward: 60000 }
 ];
 

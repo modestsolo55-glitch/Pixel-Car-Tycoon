@@ -242,10 +242,15 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 10;
+const NEWS_VER = 11;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Hypercar-WM', 'Nach dem Tokio-Phantom wartet die Weltmeisterschaft: 8 Gegner mit Hybrid-V16 und Sechs-Motor-E-Autos. Belohnung: Weltmeister-Regenbogen-Lack und WM-Pokal in der Garage.')}
+    ${li('Wochen-Events & stärkere Gegner', 'Jede Woche ein Sonder-Rennen mit eigener Regel (z. B. nur Kleinwagen). Drag-Gegner rüsten nach je 3 Niederlagen auf (★) – mit mehr Preisgeld.')}
+    ${li('Online-Bestenliste', 'Rennen → Bestzeiten → Code kopieren und auf der Online-Bestenliste mit Freunden vergleichen.')}
+    ${li('Spielstand sichern', 'Menü: Sicherungsdatei oder Sicherungs-Code. Auf dem iPhone: Spiel zum Home-Bildschirm hinzufügen, sonst kann Safari den Spielstand nach 7 Tagen ohne Besuch löschen!')}
+    ${li('Entdecken-Liste', 'Ziele → Entdecke AutoTycoon: alle Spielteile ausprobieren und dafür Geld und Diamanten bekommen.')}
     ${li('Rennvorbereitung', 'Vor jedem Drag Race: Strecke und Wetter, deine Zeit gegen die des Gegners, Reifenwahl nur für dieses Rennen mit Empfehlung und Tipps.')}
     ${li('2 Meilen & Druckwelle', 'Neue Distanz „2 Meilen – Topspeed“ ab Level 25. Wer mit dem schnellsten Auto 600 km/h schafft, erlebt die Druckwelle.')}
     ${li('Werbe-Vorschau & Bestzeiten', 'Jede Kampagne zeigt vorher, was sie bringt (★ Empfohlen). Rennen → Bestzeiten je Strecke. Neu: Leistungsgewicht in kg/PS.')}
@@ -359,42 +364,48 @@ function sonicFx(ctx) {
   const kmh = R.pv.v * 3.6;
   R.sonic = R.sonic || {};
   for (const th of SONIC_STEPS) if (kmh >= th && R.sonic[th] == null) {
-    R.sonic[th] = R.t; R.sonicLast = th;
+    R.sonic[th] = R.t; R.sonicLast = th; R.sonicX = R.pv.x;          // Weltposition der Bugspitze beim Durchbrechen
     sonicBoom(true); R.shake = Math.max(R.shake || 0, 7);
     raceMsg('600 KM/H – DRUCKWELLE!!', '#73eff7', 1.8);
     try { if (navigator.vibrate) navigator.vibrate([40, 30, 60]); } catch (e) { /* egal */ }
   }
   const th = R.sonicLast; if (th == null) return;
-  const age = R.t - R.sonic[th], big = true; if (age > 1.8) return;
-  const cx = P.fx - P.L * 0.45, cy = P.gy - P.h * 0.55, hgt = P.h * (big ? 1.9 : 1.6);
+  const age = R.t - R.sonic[th]; if (age > 1.6) return;
+  // Wie beim Kampfjet: eine Dampfhülle legt sich um das Auto und reisst nach hinten ab;
+  // dazu ein senkrechter Ring („Portal“) an der Stelle, wo das Auto durchgebrochen ist – er bleibt stehen, das Auto fährt hindurch.
+  const L = P.L, H = Math.max(10, P.h), cy = P.gy - H * 0.5;
   ctx.save();
-  // Bildschirm-Blitz
-  if (age < 0.25) { ctx.fillStyle = `rgba(230,245,255,${(0.35 * (1 - age / 0.25)).toFixed(3)})`; ctx.fillRect(0, 0, RW_, HUD_Y); }
-  // Druckringe: laufen vom Auto nach aussen
-  for (let k = 0; k < (big ? 3 : 2); k++) {
-    const a2 = age - k * 0.12; if (a2 < 0 || a2 > 0.8) continue;
-    const r = 8 + a2 * (big ? 260 : 200), al = (1 - a2 / 0.8) * 0.7;
-    ctx.strokeStyle = `rgba(235,248,255,${al.toFixed(3)})`; ctx.lineWidth = 2.2 - a2 * 2;
-    ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+  if (age < 0.12) { ctx.fillStyle = `rgba(235,248,255,${(0.22 * (1 - age / 0.12)).toFixed(3)})`; ctx.fillRect(0, 0, RW_, HUD_Y); }
+  // Portal: senkrechte Ellipse, weitet sich und verblasst; weicher Schein durch mehrere Striche
+  const px = P.fx + 4 - age * 230, pa = Math.max(0, 1 - age / 1.3);   // gleitet sichtbar am Auto entlang nach hinten (echt wäre es in 0,05 s aus dem Bild)
+  if (pa > 0 && px > -40 && px < RW_ + 40) {
+    const ry = H * (0.95 + age * 1.1), rx = 3 + age * 7;
+    for (const [w, a] of [[6, 0.12], [3, 0.3], [1.2, 0.85]]) {
+      ctx.strokeStyle = `rgba(230,246,255,${(a * pa).toFixed(3)})`; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.ellipse(px, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    const g = ctx.createRadialGradient(px, cy, 0, px, cy, ry);
+    g.addColorStop(0, `rgba(200,235,255,${(0.18 * pa).toFixed(3)})`); g.addColorStop(1, 'rgba(200,235,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, cy, rx * 0.9, ry, 0, 0, Math.PI * 2); ctx.fill();
   }
-  // Dampfkegel: weisse Glocke, die vom Wagenmittelteil nach hinten aufgeht
-  const fade = age < 0.15 ? age / 0.15 : Math.max(0, 1 - (age - 0.15) / 1.6);
+  // Dampfhülle: erst eng um das Auto (Glocke ab Wagenmitte nach hinten offen), dann löst sie sich und bleibt zurück
+  const hold = 0.3, drift = Math.max(0, age - hold), fade = age < 0.08 ? age / 0.08 : Math.max(0, 1 - drift / 1.1);
   if (fade > 0 && SET.gfx !== 'low') {
-    const tipX = P.fx - P.L * 0.3, backX = P.fx - P.L * (big ? 1.05 : 0.95) - age * 10;
-    const g = ctx.createLinearGradient(tipX, 0, backX, 0);
-    g.addColorStop(0, `rgba(255,255,255,${(0.92 * fade).toFixed(3)})`); g.addColorStop(0.5, `rgba(230,242,255,${(0.68 * fade).toFixed(3)})`); g.addColorStop(1, 'rgba(210,230,255,0)');
-    ctx.fillStyle = g; ctx.beginPath();
+    const back = drift * 150;                                         // fällt zurück (das Auto fährt ihr davon)
+    const tipX = P.fx - L * 0.22 - back, endX = tipX - L * (0.95 + drift * 0.8), hh = H * (0.85 + drift * 0.9);
+    const gr = ctx.createLinearGradient(tipX, 0, endX, 0);
+    gr.addColorStop(0, `rgba(255,255,255,${(0.9 * fade).toFixed(3)})`); gr.addColorStop(0.45, `rgba(232,244,255,${(0.6 * fade).toFixed(3)})`); gr.addColorStop(1, 'rgba(215,232,255,0)');
+    ctx.fillStyle = gr; ctx.beginPath();
     ctx.moveTo(tipX, cy);
-    ctx.bezierCurveTo(tipX - P.L * 0.12, cy - hgt * 0.55, backX + P.L * 0.2, cy - hgt * 0.75, backX, cy - hgt * 0.62);
-    ctx.lineTo(backX, cy + hgt * 0.3);
-    ctx.bezierCurveTo(backX + P.L * 0.2, cy + hgt * 0.38, tipX - P.L * 0.12, cy + hgt * 0.22, tipX, cy);
+    ctx.bezierCurveTo(tipX - L * 0.08, cy - hh * 0.55, endX + L * 0.25, cy - hh * 0.8, endX, cy - hh * 0.75);
+    ctx.lineTo(endX, cy + hh * 0.5);
+    ctx.bezierCurveTo(endX + L * 0.25, cy + hh * 0.55, tipX - L * 0.08, cy + hh * 0.4, tipX, cy);
     ctx.fill();
-    // Kante des Kegels (Kondensationsrand) und feine Nebelstreifen
-    ctx.strokeStyle = `rgba(255,255,255,${(0.85 * fade).toFixed(3)})`; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(tipX, cy); ctx.bezierCurveTo(tipX - P.L * 0.12, cy - hgt * 0.55, backX + P.L * 0.2, cy - hgt * 0.75, backX + P.L * 0.1, cy - hgt * 0.66); ctx.stroke();
-    for (let i = 0; i < 14; i++) {
-      const fy = cy - hgt * 0.6 + hash2(i, 77) * hgt * 0.9, fx = tipX - P.L * 0.2 - ((age * 260 + hash2(i, 78) * 120) % (P.L * 1.2));
-      ctx.fillStyle = `rgba(255,255,255,${(0.35 * fade * hash2(i, 79)).toFixed(3)})`; ctx.fillRect(Math.round(fx), Math.round(fy), 6 + hash2(i, 80) * 10, 0.6);
+    ctx.strokeStyle = `rgba(255,255,255,${(0.8 * fade).toFixed(3)})`; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(tipX, cy); ctx.bezierCurveTo(tipX - L * 0.08, cy - hh * 0.55, endX + L * 0.25, cy - hh * 0.8, endX + L * 0.15, cy - hh * 0.78); ctx.stroke();
+    for (let i = 0; i < 16; i++) {                                   // abreissende Nebelfetzen
+      const fy = cy - hh * 0.6 + hash2(i, 77) * hh * 1.1, fx = tipX - L * 0.3 - ((age * 220 + hash2(i, 78) * 140) % (L * 1.6));
+      ctx.fillStyle = `rgba(255,255,255,${(0.4 * fade * hash2(i, 79)).toFixed(3)})`; ctx.fillRect(Math.round(fx), Math.round(fy), 5 + hash2(i, 80) * 12, 0.7);
     }
   }
   ctx.restore();

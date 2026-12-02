@@ -924,6 +924,7 @@ function showRaceResult() {
     S.stats.wins++;
     if (cfg.oppId) { S.stats.beat = S.stats.beat || {}; S.stats.beat[cfg.oppId] = (S.stats.beat[cfg.oppId] || 0) + 1; }
     S.money += cfg.prize; addXP(cfg.xp); if (cfg.rep) addRep(cfg.rep);
+    if (cfg.weekly && !(S.weekly || {})[cfg.weekly]) { S.weekly = S.weekly || {}; S.weekly[cfg.weekly] = 1; S.gems = (S.gems || 0) + 15; toast(`${ico('date')} <b>Wochen-Event gewonnen!</b> +15 Diamanten`, 'good', 5000); }
     reward = `${cfg.prize ? `<div class="good">+${fmtMoney(cfg.prize)}</div>` : ''}<div class="good">+${cfg.xp} XP${cfg.rep ? ` · +${cfg.rep} Ruf` : ''}</div>`;
   } else { addXP(Math.round(cfg.xp * 0.25)); reward = `<div class="muted">+${Math.round(cfg.xp * 0.25)} XP fürs Mitmachen</div>`; }
   if (!p.foul && p.et) {
@@ -1080,5 +1081,25 @@ function recordsHTML() {
     return `<tr><th colspan="5" style="text-align:left;color:var(--yellow)">${DISTS[dk].short}</th></tr>` + list.map((r, i) => `<tr class="${i === 0 ? 'good' : ''}"><td>${i === 0 ? ico('trophy') + ' ' : ''}${esc((TRACKS[r.trk] || {}).name || r.trk)}</td><td><b>${r.et.toFixed(3)} s</b></td><td>${r.trap} km/h</td><td>${esc(r.car)}${r.ps ? ` <span class="muted">${r.ps} PS</span>` : ''}</td><td class="muted">${fmtDate(r.day)}</td></tr>`).join('');
   }).join('');
   return `<details class="panel fold" open><summary><h3>${ico('trophy')}Bestzeiten</h3></summary><div style="overflow:auto"><table class="t">${rows}</table></div>
-    <div class="hint">Deine schnellste Zeit je Strecke und Distanz (ohne Reaktionszeit). Neue Rekorde siehst du im Ergebnis.</div></details>`;
+    <div class="hint">Deine schnellste Zeit je Strecke und Distanz (ohne Reaktionszeit). Neue Rekorde siehst du im Ergebnis.</div>
+    <div class="flex" style="flex-wrap:wrap;gap:6px"><button class="btn sm green" data-act="boardCopy">Code für Online-Bestenliste kopieren</button><a class="btn sm yellow" href="${ONLINE_BOARD_URL}" target="_blank" rel="noopener">Online-Bestenliste öffnen ›</a></div></details>`;
+}
+// ---------- Online-Bestenliste (Webseite, gemeinsame Rangliste) ----------
+const ONLINE_BOARD_URL = 'https://claude.ai/artifact/MPVeXyszpKNEotziQhjm94';
+/** Code mit allen Bestzeiten (Streckenname lesbar), Arena-Punkten und WM-Titel */
+function boardCode() {
+  const recs = Object.entries(S.records || {}).map(([k, r]) => { const [trk, dist] = k.split('|'); return { track: (TRACKS[trk] || {}).name || trk, dist, et: r.et, trap: r.trap, car: r.car, ps: r.ps || 0 }; });
+  const data = { v: 1, company: S.company, records: recs, arena: S.duel ? S.duel.rating : 0, wm: !!(S.career && S.career.wm) };
+  const bytes = new TextEncoder().encode(JSON.stringify(data)); let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return 'ATREC1:' + btoa(bin);
+}
+ACTIONS.boardCopy = () => {
+  if (!Object.keys(S.records || {}).length) { toast('Fahr zuerst ein Rennen – dann gibt es Bestzeiten zum Teilen.', 'bad'); return; }
+  const code = boardCode(), done = () => toast(`${ico('check')} Code kopiert! Öffne die Online-Bestenliste und füge ihn dort ein.`, 'good', 6000);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done).catch(() => boardCodeBox(code)); else boardCodeBox(code);
+};
+function boardCodeBox(code) {
+  openModal(`<h2 class="title">${ico('trophy', 'big')} Code für die Bestenliste</h2><div class="hint">Markieren, kopieren und auf der Online-Bestenliste einfügen.</div>
+    <textarea readonly style="width:100%;height:110px;font-size:10px" onclick="this.select()">${esc(code)}</textarea>
+    <div class="flex"><a class="btn yellow" href="${ONLINE_BOARD_URL}" target="_blank" rel="noopener">Online-Bestenliste öffnen</a><span class="sp"></span><button class="btn gray" data-act="close">Fertig</button></div>`, true);
 }

@@ -170,6 +170,13 @@ function drawCarSprite(d, opt) {
       if (hash2(x * 3 + 1, k * 7) > 0.97) cc = shadeRGB(cc, 0.45);
       return cc;
     }
+    if (paint === 'worldchamp') {                        // Weltmeister: schillernder Regenbogen, der über die Karosserie läuft
+      const h = ((x / L) * 300 + k * 3 + 200) % 360 / 60, i = Math.floor(h), fr = h - i, q = 1 - fr;
+      const rgbH = [[1, fr, 0], [q, 1, 0], [0, 1, fr], [0, q, 1], [fr, 0, 1], [1, 0, q]][i % 6].map(v => 70 + v * 170);
+      let c = shadeRGB(mixRGB(rgbH, rgb, 0.1), SHADE[lvl] * 1.15 + (lvl >= 4 ? 0.1 : 0));
+      if (hash2(x * 3 + 9, k * 7) > 0.975) c = shadeRGB(c, 0.6);
+      return c;
+    }
     if (paint === 'phantom') {
       const tint = mixRGB([34, 34, 48], rgb, 0.12);
       let c;
@@ -1078,6 +1085,24 @@ function miniCar(d) {
 
 /** Vorschau-Bild eines Modells als Data-URL (für Listen) */
 const _thumbCache = new Map();
+const thumbKey = (d, brand) => JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser, d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.wear || 0, brand || '', d.decal || '']);
+/** Vorschaubild ohne Wartezeit: fertige Bilder sofort, fehlende werden nach dem Anzeigen der Seite nach und nach gezeichnet (liefert img-Attribute) */
+const _lazyJobs = new Map(); let _lazyN = 0, _lazyTimer = 0;
+function carThumbLazy(d, brand) {
+  const hit = _thumbCache.get(thumbKey(d, brand)); if (hit) return `src="${hit}"`;
+  const id = 'lz' + (++_lazyN); _lazyJobs.set(id, [d, brand]);
+  if (!_lazyTimer) _lazyTimer = setTimeout(lazyThumbRun, 30);
+  return `src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-lz="${id}"`;
+}
+function lazyThumbRun() {
+  _lazyTimer = 0; const t0 = performance.now();
+  for (const [id, [d, b]] of _lazyJobs) {
+    _lazyJobs.delete(id); const url = carThumbURL(d, b);
+    document.querySelectorAll(`img[data-lz="${id}"]`).forEach(im => { im.src = url; im.removeAttribute('data-lz'); });
+    if (performance.now() - t0 > 24) break;
+  }
+  if (_lazyJobs.size) _lazyTimer = setTimeout(lazyThumbRun, 16);
+}
 function carThumbURL(d, brand) {
   const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser, d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.wear || 0, brand || '', d.decal || '']);
   const hit = _thumbCache.get(key); if (hit) return hit;

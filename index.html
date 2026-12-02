@@ -484,6 +484,7 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
 @media (orientation:landscape) and (max-height:520px){ .rr-head{font-size:24px;margin:0 0 4px} .rr-side img{max-width:120px} .rr-et{font-size:16px} }
 .rn{border-left:4px solid var(--rc);background:rgba(0,0,0,.18);padding:6px 8px;margin:0 0 6px}.rn.old{opacity:.6}.rn .flex{gap:6px;flex-wrap:wrap}
 .fc{display:flex;gap:6px;align-items:flex-start;font-size:12px;margin:3px 0 5px;padding:4px 6px;background:rgba(0,0,0,.2);border-left:3px solid #566c86}.fc.g{border-left-color:var(--lime)}.fc.b{border-left-color:#ff7b8a}.card.rec{box-shadow:0 0 0 2px var(--lime)}
+img[data-lz]{aspect-ratio:2.6/1;object-fit:contain}
 </style>
 </head>
 <body>
@@ -937,7 +938,8 @@ const PAINTS = {
   carbon:   { name: 'Carbon-Folie', cost: 4000, style: 13, tech: 'ch_metallic' },
   chameleon:{ name: 'Chamäleon',  cost: 9000, style: 18, tech: 'ch_chrome' },
   gold:     { name: 'Champion-Gold', cost: 0, style: 24, tech: null, career: true },
-  phantom:  { name: 'Phantom-Chrom', cost: 0, style: 30, tech: null, career: 'elite' }
+  phantom:  { name: 'Phantom-Chrom', cost: 0, style: 30, tech: null, career: 'elite' },
+  worldchamp: { name: 'Weltmeister-Regenbogen', cost: 0, style: 40, tech: null, career: 'wm' }
 };
 const STRIPES = {
   none: { name: 'Keine' }, side: { name: 'Seitenstreifen' }, double: { name: 'Doppelstreifen' },
@@ -1288,6 +1290,7 @@ const ACHIEVEMENTS = [
   { id: 'dirt1',    name: 'Hügelkönig',         desc: 'Gewinne ein Dirt-Track-Rennen.', reward: 20000 },
   { id: 'dirt5',    name: 'Staubfresser',       desc: 'Gewinne 5 Dirt-Track-Rennen.', reward: 60000 },
   { id: 'counter5', name: 'Gegenschlag',        desc: 'Kontere 5 Aktionen der Konkurrenz.', reward: 50000 },
+  { id: 'wm',       name: 'Weltmeister',        desc: 'Gewinne die Hypercar-WM in der Karriere.', reward: 2000000 },
   { id: 'test3',    name: 'Testsieger',         desc: 'Gewinne 3 Vergleichstests im Auto-Magazin.', reward: 60000 }
 ];
 
@@ -2279,6 +2282,13 @@ function drawCarSprite(d, opt) {
       if (hash2(x * 3 + 1, k * 7) > 0.97) cc = shadeRGB(cc, 0.45);
       return cc;
     }
+    if (paint === 'worldchamp') {                        // Weltmeister: schillernder Regenbogen, der über die Karosserie läuft
+      const h = ((x / L) * 300 + k * 3 + 200) % 360 / 60, i = Math.floor(h), fr = h - i, q = 1 - fr;
+      const rgbH = [[1, fr, 0], [q, 1, 0], [0, 1, fr], [0, q, 1], [fr, 0, 1], [1, 0, q]][i % 6].map(v => 70 + v * 170);
+      let c = shadeRGB(mixRGB(rgbH, rgb, 0.1), SHADE[lvl] * 1.15 + (lvl >= 4 ? 0.1 : 0));
+      if (hash2(x * 3 + 9, k * 7) > 0.975) c = shadeRGB(c, 0.6);
+      return c;
+    }
     if (paint === 'phantom') {
       const tint = mixRGB([34, 34, 48], rgb, 0.12);
       let c;
@@ -3187,6 +3197,24 @@ function miniCar(d) {
 
 /** Vorschau-Bild eines Modells als Data-URL (für Listen) */
 const _thumbCache = new Map();
+const thumbKey = (d, brand) => JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser, d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.wear || 0, brand || '', d.decal || '']);
+/** Vorschaubild ohne Wartezeit: fertige Bilder sofort, fehlende werden nach dem Anzeigen der Seite nach und nach gezeichnet (liefert img-Attribute) */
+const _lazyJobs = new Map(); let _lazyN = 0, _lazyTimer = 0;
+function carThumbLazy(d, brand) {
+  const hit = _thumbCache.get(thumbKey(d, brand)); if (hit) return `src="${hit}"`;
+  const id = 'lz' + (++_lazyN); _lazyJobs.set(id, [d, brand]);
+  if (!_lazyTimer) _lazyTimer = setTimeout(lazyThumbRun, 30);
+  return `src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-lz="${id}"`;
+}
+function lazyThumbRun() {
+  _lazyTimer = 0; const t0 = performance.now();
+  for (const [id, [d, b]] of _lazyJobs) {
+    _lazyJobs.delete(id); const url = carThumbURL(d, b);
+    document.querySelectorAll(`img[data-lz="${id}"]`).forEach(im => { im.src = url; im.removeAttribute('data-lz'); });
+    if (performance.now() - t0 > 24) break;
+  }
+  if (_lazyJobs.size) _lazyTimer = setTimeout(lazyThumbRun, 16);
+}
 function carThumbURL(d, brand) {
   const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser, d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.wear || 0, brand || '', d.decal || '']);
   const hit = _thumbCache.get(key); if (hit) return hit;
@@ -4402,7 +4430,7 @@ function checkAchievements() {
     shiftall: !!st.perfAll, shift100: (st.perfShifts || 0) >= 100, q9: st.best14 > 0 && st.best14 < 9,
     kmh400: S.models.some(m => carOf(m).top >= 400), kmh500: S.models.some(m => carOf(m).top >= 500),
     v16: S.engines.some(e => e.type === 'v16'), hyhyper: S.engines.some(e => e.hyb === 'hyper'), ev6: S.engines.some(e => e.type === 'ev' && (e.motors | 0) >= 6),
-    dirt1: !!(S.dirt && S.dirt.wins >= 1), dirt5: !!(S.dirt && S.dirt.wins >= 5), counter5: (st.counters || 0) >= 5, test3: (st.tests || 0) >= 3
+    dirt1: !!(S.dirt && S.dirt.wins >= 1), dirt5: !!(S.dirt && S.dirt.wins >= 5), counter5: (st.counters || 0) >= 5, wm: !!(S.career && S.career.wm), test3: (st.tests || 0) >= 3
   };
   for (const a of ACHIEVEMENTS) {
     if (S.ach.includes(a.id) || !cond[a.id]) continue;
@@ -4413,6 +4441,7 @@ function checkAchievements() {
     toast(`${ico('trophy')} Erfolg: <b>${a.name}</b>${a.reward ? ' +' + fmtMoney(a.reward) : ''}`, 'good', 5000);
   }
   checkGoals();
+  if (typeof discoverCheck === 'function') discoverCheck();
 }
 
 // ---------- Werbe-Vorschau ----------
@@ -4939,7 +4968,7 @@ TABS.design = {
 ` : ''}
         ${DTAB === 'lack' ? `        <div class="panel"><h3>${ico('star')}Lack</h3>
           <div class="lbl">Lackfarbe</div>${swatches('dset', 'color', PAINT_COLORS, d.color, 'dcolor')}
-          <div class="lbl">Lackart</div>${optBtns('dset', 'paint', Object.entries(PAINTS).filter(([, p]) => !p.career || (S.career && (p.career === 'elite' ? S.career.phantom : S.career.gold))).map(([k, p]) => [k, p.name, p.tech]), d.paint)}
+          <div class="lbl">Lackart</div>${optBtns('dset', 'paint', Object.entries(PAINTS).filter(([, p]) => !p.career || (S.career && (p.career === 'wm' ? S.career.wm : p.career === 'elite' ? S.career.phantom : S.career.gold))).map(([k, p]) => [k, p.name, p.tech]), d.paint)}
           <div class="lbl">Streifen / Zweifarbig</div>${optBtns('dset', 'stripe', Object.entries(STRIPES).map(([k, p]) => [k, p.name]), d.stripe)}
           <div class="lbl">Zweitfarbe</div>${swatches('dset', 'color2', PAINT_COLORS, d.color2, 'dcolor')}
         </div>
@@ -5356,6 +5385,16 @@ function drawGarageDecoLive(ctx, t, d) {
     ctx.fillStyle = '#a7f070'; ctx.fillRect(170 + Math.round(Math.sin(t * 2) * 6), 59, 3, 2);
     if (Math.floor(t * 2) % 2) { ctx.fillStyle = 'rgba(255,75,85,0.5)'; ctx.fillRect(160, 38, 22, 6); }
   }
+  if (S && S.career && S.career.wm) {                     // WM-Pokal an der Wand (Sockel + goldener Pokal mit Regenbogen-Glanz)
+    const x = 96, y = 16;
+    ctx.fillStyle = '#2a2b33'; ctx.fillRect(x - 7, y + 16, 15, 3); ctx.fillStyle = '#5d275d'; ctx.fillRect(x - 5, y + 13, 11, 3);
+    ctx.fillStyle = '#b8862a'; ctx.fillRect(x - 1, y + 9, 3, 4);
+    ctx.fillStyle = '#ffcd75'; ctx.fillRect(x - 5, y, 11, 2); ctx.fillRect(x - 4, y + 2, 9, 4); ctx.fillRect(x - 3, y + 6, 7, 2); ctx.fillRect(x - 1, y + 8, 3, 1);
+    ctx.fillStyle = '#d4a640'; ctx.fillRect(x - 7, y + 1, 2, 4); ctx.fillRect(x + 6, y + 1, 2, 4);
+    const sh = (t * 0.8) % 3; ctx.fillStyle = `hsla(${(t * 90) % 360},90%,80%,0.9)`; ctx.fillRect(x - 3 + Math.floor(sh * 3), y + 1, 1, 4);
+    if (Math.sin(t * 3) > 0.7) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, y - 2, 1, 1); ctx.fillRect(x + 2, y - 1, 3, 1); ctx.fillRect(x + 3, y, 1, 1); }
+    cxText(ctx, 'WM', x + 0.5, y + 14, '#ffcd75', 1, 'c');
+  }
   if (sel.light === 'neon') {
     const fl = Math.sin(t * 17) > 0.96 ? 0.4 : 1;
     ctx.save(); ctx.globalAlpha = fl;
@@ -5741,7 +5780,7 @@ TABS.ach = {
   title: 'Erfolge', icon: 'trophy',
   render(el) {
     el.innerHTML = `<h2 class="title">${ico('trophy', 'big')} Ziele & Erfolge</h2>
-    <div class="row"><div class="col">${dailyPanelHTML()}${goalsPanelHTML()}</div><div class="col">${prestigePanelHTML()}${typeof showPanelHTML === 'function' ? showPanelHTML() : ''}</div></div>
+    <div class="row"><div class="col">${typeof discoverPanelHTML === 'function' ? discoverPanelHTML() : ''}${dailyPanelHTML()}${goalsPanelHTML()}</div><div class="col">${prestigePanelHTML()}${typeof showPanelHTML === 'function' ? showPanelHTML() : ''}</div></div>
     ${hallPanelHTML()}
     <h3 class="sect">${ico('trophy')} Erfolge (${S.ach.length}/${ACHIEVEMENTS.length})</h3>
     <div class="cards">${ACHIEVEMENTS.map(a => { const ok = S.ach.includes(a.id);
@@ -5820,11 +5859,13 @@ TABS.race = {
         </div>
       </div>
       <div class="col">
+        ${typeof weeklyPanelHTML === 'function' ? weeklyPanelHTML() : ''}
         <div class="panel"><h3>${ico('trophy')}Gegner</h3>
-          ${OPPONENTS.map(o => {
+          <div class="hint" style="margin-top:0">Gegner, die du oft schlägst, rüsten auf: nach je 3 Siegen eine Stufe ★ stärker – mit mehr Preisgeld.</div>
+          ${OPPONENTS.map(o0 => { const o = typeof oppLive === 'function' ? oppLive(o0) : o0;
             const oc = computeCar(o.design, o.engine), ot = distTime(oc, RSEL.dist), locked = S.level < o.lvl;
             const prize = Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1));
-            return `<div class="card ${locked ? 'locked' : ''}"><div class="flex">${faceImg(o.id, 44)}<img src="${carThumbURL(o.design, o.brand)}" style="width:110px;image-rendering:pixelated;background:#22263a">
+            return `<div class="card ${locked ? 'locked' : ''}"><div class="flex">${faceImg(o.id, 44)}<img ${carThumbLazy(o.design, o.brand)} style="width:110px;image-rendering:pixelated;background:#22263a">
               <div style="flex:1"><b>${o.name}</b><div class="hint" style="margin:0">${o.brand} · ${oc.ps} PS · ca. ${ot.toFixed(2)} s</div>
               <div><span class="tag">Lvl ${o.lvl}</span><span class="tag r">Start ${fmtMoney(o.fee)}</span><span class="tag g">Preis ${fmtMoney(prize)}</span><span class="tag y">${o.xp} XP</span></div>
               ${locked ? '' : `<div class="hint" style="margin:2px 0 0;color:var(--text)"><i>„${esc(oppQuote(o.id, 'hi'))}“</i></div>`}
@@ -7501,6 +7542,8 @@ ACTIONS.gameMenu = () => {
       <button class="btn green" data-act="saveNow">${ico('check')} Jetzt speichern</button>
       <button class="btn" data-act="exportSave">${ico('box')} Spielstand exportieren</button>
       <button class="btn" data-act="importSave">${ico('box')} Spielstand importieren</button>
+      <button class="btn" data-act="copySaveCode">${ico('box')} Sicherungs-Code kopieren</button>
+      <button class="btn" data-act="pasteSaveCode">${ico('box')} Code einfügen</button>
       <button class="btn ${SFX.on ? 'yellow' : 'gray'}" data-act="sfxToggle2">${SFX.on ? 'Ton: AN' : 'Ton: AUS'}</button>
       <button class="btn" data-act="cinemaNow">${ico('star')} Kino-Modus starten</button>
       <button class="btn ${cinemaOn() ? 'yellow' : 'gray'}" data-act="cinemaToggle">Kino bei Pause: ${cinemaOn() ? 'AN' : 'AUS'}</button>
@@ -7508,6 +7551,7 @@ ACTIONS.gameMenu = () => {
       <button class="btn orange" data-act="newGame">Neues Spiel</button>
       ${u ? `<button class="btn red" data-act="logout">${u.guest ? 'Zum Startbildschirm (Konto erstellen)' : 'Abmelden (' + esc(u.name) + ')'}</button>` : ''}
     </div>
+    <div class="hint">Letzte Sicherung: <b>${typeof backupAgeText === 'function' ? backupAgeText() : '?'}</b>${typeof isIOS === 'function' && isIOS() && !isStandalone() ? ' · <span class="warn">iPhone: Spiel zum Home-Bildschirm hinzufügen, sonst löscht Safari nach 7 Tagen ohne Besuch den Spielstand!</span>' : ''}</div>
     <div class="hint">Automatisch gespeichert wird alle 15 Sekunden – aber nur in diesem Browser. Mit <b>Exportieren</b> bekommst du eine Datei als Sicherung, die du auch auf einem anderen Computer wieder <b>importieren</b> kannst.</div>
     <div class="hint">Tempo: Leertaste = Pause, Tasten 1 / 2 / 3 = 1x / 2x / 5x.</div>
     <div class="flex" style="margin-top:8px"><span class="sp"></span><button class="btn gray" data-act="close">Schliessen</button></div>
@@ -8715,6 +8759,7 @@ function showRaceResult() {
     S.stats.wins++;
     if (cfg.oppId) { S.stats.beat = S.stats.beat || {}; S.stats.beat[cfg.oppId] = (S.stats.beat[cfg.oppId] || 0) + 1; }
     S.money += cfg.prize; addXP(cfg.xp); if (cfg.rep) addRep(cfg.rep);
+    if (cfg.weekly && !(S.weekly || {})[cfg.weekly]) { S.weekly = S.weekly || {}; S.weekly[cfg.weekly] = 1; S.gems = (S.gems || 0) + 15; toast(`${ico('date')} <b>Wochen-Event gewonnen!</b> +15 Diamanten`, 'good', 5000); }
     reward = `${cfg.prize ? `<div class="good">+${fmtMoney(cfg.prize)}</div>` : ''}<div class="good">+${cfg.xp} XP${cfg.rep ? ` · +${cfg.rep} Ruf` : ''}</div>`;
   } else { addXP(Math.round(cfg.xp * 0.25)); reward = `<div class="muted">+${Math.round(cfg.xp * 0.25)} XP fürs Mitmachen</div>`; }
   if (!p.foul && p.et) {
@@ -8871,7 +8916,27 @@ function recordsHTML() {
     return `<tr><th colspan="5" style="text-align:left;color:var(--yellow)">${DISTS[dk].short}</th></tr>` + list.map((r, i) => `<tr class="${i === 0 ? 'good' : ''}"><td>${i === 0 ? ico('trophy') + ' ' : ''}${esc((TRACKS[r.trk] || {}).name || r.trk)}</td><td><b>${r.et.toFixed(3)} s</b></td><td>${r.trap} km/h</td><td>${esc(r.car)}${r.ps ? ` <span class="muted">${r.ps} PS</span>` : ''}</td><td class="muted">${fmtDate(r.day)}</td></tr>`).join('');
   }).join('');
   return `<details class="panel fold" open><summary><h3>${ico('trophy')}Bestzeiten</h3></summary><div style="overflow:auto"><table class="t">${rows}</table></div>
-    <div class="hint">Deine schnellste Zeit je Strecke und Distanz (ohne Reaktionszeit). Neue Rekorde siehst du im Ergebnis.</div></details>`;
+    <div class="hint">Deine schnellste Zeit je Strecke und Distanz (ohne Reaktionszeit). Neue Rekorde siehst du im Ergebnis.</div>
+    <div class="flex" style="flex-wrap:wrap;gap:6px"><button class="btn sm green" data-act="boardCopy">Code für Online-Bestenliste kopieren</button><a class="btn sm yellow" href="${ONLINE_BOARD_URL}" target="_blank" rel="noopener">Online-Bestenliste öffnen ›</a></div></details>`;
+}
+// ---------- Online-Bestenliste (Webseite, gemeinsame Rangliste) ----------
+const ONLINE_BOARD_URL = 'https://claude.ai/artifact/MPVeXyszpKNEotziQhjm94';
+/** Code mit allen Bestzeiten (Streckenname lesbar), Arena-Punkten und WM-Titel */
+function boardCode() {
+  const recs = Object.entries(S.records || {}).map(([k, r]) => { const [trk, dist] = k.split('|'); return { track: (TRACKS[trk] || {}).name || trk, dist, et: r.et, trap: r.trap, car: r.car, ps: r.ps || 0 }; });
+  const data = { v: 1, company: S.company, records: recs, arena: S.duel ? S.duel.rating : 0, wm: !!(S.career && S.career.wm) };
+  const bytes = new TextEncoder().encode(JSON.stringify(data)); let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return 'ATREC1:' + btoa(bin);
+}
+ACTIONS.boardCopy = () => {
+  if (!Object.keys(S.records || {}).length) { toast('Fahr zuerst ein Rennen – dann gibt es Bestzeiten zum Teilen.', 'bad'); return; }
+  const code = boardCode(), done = () => toast(`${ico('check')} Code kopiert! Öffne die Online-Bestenliste und füge ihn dort ein.`, 'good', 6000);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done).catch(() => boardCodeBox(code)); else boardCodeBox(code);
+};
+function boardCodeBox(code) {
+  openModal(`<h2 class="title">${ico('trophy', 'big')} Code für die Bestenliste</h2><div class="hint">Markieren, kopieren und auf der Online-Bestenliste einfügen.</div>
+    <textarea readonly style="width:100%;height:110px;font-size:10px" onclick="this.select()">${esc(code)}</textarea>
+    <div class="flex"><a class="btn yellow" href="${ONLINE_BOARD_URL}" target="_blank" rel="noopener">Online-Bestenliste öffnen</a><span class="sp"></span><button class="btn gray" data-act="close">Fertig</button></div>`, true);
 }
 /* =============================================================================
    Teil 10b: Rennen – Extras
@@ -11250,10 +11315,15 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 10;
+const NEWS_VER = 11;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Hypercar-WM', 'Nach dem Tokio-Phantom wartet die Weltmeisterschaft: 8 Gegner mit Hybrid-V16 und Sechs-Motor-E-Autos. Belohnung: Weltmeister-Regenbogen-Lack und WM-Pokal in der Garage.')}
+    ${li('Wochen-Events & stärkere Gegner', 'Jede Woche ein Sonder-Rennen mit eigener Regel (z. B. nur Kleinwagen). Drag-Gegner rüsten nach je 3 Niederlagen auf (★) – mit mehr Preisgeld.')}
+    ${li('Online-Bestenliste', 'Rennen → Bestzeiten → Code kopieren und auf der Online-Bestenliste mit Freunden vergleichen.')}
+    ${li('Spielstand sichern', 'Menü: Sicherungsdatei oder Sicherungs-Code. Auf dem iPhone: Spiel zum Home-Bildschirm hinzufügen, sonst kann Safari den Spielstand nach 7 Tagen ohne Besuch löschen!')}
+    ${li('Entdecken-Liste', 'Ziele → Entdecke AutoTycoon: alle Spielteile ausprobieren und dafür Geld und Diamanten bekommen.')}
     ${li('Rennvorbereitung', 'Vor jedem Drag Race: Strecke und Wetter, deine Zeit gegen die des Gegners, Reifenwahl nur für dieses Rennen mit Empfehlung und Tipps.')}
     ${li('2 Meilen & Druckwelle', 'Neue Distanz „2 Meilen – Topspeed“ ab Level 25. Wer mit dem schnellsten Auto 600 km/h schafft, erlebt die Druckwelle.')}
     ${li('Werbe-Vorschau & Bestzeiten', 'Jede Kampagne zeigt vorher, was sie bringt (★ Empfohlen). Rennen → Bestzeiten je Strecke. Neu: Leistungsgewicht in kg/PS.')}
@@ -11367,42 +11437,48 @@ function sonicFx(ctx) {
   const kmh = R.pv.v * 3.6;
   R.sonic = R.sonic || {};
   for (const th of SONIC_STEPS) if (kmh >= th && R.sonic[th] == null) {
-    R.sonic[th] = R.t; R.sonicLast = th;
+    R.sonic[th] = R.t; R.sonicLast = th; R.sonicX = R.pv.x;          // Weltposition der Bugspitze beim Durchbrechen
     sonicBoom(true); R.shake = Math.max(R.shake || 0, 7);
     raceMsg('600 KM/H – DRUCKWELLE!!', '#73eff7', 1.8);
     try { if (navigator.vibrate) navigator.vibrate([40, 30, 60]); } catch (e) { /* egal */ }
   }
   const th = R.sonicLast; if (th == null) return;
-  const age = R.t - R.sonic[th], big = true; if (age > 1.8) return;
-  const cx = P.fx - P.L * 0.45, cy = P.gy - P.h * 0.55, hgt = P.h * (big ? 1.9 : 1.6);
+  const age = R.t - R.sonic[th]; if (age > 1.6) return;
+  // Wie beim Kampfjet: eine Dampfhülle legt sich um das Auto und reisst nach hinten ab;
+  // dazu ein senkrechter Ring („Portal“) an der Stelle, wo das Auto durchgebrochen ist – er bleibt stehen, das Auto fährt hindurch.
+  const L = P.L, H = Math.max(10, P.h), cy = P.gy - H * 0.5;
   ctx.save();
-  // Bildschirm-Blitz
-  if (age < 0.25) { ctx.fillStyle = `rgba(230,245,255,${(0.35 * (1 - age / 0.25)).toFixed(3)})`; ctx.fillRect(0, 0, RW_, HUD_Y); }
-  // Druckringe: laufen vom Auto nach aussen
-  for (let k = 0; k < (big ? 3 : 2); k++) {
-    const a2 = age - k * 0.12; if (a2 < 0 || a2 > 0.8) continue;
-    const r = 8 + a2 * (big ? 260 : 200), al = (1 - a2 / 0.8) * 0.7;
-    ctx.strokeStyle = `rgba(235,248,255,${al.toFixed(3)})`; ctx.lineWidth = 2.2 - a2 * 2;
-    ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+  if (age < 0.12) { ctx.fillStyle = `rgba(235,248,255,${(0.22 * (1 - age / 0.12)).toFixed(3)})`; ctx.fillRect(0, 0, RW_, HUD_Y); }
+  // Portal: senkrechte Ellipse, weitet sich und verblasst; weicher Schein durch mehrere Striche
+  const px = P.fx + 4 - age * 230, pa = Math.max(0, 1 - age / 1.3);   // gleitet sichtbar am Auto entlang nach hinten (echt wäre es in 0,05 s aus dem Bild)
+  if (pa > 0 && px > -40 && px < RW_ + 40) {
+    const ry = H * (0.95 + age * 1.1), rx = 3 + age * 7;
+    for (const [w, a] of [[6, 0.12], [3, 0.3], [1.2, 0.85]]) {
+      ctx.strokeStyle = `rgba(230,246,255,${(a * pa).toFixed(3)})`; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.ellipse(px, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    const g = ctx.createRadialGradient(px, cy, 0, px, cy, ry);
+    g.addColorStop(0, `rgba(200,235,255,${(0.18 * pa).toFixed(3)})`); g.addColorStop(1, 'rgba(200,235,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, cy, rx * 0.9, ry, 0, 0, Math.PI * 2); ctx.fill();
   }
-  // Dampfkegel: weisse Glocke, die vom Wagenmittelteil nach hinten aufgeht
-  const fade = age < 0.15 ? age / 0.15 : Math.max(0, 1 - (age - 0.15) / 1.6);
+  // Dampfhülle: erst eng um das Auto (Glocke ab Wagenmitte nach hinten offen), dann löst sie sich und bleibt zurück
+  const hold = 0.3, drift = Math.max(0, age - hold), fade = age < 0.08 ? age / 0.08 : Math.max(0, 1 - drift / 1.1);
   if (fade > 0 && SET.gfx !== 'low') {
-    const tipX = P.fx - P.L * 0.3, backX = P.fx - P.L * (big ? 1.05 : 0.95) - age * 10;
-    const g = ctx.createLinearGradient(tipX, 0, backX, 0);
-    g.addColorStop(0, `rgba(255,255,255,${(0.92 * fade).toFixed(3)})`); g.addColorStop(0.5, `rgba(230,242,255,${(0.68 * fade).toFixed(3)})`); g.addColorStop(1, 'rgba(210,230,255,0)');
-    ctx.fillStyle = g; ctx.beginPath();
+    const back = drift * 150;                                         // fällt zurück (das Auto fährt ihr davon)
+    const tipX = P.fx - L * 0.22 - back, endX = tipX - L * (0.95 + drift * 0.8), hh = H * (0.85 + drift * 0.9);
+    const gr = ctx.createLinearGradient(tipX, 0, endX, 0);
+    gr.addColorStop(0, `rgba(255,255,255,${(0.9 * fade).toFixed(3)})`); gr.addColorStop(0.45, `rgba(232,244,255,${(0.6 * fade).toFixed(3)})`); gr.addColorStop(1, 'rgba(215,232,255,0)');
+    ctx.fillStyle = gr; ctx.beginPath();
     ctx.moveTo(tipX, cy);
-    ctx.bezierCurveTo(tipX - P.L * 0.12, cy - hgt * 0.55, backX + P.L * 0.2, cy - hgt * 0.75, backX, cy - hgt * 0.62);
-    ctx.lineTo(backX, cy + hgt * 0.3);
-    ctx.bezierCurveTo(backX + P.L * 0.2, cy + hgt * 0.38, tipX - P.L * 0.12, cy + hgt * 0.22, tipX, cy);
+    ctx.bezierCurveTo(tipX - L * 0.08, cy - hh * 0.55, endX + L * 0.25, cy - hh * 0.8, endX, cy - hh * 0.75);
+    ctx.lineTo(endX, cy + hh * 0.5);
+    ctx.bezierCurveTo(endX + L * 0.25, cy + hh * 0.55, tipX - L * 0.08, cy + hh * 0.4, tipX, cy);
     ctx.fill();
-    // Kante des Kegels (Kondensationsrand) und feine Nebelstreifen
-    ctx.strokeStyle = `rgba(255,255,255,${(0.85 * fade).toFixed(3)})`; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(tipX, cy); ctx.bezierCurveTo(tipX - P.L * 0.12, cy - hgt * 0.55, backX + P.L * 0.2, cy - hgt * 0.75, backX + P.L * 0.1, cy - hgt * 0.66); ctx.stroke();
-    for (let i = 0; i < 14; i++) {
-      const fy = cy - hgt * 0.6 + hash2(i, 77) * hgt * 0.9, fx = tipX - P.L * 0.2 - ((age * 260 + hash2(i, 78) * 120) % (P.L * 1.2));
-      ctx.fillStyle = `rgba(255,255,255,${(0.35 * fade * hash2(i, 79)).toFixed(3)})`; ctx.fillRect(Math.round(fx), Math.round(fy), 6 + hash2(i, 80) * 10, 0.6);
+    ctx.strokeStyle = `rgba(255,255,255,${(0.8 * fade).toFixed(3)})`; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(tipX, cy); ctx.bezierCurveTo(tipX - L * 0.08, cy - hh * 0.55, endX + L * 0.25, cy - hh * 0.8, endX + L * 0.15, cy - hh * 0.78); ctx.stroke();
+    for (let i = 0; i < 16; i++) {                                   // abreissende Nebelfetzen
+      const fy = cy - hh * 0.6 + hash2(i, 77) * hh * 1.1, fx = tipX - L * 0.3 - ((age * 220 + hash2(i, 78) * 140) % (L * 1.6));
+      ctx.fillStyle = `rgba(255,255,255,${(0.4 * fade * hash2(i, 79)).toFixed(3)})`; ctx.fillRect(Math.round(fx), Math.round(fy), 5 + hash2(i, 80) * 12, 0.7);
     }
   }
   ctx.restore();
@@ -12088,7 +12164,7 @@ function prepTime(design, engine, tt, trk, dist, isOpp) {
 const tireUsable = k => { const t = TIRE_TYPES[k]; return t && (!t.tech || has(t.tech)); };
 
 function prepOpen(oppId) {
-  const m = raceEntry(RSEL.modelId), o = OPPONENTS.find(x => x.id === oppId); if (!m || !o) return;
+  const m = raceEntry(RSEL.modelId), o0 = OPPONENTS.find(x => x.id === oppId); if (!m || !o0) return; const o = oppLive(o0);
   const trk = RSEL.track, T = TRACKS[trk], dist = RSEL.dist, D = distOf(dist);
   const cur = m.design.tireType || 'street';
   if (!PREP || PREP.opp !== oppId || PREP.model !== m.id) PREP = { opp: oppId, model: m.id, tire: cur };
@@ -12142,13 +12218,14 @@ function rstartGo(o, tire) {
   if (S.money < o.fee) { toast('Zu wenig Geld für das Startgeld.', 'bad'); return; }
   S.money -= o.fee;
   const design = tire && tire !== (m.design.tireType || 'street') ? Object.assign({}, m.design, { tireType: tire }) : m.design;
+  if (design !== m.design) S.stats.prepTire = 1;
   startRace({ player: { design, engine: m.engine, name: m.name, brand: m.brand, blowAt: m.risk && Math.random() < m.risk ? rand(1.2, 7) : null, salvageId: m.salvage ? m.id : null }, opp: { design: o.design, engine: o.engine, name: o.name, brand: o.brand, react: o.react, skill: o.skill },
     dist: RSEL.dist, prize: Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1)), xp: Math.round(o.xp * (1 + (distOf(RSEL.dist).prize - 1) * 0.5)), rep: o.rep, fee: o.fee, oppId: o.id, track: RSEL.track, tod: RSEL.tod });
 }
-ACTIONS.prepGo = () => { const o = PREP && OPPONENTS.find(x => x.id === PREP.opp); if (!o) return; closeModal(); rstartGo(o, PREP.tire); };
+ACTIONS.prepGo = () => { const o0 = PREP && OPPONENTS.find(x => x.id === PREP.opp); if (!o0) return; const o = oppLive(o0); closeModal(); rstartGo(o, PREP.tire); };
 ACTIONS.rstart = d => {
   const m = raceEntry(RSEL.modelId); if (!m) return;
-  const o = OPPONENTS.find(x => x.id === d.v); if (!o) return;
+  const o0 = OPPONENTS.find(x => x.id === d.v); if (!o0) return; const o = oppLive(o0);
   if (S.level < o.lvl) { toast(`Gegner erst ab Level ${o.lvl}.`, 'bad'); return; }
   if (S.money < o.fee) { toast('Zu wenig Geld für das Startgeld.', 'bad'); return; }
   if (SET.skipPrep) { rstartGo(o, null); return; }
@@ -12174,6 +12251,222 @@ ACTIONS.rstart = d => {
   .prep-tip span{flex:1;min-width:0}
   .prep-tip{display:flex;gap:6px;align-items:flex-start;font-size:12px;margin:0 0 5px;padding:4px 6px;background:rgba(0,0,0,.18)}
   `;
+  document.head.appendChild(st);
+})();
+/* =============================================================================
+   Teil 10x: Spielstand absichern
+   - iPhone/iPad: Safari löscht Webseiten-Daten, wenn die Seite ~7 Tage nicht
+     geöffnet wurde. Als App auf dem Home-Bildschirm passiert das nicht → Hinweis.
+   - Sicherung als Datei (auf dem Handy über „Teilen“ → „In Dateien sichern“)
+     oder als Code zum Kopieren/Einfügen; Erinnerung alle 5 Tage.
+   - Browser wird gebeten, den Speicher dauerhaft zu behalten.
+   ============================================================================= */
+const SAFE_DAYS = 5;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => { try { return !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; } };
+const safeKey = k => 'at_safe_' + k + ':' + (typeof AUTH_USER !== 'undefined' ? AUTH_USER : '');
+const safeGet = k => { try { return localStorage.getItem(safeKey(k)); } catch (e) { return null; } };
+const safeSet = (k, v) => { try { localStorage.setItem(safeKey(k), v); } catch (e) { /* egal */ } };
+const lastBackupDays = () => { const t = +safeGet('backup') || 0; return t ? (Date.now() - t) / 864e5 : Infinity; };
+function backupDone() { safeSet('backup', String(Date.now())); }
+function backupAgeText() { const d = lastBackupDays(); return d === Infinity ? 'noch nie' : d < 1 ? 'heute' : 'vor ' + Math.floor(d) + ' Tag' + (Math.floor(d) === 1 ? '' : 'en'); }
+
+/** Sicherungsdatei: auf dem Handy über das Teilen-Menü (dort „In Dateien sichern“), sonst als Download */
+function backupFile() {
+  saveGame();
+  const data = { game: 'AutoTycoon', format: 1, exported: new Date().toISOString(), user: AUTH_USER, state: S };
+  const safe = String(S.company || 'spiel').replace(/[^a-z0-9_-]+/gi, '_').slice(0, 30);
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const name = `AutoTycoon_${safe}_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+  const text = JSON.stringify(data);
+  try {
+    const file = new File([text], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /Mobi|iPhone|iPad|Android/i.test(navigator.userAgent)) {
+      navigator.share({ files: [file], title: 'AutoTycoon Sicherung' }).then(() => { backupDone(); toast(`${ico('check')} Sicherung geteilt. Tipp: „In Dateien sichern“ wählen.`, 'good', 6000); }).catch(() => {});
+      return;
+    }
+  } catch (e) { /* weiter mit Download */ }
+  const blob = new Blob([text], { type: 'application/json' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  backupDone(); toast(`${ico('check')} Sicherung gespeichert: <b>${esc(name)}</b>`, 'good', 6000);
+}
+ACTIONS.exportSave = () => backupFile();
+ACTIONS.backupFile = () => { backupFile(); if (!$('#modal').classList.contains('hidden') && $('.safe-box')) closeModal(); };
+/** Sicherungs-Code: der ganze Spielstand als Text – z. B. in Notizen einfügen */
+ACTIONS.copySaveCode = () => {
+  saveGame();
+  const code = 'ATSAVE1:' + JSON.stringify({ game: 'AutoTycoon', format: 1, exported: new Date().toISOString(), user: AUTH_USER, state: S });
+  const done = () => { backupDone(); toast(`${ico('check')} Sicherungs-Code kopiert (${Math.round(code.length / 1024)} KB). Füge ihn z. B. in die Notizen-App ein.`, 'good', 7000); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done).catch(() => showCodeBox(code));
+  else showCodeBox(code);
+};
+function showCodeBox(code) {
+  openModal(`<h2 class="title">${ico('box', 'big')} Sicherungs-Code</h2><div class="hint">Alles markieren, kopieren und z. B. in die Notizen-App einfügen.</div>
+    <textarea readonly style="width:100%;height:160px;font-size:10px" onclick="this.select()">${esc(code)}</textarea>
+    <div class="flex"><span class="sp"></span><button class="btn gray" data-act="close">Fertig</button></div>`, true);
+  backupDone();
+}
+ACTIONS.pasteSaveCode = () => {
+  openModal(`<h2 class="title">${ico('box', 'big')} Sicherungs-Code einfügen</h2><div class="hint">Füge hier deinen Sicherungs-Code ein (beginnt mit ATSAVE1:). Dein aktueller Spielstand wird ersetzt.</div>
+    <textarea id="safe-code" style="width:100%;height:140px;font-size:10px" placeholder="ATSAVE1:{...}"></textarea>
+    <div class="flex"><button class="btn gray" data-act="close">Abbrechen</button><span class="sp"></span><button class="btn green" data-act="pasteSaveGo">Laden</button></div>`, true);
+};
+ACTIONS.pasteSaveGo = () => {
+  const t = (($('#safe-code') || {}).value || '').trim().replace(/^ATSAVE1:/, '');
+  const r = t && parseImport(t);
+  if (!r) { toast('Dieser Code ist kein gültiger Spielstand.', 'bad'); return; }
+  confirmBox(`Spielstand laden?<br><b>${r.info}</b>`, () => applyImport(r.st), 'Laden');
+};
+
+// ---------- Hinweise beim Spielstart ----------
+function homeScreenHint() {
+  openModal(`<div class="safe-box"><h2 class="title">${ico('star', 'big')} Wichtig für iPhone & iPad</h2>
+    <div class="hint" style="color:var(--text)">Safari löscht die Daten einer Webseite, wenn du sie etwa <b>7 Tage nicht öffnest</b> – dann wäre dein Spielstand weg.
+    Als App auf dem Home-Bildschirm passiert das nicht, und das Spiel startet im Vollbild:</div>
+    <ol class="safe-steps"><li>Unten auf das <b>Teilen-Symbol</b> tippen (Quadrat mit Pfeil nach oben)</li><li><b>„Zum Home-Bildschirm“</b> wählen</li><li>Ab jetzt AutoTycoon über das neue <b>App-Symbol</b> starten</li></ol>
+    <div class="hint">Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen Speicher. Sichere deinen Spielstand vorher hier und lade ihn in der App über Menü → „Code einfügen“.</div>
+    <div class="flex"><button class="btn gray" data-act="safeNoHome">Nicht mehr zeigen</button><button class="btn" data-act="copySaveCode">Code kopieren</button><span class="sp"></span><button class="btn green" data-act="close">Verstanden</button></div></div>`, true);
+  safeSet('homeHint', String(Date.now()));
+}
+ACTIONS.safeNoHome = () => { safeSet('homeHint', '9999999999999'); closeModal(); };
+function backupReminder() {
+  openModal(`<div class="safe-box"><h2 class="title">${ico('box', 'big')} Zeit für eine Sicherung</h2>
+    <div class="hint" style="color:var(--text)">Dein Spielstand ist nur in diesem Browser gespeichert. Letzte Sicherung: <b>${backupAgeText()}</b>.
+    Mit einer Sicherung kannst du jederzeit weiterspielen – auch auf einem anderen Gerät.</div>
+    <div class="flex" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn green" data-act="backupFile">${ico('box')} Sicherungsdatei</button><button class="btn" data-act="copySaveCode">Code kopieren</button><span class="sp"></span><button class="btn gray" data-act="safeLater">Später</button></div></div>`, true);
+}
+ACTIONS.safeLater = () => { safeSet('backupAsk', String(Date.now())); closeModal(); };
+function safeCheck() {
+  if (!S) return;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* egal */ }
+  if (!$('#modal').classList.contains('hidden') || RACE || (typeof DIRT !== 'undefined' && DIRT) || !S.tutDone) return;
+  if (isIOS() && !isStandalone() && Date.now() - (+safeGet('homeHint') || 0) > 3 * 864e5) { homeScreenHint(); return; }
+  const asked = (Date.now() - (+safeGet('backupAsk') || 0)) / 864e5;
+  if (S.level >= 3 && lastBackupDays() > SAFE_DAYS && asked > 2) backupReminder();
+}
+// nach dem Laden eines Spielstands einmal prüfen (wenn keine Tour/News offen ist)
+setTimeout(function safeLoop() { try { safeCheck(); } catch (e) { /* egal */ } }, 9000);
+setInterval(() => { try { safeCheck(); } catch (e) { /* egal */ } }, 30 * 60000);
+
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `.safe-steps{margin:6px 0 8px 18px;line-height:1.7}.safe-steps b{color:var(--yellow)}`;
+  document.head.appendChild(st);
+})();
+/* =============================================================================
+   Teil 10y: Entdecken-Ziele, Wochen-Events, mitwachsende Drag-Gegner
+   ============================================================================= */
+
+// ---------- Entdecken: eine Liste, die durch die neuen Spielteile führt ----------
+const DISCOVER = [
+  { id: 'duel',   t: 'Fahre ein Duell in der Duell-Arena',              p: () => !!(S.duel && S.duel.w + S.duel.l >= 1), act: 'duelOpen', r: 15000 },
+  { id: 'dirt',   t: 'Fahre ein Rennen auf dem Dirt-Track',             p: () => !!(S.dirt && S.dirt.runs >= 1), act: 'dirtOpen', r: 12000 },
+  { id: 'prep',   t: 'Wähle in der Rennvorbereitung andere Reifen',     p: () => !!S.stats.prepTire, tab: 'race', r: 8000 },
+  { id: 'perf',   t: 'Schalte 3-mal perfekt (bei blauen Lichtern)',     p: () => (S.stats.perfShifts || 0) >= 3, tab: 'race', r: 8000 },
+  { id: 'rec',    t: 'Fahre eine Bestzeit auf der Bestzeiten-Tafel',    p: () => Object.keys(S.records || {}).length >= 1, tab: 'race', r: 6000 },
+  { id: 'cruise', t: 'Fahre 10 km beim Cruisen',                        p: () => (S.stats.ckm || 0) >= 10, act: 'qcruise', r: 10000 },
+  { id: 'ads2',   t: 'Starte 2 Werbekampagnen (Vorschau beachten)',      p: () => Object.values(S.stats.adsRun || {}).reduce((a, b) => a + b, 0) >= 2, tab: 'market', r: 10000 },
+  { id: 'hyb',    t: 'Baue einen Hybrid-Motor (Motor-Designer → Hybrid)', p: () => S.engines.some(e => e.type === 'hybrid' || (e.hyb && e.hyb !== 'none')), tab: 'engine', r: 25000 },
+  { id: 'counter', t: 'Kontere eine Aktion der Konkurrenz',             p: () => (S.stats.counters || 0) >= 1, tab: 'market', r: 20000 },
+  { id: 'weekly', t: 'Gewinne ein Wochen-Event',                        p: () => Object.keys(S.weekly || {}).length >= 1, tab: 'race', r: 25000 },
+  { id: 'backup', t: 'Sichere deinen Spielstand (Menü → Sicherung)',    p: () => typeof lastBackupDays === 'function' && lastBackupDays() < 1e9, act: 'gameMenu', r: 5000 }
+];
+function discoverCheck() {
+  if (!S) return;
+  S.disc = S.disc || [];
+  for (const D of DISCOVER) {
+    if (S.disc.includes(D.id)) continue;
+    let ok = false; try { ok = D.p(); } catch (e) { ok = false; }
+    if (!ok) continue;
+    S.disc.push(D.id); S.money += D.r; S.gems = (S.gems || 0) + 5;
+    toast(`${ico('star', 'big')} <div><b>Entdeckt:</b> ${D.t}<br><span class="good">+${fmtMoney(D.r)} · +5 Diamanten</span></div>`, 'good', 5500);
+  }
+}
+function discoverPanelHTML() {
+  S.disc = S.disc || [];
+  const n = DISCOVER.filter(D => S.disc.includes(D.id)).length;
+  return `<div class="panel"><h3>${ico('star')}Entdecke AutoTycoon (${n}/${DISCOVER.length})</h3>
+    <div class="pbar"><i style="width:${n / DISCOVER.length * 100}%"></i><em>${n === DISCOVER.length ? 'Alles entdeckt!' : 'Probier alle Spielteile aus – jedes bringt Geld und Diamanten'}</em></div>
+    ${DISCOVER.map(D => { const ok = S.disc.includes(D.id); return `<div class="flex disc ${ok ? 'ok' : ''}"><span>${ok ? '✓' : '○'}</span><span style="flex:1">${D.t}</span><span class="tag ${ok ? 'g' : ''}">${fmtMoney(D.r)}</span>${ok ? '' : `<button class="btn sm" data-act="${D.act || 'tab'}" data-v="${D.tab || ''}">Hin ›</button>`}</div>`; }).join('')}</div>`;
+}
+
+// ---------- Mitwachsende Drag-Gegner: nach je 3 Siegen eine Stufe stärker (bis 5) ----------
+const OPP_TIER_UP = ['', 'mehr Hubraum', 'grösserer Turbo', 'Leichtbau-Motor', 'NOS', 'Hybrid-Boost'];
+function oppTier(o) { return Math.min(5, Math.floor(((S.stats.beat || {})[o.id] || 0) / 3)); }
+function oppLive(o) {
+  const t = oppTier(o); if (!t) return o;
+  const e = Object.assign({}, o.engine), T = ENGINE_TYPES[e.type] || ENGINE_TYPES.i4;
+  if (e.type === 'ev') { e.disp = Math.min(T.dmax, e.disp * (1 + 0.18 * t)); if (t >= 3) e.motors = Math.min(4, (e.motors | 0 || 1) + 1); }
+  else {
+    e.disp = Math.min(T.dmax, e.disp * 1.15);
+    if (t >= 2) e.ind = { none: 'turbo', turbo: 'twin', super: 'twincharge', twin: 'quad' }[e.ind] || e.ind;
+    if (t >= 3) e.mat = e.mat === 'steel' ? 'alu' : 'titan';
+    if (t >= 4) e.nos = 'big';
+    if (t >= 5) e.hyb = 'full';
+  }
+  return Object.assign({}, o, { engine: e, tier: t, name: o.name + ' ' + '★'.repeat(t), prize: Math.round(o.prize * (1 + 0.35 * t)), xp: Math.round(o.xp * (1 + 0.25 * t)),
+    skill: Math.min(0.98, o.skill + 0.03 * t), react: [Math.max(0.05, o.react[0] - 0.02 * t), Math.max(0.1, o.react[1] - 0.03 * t)] });
+}
+
+// ---------- Wochen-Events: jede Kalenderwoche ein Sonder-Rennen mit eigener Regel ----------
+const WEEKLY = [
+  { id: 'small',  name: 'Kleinwagen-Cup',   rule: 'Nur Kleinwagen',            ok: c => c.cls === 'small',            track: 'night',   dist: 'quarter', tod: 'night', body: ['small', 'gti'] },
+  { id: 'ev',     name: 'Strom-Sprint',     rule: 'Nur Elektroautos',          ok: c => c.isEV,                       track: 'tokyo',   dist: 'eighth',  tod: 'night', body: ['super', 'c6'], ev: true },
+  { id: 'rain',   name: 'Regen-Meile',      rule: 'Alle Autos – nasse Bahn',   ok: () => true,                        track: 'harbor',  dist: 'mile',    tod: 'day',   body: ['sport', 'supra'] },
+  { id: 'light',  name: 'Leichtgewicht',    rule: 'Höchstens 1300 kg',         ok: c => c.weight <= 1300,             track: 'japan',   dist: 'quarter', tod: 'day',   body: ['sport', 'rx7'] },
+  { id: 'ps300',  name: 'Fair-Play-300',    rule: 'Höchstens 300 PS',          ok: c => c.ps <= 300,                  track: 'sunset',  dist: 'quarter', tod: 'day',   body: ['family', 'e30'] },
+  { id: 'suv',    name: 'SUV-Kräftemessen', rule: 'Nur SUVs',                  ok: c => c.cls === 'suv',              track: 'desert',  dist: 'eighth',  tod: 'day',   body: ['suv', 'f100'] },
+  { id: 'hybrid', name: 'Hybrid-Nacht',     rule: 'Nur Hybride',               ok: c => c.E.type === 'hybrid' || c.E.hyb !== 'none' && !!c.E.hyb, track: 'china', dist: 'half', tod: 'night', body: ['sport', 'r34'], hyb: true },
+  { id: 'top',    name: 'Topspeed-Tag',     rule: 'Alle Autos – 1/2 Meile',    ok: () => true,                        track: 'airfield', dist: 'half',   tod: 'day',   body: ['super', 'fordgt'] }
+];
+function weekId() { const d = new Date(), t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), dn = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - dn + 3); const y = t.getUTCFullYear(), f = new Date(Date.UTC(y, 0, 4)); return y + '-W' + String(1 + Math.round(((t - f) / 864e5 - 3 + ((f.getUTCDay() + 6) % 7)) / 7)).padStart(2, '0'); }
+function weeklyNow() { const id = weekId(), n = parseInt(id.slice(-2), 10) + parseInt(id.slice(0, 4), 10) * 53; return Object.assign({ week: id }, WEEKLY[n % WEEKLY.length]); }
+const daysLeftInWeek = () => 7 - ((new Date().getDay() + 6) % 7);
+/** Gegner des Events: gleicher Autotyp, Motor so gewählt, dass er etwa so schnell ist wie dein bestes passendes Auto (perfekt gefahren) */
+let _wkCache = { key: '', v: null };
+function weeklyOpp(W) {
+  const elig = S.models.map(m => raceEntry(m.id)).filter(Boolean).filter(e => W.ok(e.car));
+  const key = W.week + '|' + S.techs.length + '|' + elig.map(e => e.car.ps + ':' + e.car.weight + ':' + e.car.grip).join(',');
+  if (_wkCache.key === key) return _wkCache.v;
+  const v = weeklyOppRaw(W, elig); _wkCache = { key, v }; return v;
+}
+function weeklyOppRaw(W, elig) {
+  const best = elig.length ? elig.reduce((a, b) => (distTime(b.car, W.dist) < distTime(a.car, W.dist) ? b : a)) : null;
+  const target = best ? distTime(best.car, W.dist) * 0.985 : { eighth: 9.5, quarter: 15, half: 24, mile: 38 }[W.dist];
+  const d = oppDesign(W.body[0], W.body[1], '#ffcd75', '#1a1c2c', { stripe: 'racing', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: W.track === 'harbor' ? 'sport' : 'radial', ride: -3, spoiler: 'gt', number: 7, numStyle: 'circle' });
+  const base = W.ev ? ['ev', 60, 'none', 'alu', 6, 'none', 2] : W.hyb ? ['hybrid', 2.0, 'none', 'alu', 7] : W.body[0] === 'small' ? ['i4', 1.4, 'turbo', 'alu', 6] : ['v6', 3.0, 'turbo', 'alu', 6];
+  const T = ENGINE_TYPES[base[0]];
+  let lo = T.dmin, hi = T.dmax, e = oppEngine(...base);
+  for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; e = oppEngine(base[0], m, ...base.slice(2)); const t = distTime(computeCar(d, e), W.dist); if (t > target) lo = m; else hi = m; }
+  // Regel einhalten (Gewicht/PS) – notfalls kleiner
+  for (let k = 0; k < 20 && !W.ok(computeCar(d, e)); k++) e = Object.assign({}, e, { disp: Math.max(T.dmin, e.disp * 0.92) });
+  return { id: 'weekly', name: 'Event-Fahrer Kim', brand: W.name, design: d, engine: e, react: [0.12, 0.2], skill: 0.9, best };
+}
+OPP_INFO.weekly = { skin: '#f0c0a0', hair: '#ffcd75', style: 'cap', cap: '#1a1c2c', shirt: '#ffcd75', glasses: 'sun', hi: ['Wochen-Event! Gleiche Regeln für alle.'], win: ['Diese Woche gehört mir!'], lose: ['Glückwunsch – der Wochen-Pokal ist deiner.'] };
+function weeklyPanelHTML() {
+  const W = weeklyNow(), done = !!(S.weekly || {})[W.week], O = weeklyOpp(W);
+  const ent = raceEntry(RSEL.modelId), ok = ent && W.ok(ent.car), reward = 20000 + S.level * 3000;
+  return `<div class="panel weekly"><h3>${ico('date')}Wochen-Event: ${W.name}</h3>
+    <div class="flex" style="gap:8px"><img src="${carThumbURL(O.design, W.name)}" style="width:120px;image-rendering:pixelated;background:linear-gradient(#41a6f6,#a8d8f0 68%,#566c86 68%)">
+      <div style="flex:1"><div><span class="tag y">${W.rule}</span><span class="tag">${esc(TRACKS[W.track].name)} · ${distOf(W.dist).short}${W.tod === 'night' ? ' · Nacht' : ''}</span></div>
+      <div class="hint" style="margin:3px 0">Gegner ca. ${distTime(computeCar(O.design, O.engine), W.dist).toFixed(2)} s – genau so schnell wie dein bestes passendes Auto. Noch ${daysLeftInWeek()} Tag(e).</div>
+      <div>${done ? '<span class="tag g">✓ Diese Woche gewonnen</span>' : `<span class="tag g">Preis ${fmtMoney(reward)} + 15 💎</span>`}</div></div></div>
+    <div class="flex" style="margin-top:6px">${ok ? `<span class="good">Dein Auto passt.</span>` : `<span class="bad">Dein gewähltes Auto passt nicht (${W.rule}).</span>`}<span class="sp"></span>
+      <button class="btn ${ok ? 'green' : 'lock'}" data-act="weeklyGo" data-why="${esc(W.rule)}">${done ? 'Nochmal fahren' : 'Event starten'}</button></div></div>`;
+}
+ACTIONS.weeklyGo = () => {
+  const W = weeklyNow(), ent = raceEntry(RSEL.modelId);
+  if (!ent || !W.ok(ent.car)) { toast('Dein Auto passt nicht zur Regel: ' + W.rule, 'bad'); return; }
+  const O = weeklyOpp(W), done = !!(S.weekly || {})[W.week];
+  startRace({ player: { design: ent.design, engine: ent.engine, name: ent.name, brand: ent.brand }, opp: { design: O.design, engine: O.engine, name: O.name, brand: O.brand, react: O.react, skill: O.skill },
+    dist: W.dist, prize: done ? 5000 : 20000 + S.level * 3000, xp: done ? 50 : 400, rep: done ? 0 : 3, fee: 0, oppId: 'weekly', track: W.track, tod: W.tod, weekly: W.week });
+};
+
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `.disc{gap:6px;padding:3px 2px;border-bottom:1px solid rgba(255,255,255,.05)}.disc.ok{opacity:.6}.disc.ok span:first-child{color:var(--lime)}
+  .panel.weekly{box-shadow:0 0 0 2px var(--yellow) inset}`;
   document.head.appendChild(st);
 })();
 /* =============================================================================
@@ -12362,13 +12655,50 @@ for (const e of ELITE) {
   if (b) { e.name = e.name || b.name + ' EX'; e.brand = e.brand || b.brand + ' EX'; e.face = e.face || b.face; }
   OPP_INFO[e.id] = Object.assign({ hi: [e.hi], win: [e.win], lose: [e.lose] }, e.face);
 }
+// ---------- Hypercar-WM: Endgame nach dem Tokio-Phantom – Gegner auf 500–650-km/h-Niveau ----------
+const WM = [
+  { id: 'w_lux', name: 'Luca „Lux“ Marelli', brand: 'Marelli Fulmine V12-H', track: 'airfield', dist: 'mile', lvl: 26, react: [0.06, 0.12], skill: 0.95, prize: 1500000, gems: 120, xp: 2200,
+    face: { skin: '#e0a882', hair: '#1a1c2c', style: 'slick', shirt: '#d82838', glasses: 'sun' },
+    design: oppDesign('hyper', 'hyperA', '#d82838', '#f4f4f4', { stripe: 'racing', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'slick', ride: -4, spoiler: 'active', paint: 'candy' }), engine: Object.assign(oppEngine('v12', 6.5, 'none', 'titan', 8), { hyb: 'perf' }),
+    hi: 'Willkommen in der Weltmeisterschaft. Hier fährt keiner unter 1500 PS.', win: 'Benvenuto… und auf Wiedersehen.', lose: 'Bravo. Die WM hat einen neuen Namen.' },
+  { id: 'w_frost', name: 'Ingrid Frost', brand: 'Nordwerk Polar-E', track: 'alpine', dist: 'mile', lvl: 27, react: [0.06, 0.12], skill: 0.95, prize: 1800000, gems: 130, xp: 2400,
+    face: { skin: '#f4d0b0', hair: '#f4f4f4', style: 'long', shirt: '#41a6f6', glasses: 'visor' },
+    design: oppDesign('hyper', 'agera', '#f4f4f4', '#41a6f6', { stripe: 'none', rim: 'forged', rimColor: '#41a6f6', tire: 6, tireType: 'semi', ride: -4, spoiler: 'active', glow: '#41a6f6', paint: 'pearl' }), engine: Object.assign(oppEngine('ev', 180, 'none', 'alu', 6, 'none', 4), { evrev: 'hi' }),
+    hi: 'Schnee, Eis, vier E-Motoren. Viel Glück.', win: 'Zu kalt für dich.', lose: 'Respekt. Auf Eis hab ich noch nie verloren.' },
+  { id: 'w_kaiser', name: 'Der Kaiser', brand: 'Bugari Imperatore W16-H', track: 'volcano', dist: 'twomile', lvl: 28, react: [0.05, 0.11], skill: 0.96, prize: 2200000, gems: 140, xp: 2700,
+    face: { skin: '#c89070', hair: '#ffcd75', style: 'crown', shirt: '#5d275d', glasses: false, beard: true },
+    design: oppDesign('hyper', 'chiron', '#5d275d', '#ffcd75', { stripe: 'twotone', rim: 'forged', rimColor: '#ffcd75', tire: 6, tireType: 'slick', ride: -4, spoiler: 'active', paint: 'chrome' }), engine: Object.assign(oppEngine('w16', 8.0, 'quad', 'titan', 9, 'none', 1, 'long'), { hyb: 'perf' }),
+    hi: 'Zwei Meilen. Hier zählt nur, wer oben raus mehr hat.', win: 'Der Kaiser regiert weiter.', lose: 'Nimm den Thron… vorerst.' },
+  { id: 'w_neon', name: 'Mika Neon', brand: 'Raijin Kaminari-X', track: 'tokyo', tod: 'night', dist: 'mile', lvl: 29, react: [0.05, 0.1], skill: 0.97, prize: 2600000, gems: 150, xp: 3000,
+    face: { skin: '#f0c0a0', hair: '#ff4bd0', style: 'bob', shirt: '#14141c', glasses: 'visor' },
+    design: oppDesign('hyper', 'hyperB', '#14141c', '#ff4bd0', { sticker: 'fade', rim: 'star', rimColor: '#ff4bd0', tire: 6, tireType: 'slick', ride: -4, spoiler: 'gt', glow: '#ff4bd0', kit: 'wide' }), engine: Object.assign(oppEngine('rotary', 2.6, 'quad', 'mag', 8), { hyb: 'perf' }),
+    hi: 'Drei Rotoren, vier Turbos, ein E-Motor. Leise ist anders.', win: 'Zu langsam für Neon-Tokio.', lose: 'Krass. Du bist schneller als mein Schatten.' },
+  { id: 'w_sand', name: 'Omar Sandsturm', brand: 'Desert Falcon V16', track: 'desert', dist: 'twomile', lvl: 30, react: [0.05, 0.1], skill: 0.97, prize: 3000000, gems: 160, xp: 3300,
+    face: { skin: '#a86c4c', hair: '#1a1c2c', style: 'short', shirt: '#ffcd75', glasses: 'sun', beard: true },
+    design: oppDesign('hyper', 'lmp', '#ffcd75', '#1a1c2c', { sticker: 'diagonal', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'slick', ride: -4, spoiler: 'swan', lip: 'carbon', kit: 'wide' }), engine: oppEngine('v16', 10.0, 'twin', 'titan', 9, 'none', 1, 'long'),
+    hi: 'In der Wüste gewinnt, wer nicht schmilzt.', win: 'Der Sand hat dich verschluckt.', lose: 'Ein Sturm, der schneller ist als ich…' },
+  { id: 'w_hexa', name: 'Dr. Volta', brand: 'Volta Hexa-E', track: 'airfield', dist: 'twomile', lvl: 32, react: [0.05, 0.09], skill: 0.98, prize: 3500000, gems: 170, xp: 3600,
+    face: { skin: '#e0a882', hair: '#94b0c2', style: 'short', shirt: '#73eff7', glasses: 'round' },
+    design: oppDesign('hyper', 'agera', '#73eff7', '#14141c', { stripe: 'racing', rim: 'forged', rimColor: '#14141c', tire: 6, tireType: 'semi', ride: -4, spoiler: 'active', glow: '#73eff7' }), engine: Object.assign(oppEngine('ev', 240, 'none', 'mag', 6, 'none', 6, 'long'), { evrev: 'ultra' }),
+    hi: 'Sechs Motoren. 32 000 Umdrehungen. Rechne selbst.', win: 'Physik ist unbestechlich.', lose: 'Faszinierend. Das widerspricht meinen Berechnungen.' },
+  { id: 'w_twins', name: 'Die Rossi-Zwillinge', brand: 'Rossi Gemello V16-H', track: 'japan', dist: 'mile', lvl: 34, react: [0.04, 0.09], skill: 0.98, prize: 4000000, gems: 180, xp: 4000,
+    face: { skin: '#f0c0a0', hair: '#b13e53', style: 'cap', cap: '#1a1c2c', shirt: '#b13e53', glasses: 'sun' },
+    design: oppDesign('hyper', 'chiron', '#b13e53', '#1a1c2c', { stripe: 'twotone', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'slick', ride: -4, spoiler: 'active', glow: '#ff5040' }), engine: Object.assign(oppEngine('v16', 10.0, 'quad', 'mag', 10, 'none', 1, 'long'), { hyb: 'perf' }),
+    hi: 'Wir sind zu zweit. Du bist allein.', win: 'Doppelt hält besser.', lose: 'Zwei gegen einen – und trotzdem verloren.' },
+  { id: 'w_omega', name: 'Omega', brand: 'Omega Prototyp V16 Hyper-H', track: 'volcano', tod: 'night', dist: 'twomile', lvl: 36, react: [0.04, 0.08], skill: 0.99, prize: 10000000, gems: 400, xp: 6000, final: true,
+    face: { skin: '#94b0c2', hair: '#14141c', style: 'slick', shirt: '#14141c', glasses: 'visor' },
+    design: oppDesign('hyper', 'lmp', '#14141c', '#f4f4f4', { stripe: 'none', rim: 'forged', rimColor: '#f4f4f4', tire: 6, tireType: 'pro', ride: -4, spoiler: 'swan', lip: 'carbon', kit: 'wide', glow: '#f4f4f4', paint: 'matte' }), engine: Object.assign(oppEngine('v16', 12.0, 'quad', 'mag', 10, 'none', 1, 'xlong'), { hyb: 'hyper' }),
+    hi: 'Ich bin das Ende der Liste.', win: 'Das Ende bleibt das Ende.', lose: 'Ein neuer Weltmeister. Der Regenbogen gehört dir.' }
+];
+for (const w of WM) OPP_INFO[w.id] = Object.assign({ hi: [w.hi], win: [w.win], lose: [w.lose] }, w.face);
 const career = () => (S.career = S.career || { beat: [] });
-const roundOf = id => (ELITE.some(e => e.id === id) ? ELITE : BOSSES);
+const roundOf = id => (WM.some(e => e.id === id) ? WM : ELITE.some(e => e.id === id) ? ELITE : BOSSES);
 let _cround = null;                                          // gewählte Runde im Karriere-Tab
 function bossState(i, list = BOSSES) {
   const b = list[i], c = career();
   if (c.beat.includes(b.id)) return 'beat';
   if (list === ELITE && !c.gold) return 'champ';
+  if (list === WM && !c.phantom) return 'champ';
   if (i > 0 && !c.beat.includes(list[i - 1].id)) return 'prev';
   if (S.level < b.lvl) return 'lvl';
   return 'open';
@@ -12377,13 +12707,13 @@ ACTIONS.cround = d => { _cround = d.v; rerender(); };
 ACTIONS.cstart = d => {
   const list = roundOf(d.v), i = list.findIndex(b => b.id === d.v), b = list[i]; if (!b) return;
   const st = bossState(i, list);
-  if (st === 'champ') { toast('Die Elite-Runde öffnet sich, wenn du Champion bist.', 'bad'); return; }
+  if (st === 'champ') { toast(list === WM ? 'Die Hypercar-WM öffnet sich, wenn du das Tokio-Phantom geschlagen hast.' : 'Die Elite-Runde öffnet sich, wenn du Champion bist.', 'bad'); return; }
   if (st === 'prev') { toast('Schlag zuerst ' + list[i - 1].name + '.', 'bad'); return; }
   if (st === 'lvl') { toast('Dieser Boss wartet ab Level ' + b.lvl + '.', 'bad'); return; }
   const m = raceEntry(RSEL.modelId); if (!m) return;
   startRace({ player: { design: m.design, engine: m.engine, name: m.name, brand: m.brand, blowAt: m.risk && Math.random() < m.risk ? rand(1.2, 7) : null, salvageId: m.salvage ? m.id : null },
     opp: { design: b.design, engine: b.engine, name: b.name, brand: b.brand, react: b.react, skill: b.skill },
-    dist: b.dist, prize: st === 'beat' ? Math.round(b.prize * 0.15) : b.prize, xp: st === 'beat' ? Math.round(b.xp * 0.3) : b.xp, rep: list === ELITE ? 4 : 2, fee: 0, oppId: b.id, track: b.track, tod: b.tod || (b.track === 'night' ? 'night' : null), career: b.id });
+    dist: b.dist, prize: st === 'beat' ? Math.round(b.prize * 0.15) : b.prize, xp: st === 'beat' ? Math.round(b.xp * 0.3) : b.xp, rep: list === WM ? 6 : list === ELITE ? 4 : 2, fee: 0, oppId: b.id, track: b.track, tod: b.tod || (b.track === 'night' ? 'night' : null), career: b.id });
 };
 /** nach dem Rennen: Fortschritt und Belohnungen */
 function careerAfterRace(cfg, win) {
@@ -12396,10 +12726,11 @@ function careerAfterRace(cfg, win) {
   S.gems = (S.gems || 0) + b.gems;
   let extra = '';
   if (b.final && list === BOSSES) { c.gold = true; extra = `<div class="good" style="margin-top:4px">👑 Du bist der <b>Champion</b>! Neuer Lack freigeschaltet: <b>Champion-Gold</b> (Auto-Designer → Lackart).</div><div class="good">Die <b>Elite-Runde</b> ist jetzt offen: alle Bosse kommen stärker zurück.</div>`; }
+  if (b.final && list === WM) { c.wm = true; extra = `<div class="good" style="margin-top:4px">🏆 <b>WELTMEISTER!</b> Neuer Lack: <b>Weltmeister-Regenbogen</b> – und der WM-Pokal steht in deiner Garage.</div>`; }
   if (b.final && list === ELITE) { c.phantom = true; extra = `<div class="good" style="margin-top:4px">🌙 Du hast das <b>Tokio-Phantom</b> geschlagen! Neuer Lack: <b>Phantom-Chrom</b>.</div>`; }
   checkAchievements();
   const next = list[list.indexOf(b) + 1];
-  return `<div class="card" style="box-shadow:0 0 0 3px var(--yellow)"><b style="color:var(--yellow)">${list === ELITE ? 'ELITE-' : ''}BOSS BESIEGT: ${esc(b.name)}</b> · +${b.gems} Diamanten${extra}
+  return `<div class="card" style="box-shadow:0 0 0 3px var(--yellow)"><b style="color:var(--yellow)">${list === WM ? 'WM-' : list === ELITE ? 'ELITE-' : ''}BOSS BESIEGT: ${esc(b.name)}</b> · +${b.gems} Diamanten${extra}
     ${next ? `<div class="hint">Nächster Rivale: <b>${esc(next.name)}</b> (${esc(TRACKS[next.track].name)}, ab Level ${next.lvl})</div>` : ''}</div>`;
 }
 TABS.career = {
@@ -12407,15 +12738,18 @@ TABS.career = {
   render(el) {
     const c = career();
     if (!raceEntry(RSEL.modelId)) RSEL.modelId = S.models[0].id;
-    const round = _cround || (c.gold ? 'elite' : 'main'), list = round === 'elite' ? ELITE : BOSSES, n = list.filter(b => c.beat.includes(b.id)).length;
-    const nMain = BOSSES.filter(b => c.beat.includes(b.id)).length, nEl = ELITE.filter(b => c.beat.includes(b.id)).length;
-    const bar = round === 'elite'
+    const round = _cround || (c.phantom ? 'wm' : c.gold ? 'elite' : 'main'), list = round === 'wm' ? WM : round === 'elite' ? ELITE : BOSSES, n = list.filter(b => c.beat.includes(b.id)).length;
+    const nMain = BOSSES.filter(b => c.beat.includes(b.id)).length, nEl = ELITE.filter(b => c.beat.includes(b.id)).length, nWm = WM.filter(b => c.beat.includes(b.id)).length;
+    const bar = round === 'wm' ? (n === list.length ? 'WELTMEISTER!' : c.phantom ? 'Acht WM-Gegner auf 500–650-km/h-Niveau – am Ende wartet Omega' : 'Gesperrt: schlag zuerst das Tokio-Phantom')
+      : round === 'elite'
       ? (n === list.length ? 'ELITE-CHAMPION!' : c.gold ? 'Neun Elite-Gegner – am Ende wartet das Tokio-Phantom und sein Phantom-Chrom-Lack' : 'Gesperrt: werde zuerst Champion der Runde 1')
       : (n === list.length ? 'CHAMPION! Weiter in der Elite-Runde' : 'Schlag alle acht Rivalen – der letzte schenkt dir den Champion-Gold-Lack');
-    el.innerHTML = `<h2 class="title">${ico('trophy', 'big')} Karriere – ${round === 'elite' ? 'Elite-Runde' : 'Runde 1'}: ${n} / ${list.length}</h2>
+    el.innerHTML = `<h2 class="title">${ico('trophy', 'big')} Karriere – ${round === 'wm' ? 'Hypercar-WM' : round === 'elite' ? 'Elite-Runde' : 'Runde 1'}: ${n} / ${list.length}</h2>
     <div class="flex" style="margin-bottom:8px">
       <button class="btn ${round === 'main' ? 'yellow' : 'gray'}" data-act="cround" data-v="main">Runde 1 (${nMain}/${BOSSES.length})</button>
-      <button class="btn ${round === 'elite' ? 'yellow' : c.gold ? 'gray' : 'lock'}" data-act="cround" data-v="elite">★ Elite (${c.gold ? nEl + '/' + ELITE.length : 'gesperrt'})</button></div>
+      <button class="btn ${round === 'elite' ? 'yellow' : c.gold ? 'gray' : 'lock'}" data-act="cround" data-v="elite">★ Elite (${c.gold ? nEl + '/' + ELITE.length : 'gesperrt'})</button>
+      <button class="btn ${round === 'wm' ? 'yellow' : c.phantom ? 'gray' : 'lock'}" data-act="cround" data-v="wm">🏆 Hypercar-WM (${c.phantom ? nWm + '/' + WM.length : 'gesperrt'})</button></div>
+    ${round === 'wm' && c.phantom ? `<div class="card" style="box-shadow:0 0 0 3px var(--yellow)"><b>WM-Tipp:</b> Hier fahren Hybrid-V16, Quad-Turbos und Sechs-Motor-E-Autos. Du brauchst Top-Forschung (Motoroptimierung IV/V, Traktionskontrolle, Pro-Slicks) und für die 2-Meilen-Rennen die Übersetzung <b>Extra lang</b>.</div>` : ''}
     ${round === 'elite' && c.gold ? `<div class="card" style="box-shadow:0 0 0 3px var(--cyan, #73eff7)"><b>Tipp für die Elite:</b> Diese Gegner fahren die 1/4 Meile in 12 bis 10 Sekunden. Das schaffst du nur mit <b>Allrad (AWD)</b> oder <b>Elektro</b> – mit Hinterradantrieb drehen die Reifen zu stark durch. Schau im Auto-Designer auf die 1/4-Meilen-Zeit.</div>` : ''}
     <div class="panel"><div class="pbar"><i style="width:${n / list.length * 100}%"></i><em>${bar}</em></div>
       <div class="flex" style="margin-top:6px"><span class="lbl" style="margin:0">Dein Auto</span><select data-inp="rcar" style="flex:1">${raceOptions(RSEL.modelId)}</select></div></div>
@@ -12425,8 +12759,8 @@ TABS.career = {
       const hide = st === 'prev' || st === 'champ';
       return `<div class="card ${hide || st === 'lvl' ? 'locked' : ''}" ${b.final ? 'style="box-shadow:0 0 0 3px var(--red)"' : ''}>
         <div class="flex">${faceImg(b.id, 48)}<div style="flex:1"><b style="font-size:16px">${i + 1}. ${esc(b.name)}</b> ${badge}<div class="hint" style="margin:0">${esc(T.name)} · ${distOf(b.dist).short} · ${esc(b.brand)} · ${oc.ps} PS · 1/4 ${oc.t14.toFixed(1)} s</div></div></div>
-        <div style="background:#22263a;margin:6px 0"><img src="${carThumbURL(b.design, b.brand)}" style="width:100%;image-rendering:pixelated;display:block"></div>
-        ${hide ? `<div class="hint">${st === 'champ' ? 'Öffnet sich, wenn du Champion der Runde 1 bist.' : 'Schlag zuerst den Boss davor.'}</div>` : `<div class="hint" style="color:var(--text)"><i>„${esc(st === 'beat' ? b.lose : b.hi)}“</i></div>`}
+        <div style="background:#22263a;margin:6px 0"><img ${carThumbLazy(b.design, b.brand)} style="width:100%;image-rendering:pixelated;display:block"></div>
+        ${hide ? `<div class="hint">${st === 'champ' ? (list === WM ? 'Öffnet sich nach dem Sieg über das Tokio-Phantom.' : 'Öffnet sich, wenn du Champion der Runde 1 bist.') : 'Schlag zuerst den Boss davor.'}</div>` : `<div class="hint" style="color:var(--text)"><i>„${esc(st === 'beat' ? b.lose : b.hi)}“</i></div>`}
         <div class="flex"><span class="tag g">${fmtMoney(b.prize)}</span><span class="tag y">+${b.gems} 💎</span><span class="tag">${b.xp} XP</span><span class="sp"></span>
           <button class="btn ${st === 'open' ? 'green' : st === 'beat' ? 'gray' : 'lock'}" data-act="cstart" data-v="${b.id}">${st === 'beat' ? 'Revanche' : 'Herausfordern'}</button></div></div>`;
     }).join('')}</div>`;

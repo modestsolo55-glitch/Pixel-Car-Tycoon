@@ -162,6 +162,16 @@ function drawGarageDecoLive(ctx, t, d) {
     ctx.fillStyle = '#a7f070'; ctx.fillRect(170 + Math.round(Math.sin(t * 2) * 6), 59, 3, 2);
     if (Math.floor(t * 2) % 2) { ctx.fillStyle = 'rgba(255,75,85,0.5)'; ctx.fillRect(160, 38, 22, 6); }
   }
+  if (S && S.career && S.career.wm) {                     // WM-Pokal an der Wand (Sockel + goldener Pokal mit Regenbogen-Glanz)
+    const x = 96, y = 16;
+    ctx.fillStyle = '#2a2b33'; ctx.fillRect(x - 7, y + 16, 15, 3); ctx.fillStyle = '#5d275d'; ctx.fillRect(x - 5, y + 13, 11, 3);
+    ctx.fillStyle = '#b8862a'; ctx.fillRect(x - 1, y + 9, 3, 4);
+    ctx.fillStyle = '#ffcd75'; ctx.fillRect(x - 5, y, 11, 2); ctx.fillRect(x - 4, y + 2, 9, 4); ctx.fillRect(x - 3, y + 6, 7, 2); ctx.fillRect(x - 1, y + 8, 3, 1);
+    ctx.fillStyle = '#d4a640'; ctx.fillRect(x - 7, y + 1, 2, 4); ctx.fillRect(x + 6, y + 1, 2, 4);
+    const sh = (t * 0.8) % 3; ctx.fillStyle = `hsla(${(t * 90) % 360},90%,80%,0.9)`; ctx.fillRect(x - 3 + Math.floor(sh * 3), y + 1, 1, 4);
+    if (Math.sin(t * 3) > 0.7) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, y - 2, 1, 1); ctx.fillRect(x + 2, y - 1, 3, 1); ctx.fillRect(x + 3, y, 1, 1); }
+    cxText(ctx, 'WM', x + 0.5, y + 14, '#ffcd75', 1, 'c');
+  }
   if (sel.light === 'neon') {
     const fl = Math.sin(t * 17) > 0.96 ? 0.4 : 1;
     ctx.save(); ctx.globalAlpha = fl;

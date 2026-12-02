@@ -103,6 +103,8 @@ ACTIONS.gameMenu = () => {
       <button class="btn green" data-act="saveNow">${ico('check')} Jetzt speichern</button>
       <button class="btn" data-act="exportSave">${ico('box')} Spielstand exportieren</button>
       <button class="btn" data-act="importSave">${ico('box')} Spielstand importieren</button>
+      <button class="btn" data-act="copySaveCode">${ico('box')} Sicherungs-Code kopieren</button>
+      <button class="btn" data-act="pasteSaveCode">${ico('box')} Code einfügen</button>
       <button class="btn ${SFX.on ? 'yellow' : 'gray'}" data-act="sfxToggle2">${SFX.on ? 'Ton: AN' : 'Ton: AUS'}</button>
       <button class="btn" data-act="cinemaNow">${ico('star')} Kino-Modus starten</button>
       <button class="btn ${cinemaOn() ? 'yellow' : 'gray'}" data-act="cinemaToggle">Kino bei Pause: ${cinemaOn() ? 'AN' : 'AUS'}</button>
@@ -110,6 +112,7 @@ ACTIONS.gameMenu = () => {
       <button class="btn orange" data-act="newGame">Neues Spiel</button>
       ${u ? `<button class="btn red" data-act="logout">${u.guest ? 'Zum Startbildschirm (Konto erstellen)' : 'Abmelden (' + esc(u.name) + ')'}</button>` : ''}
     </div>
+    <div class="hint">Letzte Sicherung: <b>${typeof backupAgeText === 'function' ? backupAgeText() : '?'}</b>${typeof isIOS === 'function' && isIOS() && !isStandalone() ? ' · <span class="warn">iPhone: Spiel zum Home-Bildschirm hinzufügen, sonst löscht Safari nach 7 Tagen ohne Besuch den Spielstand!</span>' : ''}</div>
     <div class="hint">Automatisch gespeichert wird alle 15 Sekunden – aber nur in diesem Browser. Mit <b>Exportieren</b> bekommst du eine Datei als Sicherung, die du auch auf einem anderen Computer wieder <b>importieren</b> kannst.</div>
     <div class="hint">Tempo: Leertaste = Pause, Tasten 1 / 2 / 3 = 1x / 2x / 5x.</div>
     <div class="flex" style="margin-top:8px"><span class="sp"></span><button class="btn gray" data-act="close">Schliessen</button></div>

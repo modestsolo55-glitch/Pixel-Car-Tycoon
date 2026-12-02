@@ -364,7 +364,7 @@ function checkAchievements() {
     shiftall: !!st.perfAll, shift100: (st.perfShifts || 0) >= 100, q9: st.best14 > 0 && st.best14 < 9,
     kmh400: S.models.some(m => carOf(m).top >= 400), kmh500: S.models.some(m => carOf(m).top >= 500),
     v16: S.engines.some(e => e.type === 'v16'), hyhyper: S.engines.some(e => e.hyb === 'hyper'), ev6: S.engines.some(e => e.type === 'ev' && (e.motors | 0) >= 6),
-    dirt1: !!(S.dirt && S.dirt.wins >= 1), dirt5: !!(S.dirt && S.dirt.wins >= 5), counter5: (st.counters || 0) >= 5, test3: (st.tests || 0) >= 3
+    dirt1: !!(S.dirt && S.dirt.wins >= 1), dirt5: !!(S.dirt && S.dirt.wins >= 5), counter5: (st.counters || 0) >= 5, wm: !!(S.career && S.career.wm), test3: (st.tests || 0) >= 3
   };
   for (const a of ACHIEVEMENTS) {
     if (S.ach.includes(a.id) || !cond[a.id]) continue;
@@ -375,6 +375,7 @@ function checkAchievements() {
     toast(`${ico('trophy')} Erfolg: <b>${a.name}</b>${a.reward ? ' +' + fmtMoney(a.reward) : ''}`, 'good', 5000);
   }
   checkGoals();
+  if (typeof discoverCheck === 'function') discoverCheck();
 }
 
 // ---------- Werbe-Vorschau ----------

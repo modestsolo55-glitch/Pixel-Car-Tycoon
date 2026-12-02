@@ -257,7 +257,7 @@ TABS.ach = {
   title: 'Erfolge', icon: 'trophy',
   render(el) {
     el.innerHTML = `<h2 class="title">${ico('trophy', 'big')} Ziele & Erfolge</h2>
-    <div class="row"><div class="col">${dailyPanelHTML()}${goalsPanelHTML()}</div><div class="col">${prestigePanelHTML()}${typeof showPanelHTML === 'function' ? showPanelHTML() : ''}</div></div>
+    <div class="row"><div class="col">${typeof discoverPanelHTML === 'function' ? discoverPanelHTML() : ''}${dailyPanelHTML()}${goalsPanelHTML()}</div><div class="col">${prestigePanelHTML()}${typeof showPanelHTML === 'function' ? showPanelHTML() : ''}</div></div>
     ${hallPanelHTML()}
     <h3 class="sect">${ico('trophy')} Erfolge (${S.ach.length}/${ACHIEVEMENTS.length})</h3>
     <div class="cards">${ACHIEVEMENTS.map(a => { const ok = S.ach.includes(a.id);
@@ -336,11 +336,13 @@ TABS.race = {
         </div>
       </div>
       <div class="col">
+        ${typeof weeklyPanelHTML === 'function' ? weeklyPanelHTML() : ''}
         <div class="panel"><h3>${ico('trophy')}Gegner</h3>
-          ${OPPONENTS.map(o => {
+          <div class="hint" style="margin-top:0">Gegner, die du oft schlägst, rüsten auf: nach je 3 Siegen eine Stufe ★ stärker – mit mehr Preisgeld.</div>
+          ${OPPONENTS.map(o0 => { const o = typeof oppLive === 'function' ? oppLive(o0) : o0;
             const oc = computeCar(o.design, o.engine), ot = distTime(oc, RSEL.dist), locked = S.level < o.lvl;
             const prize = Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1));
-            return `<div class="card ${locked ? 'locked' : ''}"><div class="flex">${faceImg(o.id, 44)}<img src="${carThumbURL(o.design, o.brand)}" style="width:110px;image-rendering:pixelated;background:#22263a">
+            return `<div class="card ${locked ? 'locked' : ''}"><div class="flex">${faceImg(o.id, 44)}<img ${carThumbLazy(o.design, o.brand)} style="width:110px;image-rendering:pixelated;background:#22263a">
               <div style="flex:1"><b>${o.name}</b><div class="hint" style="margin:0">${o.brand} · ${oc.ps} PS · ca. ${ot.toFixed(2)} s</div>
               <div><span class="tag">Lvl ${o.lvl}</span><span class="tag r">Start ${fmtMoney(o.fee)}</span><span class="tag g">Preis ${fmtMoney(prize)}</span><span class="tag y">${o.xp} XP</span></div>
               ${locked ? '' : `<div class="hint" style="margin:2px 0 0;color:var(--text)"><i>„${esc(oppQuote(o.id, 'hi'))}“</i></div>`}

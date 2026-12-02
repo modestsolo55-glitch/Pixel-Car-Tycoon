@@ -1,0 +1,192 @@
+<title>AutoTycoon Bestenliste</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: Startampel-Kopf, darunter Eintragen + Tafel mit Distanz-Reitern – wie die Anzeigetafel am Dragstrip */
+:root {
+  --bg: #12131f; --panel: #1d2033; --line: #333c57; --fg: #e8ecf4; --muted: #94b0c2;
+  --gold: #ffcd75; --cyan: #73eff7; --green: #a7f070; --red: #ff7b8a;
+  --display: 'Press Start 2P', 'Courier New', monospace; --body: 'Inter', system-ui, sans-serif; --pixel: 'Pixelify Sans', 'Inter', sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); margin: 0; }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 18px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 16px; }
+header { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.tree { display: grid; gap: 4px; padding: 6px; background: #0b0c14; border: 2px solid var(--line); }
+.tree i { width: 14px; height: 14px; border-radius: 50%; background: #2a2b36; display: block; }
+.tree i.a { background: var(--gold); } .tree i.g { background: var(--green); box-shadow: 0 0 10px var(--green); }
+h1 { font-family: var(--display); font-size: clamp(16px, 4vw, 24px); color: var(--gold); margin: 0; line-height: 1.4; text-wrap: balance; text-shadow: 3px 3px 0 #000; }
+.sub { color: var(--muted); margin: 4px 0 0; font-size: 14px; }
+.panel { background: var(--panel); border: 2px solid var(--line); padding: 14px; min-width: 0; }
+h2 { font-family: var(--display); font-size: 12px; color: var(--cyan); margin: 0 0 10px; letter-spacing: .5px; }
+.row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+@media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+label { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+input, textarea, select { font: 13px var(--body); background: #0b0c14; color: var(--fg); border: 2px solid var(--line); padding: 8px; width: 100%; }
+textarea { height: 74px; font-family: ui-monospace, monospace; font-size: 11px; resize: vertical; }
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+button { font: 11px var(--display); padding: 10px 14px; border: 0; cursor: pointer; background: #38b764; color: #0b0c14; box-shadow: inset -3px -3px 0 rgba(0,0,0,.3); }
+button[disabled] { opacity: .45; cursor: default; }
+.actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.msg { font-size: 13px; color: var(--muted); }
+.msg.ok { color: var(--green); } .msg.bad { color: var(--red); }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+.tabs button { background: #262b44; color: var(--muted); font-size: 10px; padding: 8px 10px; }
+.tabs button[aria-selected="true"] { background: var(--gold); color: #12131f; }
+.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.filters select { width: auto; }
+.board { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
+th { text-align: left; font: 9px var(--display); color: var(--muted); padding: 8px 6px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+td { padding: 8px 6px; border-bottom: 1px solid #262b44; white-space: nowrap; }
+td.t { font-family: var(--pixel); font-size: 17px; color: var(--gold); }
+td.rk { font-family: var(--display); font-size: 11px; color: var(--muted); width: 36px; }
+tr.p1 td.rk { color: var(--gold); } tr.p2 td.rk { color: #c8ccd4; } tr.p3 td.rk { color: #d08850; }
+tr.me td { background: rgba(115,239,247,.08); }
+.small { color: var(--muted); font-size: 12px; }
+.empty { padding: 22px 8px; text-align: center; color: var(--muted); }
+ol.how { margin: 0; padding-left: 20px; line-height: 1.7; font-size: 14px; }
+ol.how b { color: var(--gold); }
+@media (prefers-reduced-motion: no-preference) { .tree i.g { animation: blink 1.6s infinite; } @keyframes blink { 50% { opacity: .5; } } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="tree" aria-hidden="true"><i class="a"></i><i class="a"></i><i class="g"></i></div>
+    <div><h1>AutoTycoon Bestenliste</h1><p class="sub">Bestzeiten aus dem Spiel – wer hat das schnellste Auto?</p></div>
+  </header>
+
+  <div class="row">
+    <section class="panel" aria-labelledby="how-h">
+      <h2 id="how-h">So trägst du ein</h2>
+      <ol class="how">
+        <li>Im Spiel: <b>Rennen → Bestzeiten</b></li>
+        <li><b>„Code für Online-Bestenliste kopieren“</b></li>
+        <li>Hier einfügen, Namen wählen, <b>Eintragen</b></li>
+      </ol>
+      <p class="small">Neue Bestzeiten? Einfach den neuen Code einfügen – dein Eintrag wird ersetzt.</p>
+    </section>
+    <section class="panel" aria-labelledby="add-h">
+      <h2 id="add-h">Deine Zeiten eintragen</h2>
+      <label for="nick">Dein Fahrername
+        <input id="nick" maxlength="20" placeholder="z. B. NitroNina" autocomplete="nickname"></label>
+      <label for="code" style="margin-top:8px">Code aus dem Spiel (beginnt mit ATREC1:)
+        <textarea id="code" placeholder="ATREC1:…"></textarea></label>
+      <div class="actions"><button id="save" type="button" disabled>Eintragen</button><span id="msg" class="msg" role="status"></span></div>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="board-h">
+    <h2 id="board-h">Rangliste</h2>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="filters"><label for="trk" style="display:flex;gap:6px;align-items:center">Strecke <select id="trk"><option value="">Alle Strecken (beste Zeit je Fahrer)</option></select></label><span id="count" class="small"></span></div>
+    <div class="board"><table><thead id="thead"></thead><tbody id="rows"><tr><td colspan="7" class="empty">Lade Bestenliste …</td></tr></tbody></table></div>
+    <p class="small" id="note">Zeiten ohne Reaktionszeit, so wie sie im Spiel auf der Bestzeiten-Tafel stehen.</p>
+  </section>
+</div>
+
+<script>
+const DISTS = [['eighth', '1/8 Meile'], ['quarter', '1/4 Meile'], ['half', '1/2 Meile'], ['mile', '1 Meile'], ['twomile', '2 Meilen'], ['arena', 'Duell-Arena']];
+const $ = id => document.getElementById(id);
+let rows = [], myId = null, tab = 'quarter', db = null, canWrite = null;
+try { tab = localStorage.getItem('atb_tab') || tab; $('nick').value = localStorage.getItem('atb_nick') || ''; } catch (e) {}
+
+/** Code aus dem Spiel lesen und prüfen (alles daraus ist fremde Eingabe) */
+function parseCode(txt) {
+  const t = String(txt || '').trim();
+  if (!t.startsWith('ATREC1:')) return null;
+  try {
+    const bin = atob(t.slice(7)), bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    const d = JSON.parse(new TextDecoder().decode(bytes));
+    const ok = new Set(DISTS.map(x => x[0]));
+    const recs = (Array.isArray(d.records) ? d.records : []).slice(0, 80).map(r => ({
+      track: String(r.track || '').slice(0, 40), dist: String(r.dist || ''), et: +r.et, trap: Math.round(+r.trap || 0), car: String(r.car || '').slice(0, 30), ps: Math.round(+r.ps || 0)
+    })).filter(r => ok.has(r.dist) && r.dist !== 'arena' && r.et > 1 && r.et < 300 && r.track);
+    return { company: String(d.company || '').slice(0, 30), records: recs, arena: Math.max(0, Math.min(5000, Math.round(+d.arena || 0))), wm: !!d.wm };
+  } catch (e) { return null; }
+}
+function updateSaveBtn() {
+  const p = parseCode($('code').value), n = $('nick').value.trim();
+  $('save').disabled = !(p && n && db && myId && canWrite !== false);
+  const m = $('msg');
+  if ($('code').value.trim() && !p) { m.textContent = 'Das ist kein gültiger Code aus dem Spiel.'; m.className = 'msg bad'; }
+  else if (p) { m.textContent = `${p.records.length} Bestzeiten von „${p.company || '?'}“ erkannt.`; m.className = 'msg'; }
+  else { m.textContent = ''; m.className = 'msg'; }
+}
+$('code').addEventListener('input', updateSaveBtn);
+$('nick').addEventListener('input', () => { try { localStorage.setItem('atb_nick', $('nick').value); } catch (e) {} updateSaveBtn(); });
+$('save').addEventListener('click', async () => {
+  const p = parseCode($('code').value), nick = $('nick').value.trim().slice(0, 20);
+  if (!p || !nick || !db || !myId) return;
+  $('save').disabled = true; $('msg').textContent = 'Speichere …'; $('msg').className = 'msg';
+  try {
+    await db.collection('board').doc(myId).set({ nick, company: p.company, records: p.records, arena: p.arena, wm: p.wm, updated: new Date().toISOString() });
+    $('msg').textContent = 'Eingetragen! Du stehst jetzt in der Rangliste.'; $('msg').className = 'msg ok'; $('code').value = '';
+  } catch (e) {
+    if (e && e.code === 'invalid_argument') { canWrite = false; $('msg').textContent = 'Du hast hier nur Leserechte. Bitte den Besitzer, dich als Bearbeiter einzuladen.'; }
+    else $('msg').textContent = 'Speichern hat nicht geklappt (' + (e && e.code || 'Fehler') + '). Bitte später nochmal.';
+    $('msg').className = 'msg bad';
+  }
+  updateSaveBtn();
+});
+
+function renderTabs() {
+  const el = $('tabs'); el.textContent = '';
+  for (const [k, name] of DISTS) {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === tab)); b.textContent = name;
+    b.addEventListener('click', () => { tab = k; try { localStorage.setItem('atb_tab', k); } catch (e) {} renderTabs(); render(); });
+    el.appendChild(b);
+  }
+}
+function td(text, cls) { const c = document.createElement('td'); c.textContent = text; if (cls) c.className = cls; return c; }
+function head(cols) { const tr = document.createElement('tr'); cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; tr.appendChild(th); }); $('thead').textContent = ''; $('thead').appendChild(tr); }
+function render() {
+  const body = $('rows'); body.textContent = '';
+  const trkSel = $('trk'), cur = trkSel.value;
+  // Streckenliste für diese Distanz
+  const tracks = [...new Set(rows.flatMap(r => (r.records || []).filter(x => x.dist === tab).map(x => x.track)))].sort();
+  trkSel.textContent = ''; const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Alle Strecken (beste Zeit je Fahrer)'; trkSel.appendChild(o0);
+  tracks.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; trkSel.appendChild(o); });
+  trkSel.value = tracks.includes(cur) ? cur : ''; trkSel.parentElement.hidden = tab === 'arena';
+  let list = [];
+  if (tab === 'arena') {
+    head(['#', 'Fahrer', 'Firma', 'Arena-Punkte', 'WM']);
+    list = rows.filter(r => r.arena > 0).map(r => ({ r, v: r.arena })).sort((a, b) => b.v - a.v);
+    list.forEach((x, i) => { const tr = document.createElement('tr'); tr.className = (i < 3 ? 'p' + (i + 1) : '') + (x.r.id === myId ? ' me' : '');
+      [td(String(i + 1), 'rk'), td(x.r.nick), td(x.r.company), td(String(x.v), 't'), td(x.r.wm ? '🏆 Weltmeister' : '')].forEach(c => tr.appendChild(c)); body.appendChild(tr); });
+  } else {
+    head(['#', 'Fahrer', 'Zeit', 'km/h', 'Auto', 'PS', 'Strecke']);
+    const tf = trkSel.value;
+    for (const r of rows) {
+      const cand = (r.records || []).filter(x => x.dist === tab && (!tf || x.track === tf));
+      if (!cand.length) continue;
+      const best = cand.reduce((a, b) => (b.et < a.et ? b : a));
+      list.push({ r, best });
+    }
+    list.sort((a, b) => a.best.et - b.best.et);
+    list.forEach((x, i) => { const tr = document.createElement('tr'); tr.className = (i < 3 ? 'p' + (i + 1) : '') + (x.r.id === myId ? ' me' : '');
+      [td(String(i + 1), 'rk'), td(x.r.nick + (x.r.wm ? ' 🏆' : '')), td(x.best.et.toFixed(3) + ' s', 't'), td(String(x.best.trap)), td(x.best.car), td(String(x.best.ps)), td(x.best.track)].forEach(c => tr.appendChild(c)); body.appendChild(tr); });
+  }
+  if (!list.length) { const tr = document.createElement('tr'); const c = td(rows.length ? 'Auf dieser Distanz hat noch niemand eine Zeit.' : 'Noch keine Einträge – sei der Erste! Code im Spiel kopieren und oben einfügen.', 'empty'); c.colSpan = 7; tr.appendChild(c); body.appendChild(tr); }
+  $('count').textContent = rows.length ? rows.length + ' Fahrer eingetragen' : '';
+}
+$('trk').addEventListener('change', render);
+renderTabs(); render();
+
+(async () => {
+  const user = await window.claude?.use?.('user');
+  db = await window.claude?.use?.('db');
+  if (!db) { $('rows').textContent = ''; const tr = document.createElement('tr'); const c = td('Die Bestenliste ist hier gerade nicht erreichbar. Öffne die Seite angemeldet bei claude.ai.', 'empty'); c.colSpan = 7; tr.appendChild(c); $('rows').appendChild(tr); return; }
+  try { myId = user ? await user.id() : null; } catch (e) { myId = null; }
+  try { const w = user && user.can ? await user.can('data.write') : null; if (w === false) canWrite = false; } catch (e) {}
+  if (!myId || canWrite === false) { $('msg').textContent = 'Du kannst die Liste ansehen. Zum Eintragen braucht es Schreibrechte (vom Besitzer der Seite).'; $('msg').className = 'msg'; }
+  let timer = setTimeout(() => { $('note').textContent = 'Die Daten sind gerade nicht erreichbar – eventuell veraltet.'; }, 10000);
+  db.collection('board').onSnapshot(snap => {
+    rows = snap.docs.filter(d => d.exists).map(d => Object.assign({ id: d.id }, d.data()));
+    if (!snap.metadata.fromCache) { clearTimeout(timer); $('note').textContent = 'Zeiten ohne Reaktionszeit, so wie sie im Spiel auf der Bestzeiten-Tafel stehen.'; }
+    render(); updateSaveBtn();
+  }, () => { clearTimeout(timer); $('note').textContent = 'Die Bestenliste konnte nicht geladen werden.'; });
+  updateSaveBtn();
+})();
+</script>
