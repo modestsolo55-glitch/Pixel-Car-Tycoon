@@ -114,7 +114,10 @@ function computeEngine(e) {
   const idle = isEV ? 0 : 900;
   const u0 = isEV ? 6600 / red : isHy ? 0.4 : ind.u0;
   // Normierte Drehmomentkurve f(u), u = rpm/red
-  const fIce = u => Math.max(0.25, 1 - 1.15 * Math.pow(u - u0, 2) / Math.pow(Math.max(u0, 1 - u0), 2) * 0.55);
+  // Unter dem Drehmoment-Maximum wie bisher; darüber fällt es so ab, dass die LEISTUNG bei ~90 % der Drehzahlgrenze
+  // am grössten ist und bis zum Begrenzer fast oben bleibt – Schalten kurz vor Rot ist damit wirklich optimal.
+  const kHi = 1 / (Math.pow(0.9 - u0, 2) + 1.8 * (0.9 - u0));
+  const fIce = u => Math.max(0.25, u <= u0 ? 1 - 1.15 * Math.pow(u - u0, 2) / Math.pow(Math.max(u0, 1 - u0), 2) * 0.55 : 1 - kHi * Math.pow(u - u0, 2));
   // Hybrid: der E-Motor füllt den unteren Drehzahlbereich (volles Drehmoment ab Standgas, kein Turboloch)
   const f = isEV ? (u => u < u0 ? 1 : u0 / u) : isHy ? (u => Math.max(fIce(u), u < 0.5 ? 0.92 : 0.92 - (u - 0.5) * 1.2)) : fIce;
   let best = 0, bestU = 0.8;
@@ -193,6 +196,7 @@ function computeCar(d, engOverride) {
     + (cage ? 2500 : 0) + (I.ambient !== 'none' ? 400 : 0) + (d.stripe !== 'none' ? 250 : 0) + (d.sticker !== 'none' ? 150 : 0) + kit.cost + (glow ? 600 : 0) + (d.banner ? 80 : 0);
   const prodCost = Math.round((B.cost + E.cost + partsCost) * costMul);
   const car = {
+    tc: has('tun_tc2') ? 1.01 : has('tun_tc') ? 1.05 : 0,
     B, E, weight, mass: weight + 75, ps: E.ps, nm: E.nm, cd, area: B.area, cl, grip, drive, wd, comfort, safety, rel, style, cons,
     prac: B.prac, prodCost, cls: B.cls, isEV: E.isEV, interior: I, nos: E.nos, launch: tt.launch, tireWet: tt.wet, tireType: d.tireType || 'street'
   };
@@ -244,8 +248,8 @@ class Vehicle {
     const u = this.rpm / E.red;
     let q = 'good';
     if (this.limiterT > 0.12) q = 'late';
-    else if (u >= 0.86 && u <= 0.985) q = 'perfect';
-    else if (u < 0.72) q = 'early';
+    else if (u >= SHIFT_PERFECT) q = 'perfect';                  // kurz vor der roten Zone (bis in den Begrenzer)
+    else if (u < 0.75) q = 'early';
     this.gear++; this.shiftT = E.shiftTime * (q === 'perfect' ? 0.6 : q === 'late' ? 1.6 : 1);
     this.boost *= 0.8;                                             // Schubumluftventil: etwas Ladedruck geht beim Schalten verloren
     if (q === 'perfect') this.bonusT = 1.2;
@@ -305,9 +309,10 @@ class Vehicle {
     const down = 0.5 * 1.2 * c.cl * c.area * this.v * this.v;
     const heatF = this.heat < 0.85 ? 0.82 + 0.25 * this.heat : 1.03 - (this.heat - 0.85) * 0.4;
     const Fmax = (c.grip + (c.launch || 0) * clamp(1 - this.v / 25, 0, 1)) * heatF * (m * g + down) * wd;   // Drag-Reifen: Zusatz-Grip beim Start
+    if (c.tc && Fdrive > Fmax * c.tc) Fdrive = Fmax * c.tc;          // Traktionskontrolle regelt die Kraft an der Haftgrenze
     let F = Fdrive;
     if (Fdrive > Fmax) {
-      this.slip = clamp((Fdrive - Fmax) / Fmax, 0.15, 1); F = Fmax * (0.97 - 0.17 * this.slip);   // durchdrehende Reifen haften schlechter
+      this.slip = clamp((Fdrive - Fmax) / Fmax, c.tc ? 0.02 : 0.15, 1); F = Fmax * (0.97 - 0.17 * this.slip);   // durchdrehende Reifen haften schlechter
       this.heat = Math.min(1.1, this.heat + dt * 0.25 * this.slip);
       if (this.locked) this.rpm = Math.min(E.red, this.rpm + dt * 2500 * this.slip);
     } else this.slip = Math.max(0, this.slip - dt * 4);
@@ -327,7 +332,7 @@ class Vehicle {
 const _simCache = new Map();
 /** Rennsimulation (teuer) – Ergebnis pro Fahrzeug-Kennwerten zwischenspeichern */
 function simulateRun(car, launchU, opt = {}) {
-  const E = car.E, key = [car.ps, car.nm, car.weight, car.mass, car.cd, car.area, car.cl, car.grip, car.drive, car.wd, E.red, E.idle, E.peakU, E.type, E.disp, E.ratios.join(','), E.final, E.shiftTime, E.ind, car.nos ? car.nos.mul + ':' + car.nos.dur : 0,
+  const E = car.E, key = [car.ps, car.nm, car.weight, car.mass, car.cd, car.area, car.cl, car.grip, car.drive, car.wd, car.tc, E.red, E.idle, E.peakU, E.type, E.disp, E.ratios.join(','), E.final, E.shiftTime, E.ind, car.nos ? car.nos.mul + ':' + car.nos.dur : 0,
     launchU, opt.heat, opt.nos, has('tun_radials') ? 1 : 0, car.launch || 0].join('|');
   const hit = _simCache.get(key); if (hit) return hit;
   const res = simulateRunRaw(car, launchU, opt);

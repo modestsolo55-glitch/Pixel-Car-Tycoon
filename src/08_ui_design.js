@@ -269,6 +269,16 @@ function fixEngineDraft() {
   else { e.evrev = 'std'; if (e.type === 'hybrid' || !HYBRID_KITS[e.hyb] || (HYBRID_KITS[e.hyb].tech && !has(HYBRID_KITS[e.hyb].tech))) e.hyb = 'none'; }
   e.gears = clamp(e.gears | 0, 4, maxGears());
 }
+/** Antriebsart wählen: Verbrenner / Hybrid (Verbrenner bleibt, E-Motor kommt dazu) / Elektro */
+ACTIONS.emode = d => {
+  const e = S.engDraft, m = d.v, setType = t => { e.type = t; const T = ENGINE_TYPES[t]; e.disp = t === 'ev' ? 70 : Math.round((T.dmin + (T.dmax - T.dmin) * 0.4) * 10) / 10; };
+  if (m === 'ev') setType('ev');
+  else {
+    if (e.type === 'ev' || e.type === 'hybrid') setType('i4');
+    e.hyb = m === 'hyb' ? (e.hyb && e.hyb !== 'none' ? e.hyb : 'full') : 'none';
+  }
+  fixEngineDraft(); rerender();
+};
 ACTIONS.eset = d => {
   const v = conv(d.v, d.t);
   S.engDraft[d.k] = v;
@@ -354,7 +364,10 @@ TABS.engine = {
       </div>
       <div class="col" style="flex:1 1 340px">
         <div class="panel"><h3>${ico('engine')}Motortyp</h3>
-          ${optBtns('eset', 'type', Object.entries(ENGINE_TYPES).map(([k, t]) => [k, t.name, t.tech]), e.type)}
+          <div class="lbl">Antrieb</div>${optBtns('emode', 'mode', [['ice', 'Verbrenner'], ['hyb', 'Hybrid', 'eng_hybrid'], ['ev', 'Elektro', 'eng_ev']], engMode(e))}
+          ${isEV ? '' : `<div class="lbl">${engMode(e) === 'hyb' ? 'Welcher Verbrenner steckt im Hybrid?' : 'Motor'}</div>${optBtns('eset', 'type', Object.entries(ENGINE_TYPES).filter(([k]) => k !== 'ev' && (k !== 'hybrid' || e.type === 'hybrid')).map(([k, t]) => [k, t.name, t.tech]), e.type)}`}
+          ${engMode(e) === 'hyb' && e.type !== 'hybrid' ? `<div class="lbl">E-Motor dazu</div>${optBtns('eset', 'hyb', Object.entries(HYBRID_KITS).filter(([k]) => k !== 'none').map(([k, t]) => [k, `${t.name} +${Math.round(t.kw * 1.36)} PS`, t.tech]), e.hyb)}
+            <div class="hint">Der E-Motor hilft dem Verbrenner: volle Kraft ab Standgas, kein Turboloch für den E-Anteil${(HYBRID_KITS[e.hyb] || {}).awd ? ' · <b>E-Allrad</b> (E-Achse vorne)' : ' · ohne E-Allrad'}.</div>` : ''}
           <div class="lbl">${isEV ? 'Batterie' : 'Hubraum'}: <span id="lbl-edisp">${engRangeLabel('disp', e.disp)}</span></div>
           <input type="range" min="${T.dmin}" max="${isEV ? evMaxKw() : T.dmax}" step="${isEV ? 5 : 0.1}" value="${e.disp}" data-inp="erange" data-k="disp">
           ${isEV && evMaxKw() < 300 ? `<div class="hint">${ico('lock')} Mehr Leistung pro Motor: ${techLabel(evMaxKw() < 200 ? 'eng_ev800' : 'eng_evsolid')}</div>` : ''}
@@ -367,9 +380,7 @@ TABS.engine = {
           <div class="lbl">Auspuff</div>${optBtns('eset', 'exh', Object.entries(EXHAUSTS).map(([k, t]) => [k, t.name, t.tech]), e.exh)}
           <div class="lbl">NOS-System</div>${optBtns('eset', 'nos', Object.entries(NOS_TYPES).map(([k, t]) => [k, t.name, t.tech]), e.nos)}
         </div>`}
-        ${isEV || e.type === 'hybrid' ? '' : `<div class="panel"><h3>${ico('nos')}Hybrid-Modul</h3>
-          ${optBtns('eset', 'hyb', Object.entries(HYBRID_KITS).map(([k, t]) => [k, t.kw ? `${t.name} +${Math.round(t.kw * 1.36)} PS` : t.name, t.tech]), e.hyb || 'none')}
-          <div class="hint">Ein E-Motor hilft dem Verbrenner: volle Kraft ab Standgas, kein Turboloch für den E-Anteil${(HYBRID_KITS[e.hyb] || {}).awd ? ' · <b>E-Allrad</b>' : ''}. Ab Voll-Hybrid treibt eine E-Achse vorne mit an (Allrad).</div></div>`}
+
         ${isEV ? `<div class="panel"><h3>${ico('wrench')}Material</h3>${optBtns('eset', 'mat', Object.entries(MATERIALS).map(([k, t]) => [k, t.name, t.tech]), e.mat)}<div class="hint">Beim E-Antrieb beeinflusst das Material nur Kosten und Look.</div></div>` : ''}
         <div class="panel"><h3>${ico('wrench')}Getriebe</h3>
           ${isEV ? `<div class="hint">E-Autos haben 1 Gang. Die Endgeschwindigkeit hängt von <b>Übersetzung</b> und <b>Motor-Drehzahl</b> ab: Kurz = ca. ${Math.round(20000 * Math.PI / 30 * 0.32 / RATIOS.short.ev * 3.6 * ((EV_REV[e.evrev] || EV_REV.std).red / 20000))} km/h Grenze, Lang = ${Math.round(20000 * Math.PI / 30 * 0.32 / RATIOS.long.ev * 3.6 * ((EV_REV[e.evrev] || EV_REV.std).red / 20000))}, Extra lang = ${Math.round(20000 * Math.PI / 30 * 0.32 / RATIOS.xlong.ev * 3.6 * ((EV_REV[e.evrev] || EV_REV.std).red / 20000))} km/h.</div>` : `

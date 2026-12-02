@@ -85,7 +85,7 @@ function drawCarSprite(d, opt) {
   const B = scaledBody(d.body, Q);
   const L = B.L, ti = clamp(d.tire | 0, 0, 6);
   let R = (B.art ? B.art.R + 0.3 + (ti >= 4 ? 0.2 : 0) + (ti >= 6 ? 0.2 : 0) : CLASSES[B.cls].r + (ti >= 4 ? 0.3 : 0) + (ti >= 6 ? 0.3 : 0)) * Q;
-  const tKind = d.tireType || 'street';
+  const tKind = d.tireType === 'pro' ? 'slick' : (d.tireType || 'street');   // Pro-Slick sieht aus wie ein Slick
   const rimFrac = (B.art ? Math.min(0.84, RIM_FRAC[ti] + 0.1) : RIM_FRAC[ti]) * (tKind === 'slick' ? 0.84 : tKind === 'radial' ? 0.92 : 1);   // Drag-Reifen: hohe Flanke
   let rimR = R * rimFrac;
   const minBot = Math.min(...B.bot.map(p => p[1]));

@@ -24,6 +24,9 @@ Object.assign(ENGINE_TYPES, {
 });
 ENGINE_TYPES.ev.dmax = 300;                                   // absolute Grenze; im Designer je nach Forschung 120/200/300
 reorderObj(ENGINE_TYPES, ['i3', 'i4', 'i5', 'i6', 'rotary', 'flat6', 'v6', 'v8', 'v10', 'v12', 'w16', 'v16', 'hybrid', 'ev']);
+ENGINE_TYPES.hybrid.name = 'Klassik-Hybrid 4-Zyl.';
+/** Antriebsart eines Motors: Verbrenner, Hybrid (beliebiger Verbrenner + E-Motor) oder Elektro */
+const engMode = e => e.type === 'ev' ? 'ev' : e.type === 'hybrid' || (e.hyb && e.hyb !== 'none') ? 'hyb' : 'ice';
 
 // Turbos: lag = wie schnell der Ladedruck kommt (grösser = schneller); ohne lag kein Turboloch
 INDUCTIONS.turbo.lag = 2.2; INDUCTIONS.twin.lag = 3.2;
@@ -44,8 +47,8 @@ EV_MOTORS.push(3.0, 3.35);                                    // 5 und 6 E-Motor
 /** Hybrid-Modul an einem Verbrenner: kw = E-Leistung, awd = E-Achse vorne */
 const HYBRID_KITS = {
   none:  { name: 'Kein',                  kw: 0,   w: 0,   cost: 0,     rel: 0, cons: 1,    awd: false, tech: null },
-  mild:  { name: 'Mild-Hybrid 48V',       kw: 20,  w: 28,  cost: 1800,  rel: 0, cons: 0.9,  awd: false, tech: 'eng_hybridkit' },
-  full:  { name: 'Voll-Hybrid',           kw: 95,  w: 90,  cost: 7000,  rel: 2, cons: 0.72, awd: true,  tech: 'eng_hybridkit' },
+  mild:  { name: 'Mild-Hybrid 48V',       kw: 20,  w: 28,  cost: 1800,  rel: 0, cons: 0.9,  awd: false, tech: 'eng_hybrid' },
+  full:  { name: 'Voll-Hybrid',           kw: 95,  w: 90,  cost: 7000,  rel: 2, cons: 0.72, awd: true,  tech: 'eng_hybrid' },
   perf:  { name: 'Performance-Hybrid',    kw: 230, w: 145, cost: 22000, rel: 4, cons: 0.8,  awd: true,  tech: 'eng_perfhybrid' },
   hyper: { name: 'Hyper-Hybrid 3 E-Motoren', kw: 480, w: 230, cost: 60000, rel: 6, cons: 0.85, awd: true, tech: 'eng_hyperhybrid' }
 };
@@ -59,15 +62,17 @@ const evMaxKw = () => has('eng_evsolid') ? 300 : has('eng_ev800') ? 200 : 120;
 const evMaxMotors = () => has('eng_evmulti2') ? 6 : has('eng_evmulti') ? 4 : 2;
 
 const TECHS_PLUS = [
+  { id: 'tun_tc',          cat: 'tun', name: 'Traktionskontrolle',    lvl: 9,  cost: 2, req: ['tun_tires'], desc: 'Regelt die Kraft an der Haftgrenze: viel weniger Durchdrehen, starke Autos werden schneller.' },
+  { id: 'tun_tc2',         cat: 'tun', name: 'Launch-Control Pro',    lvl: 21, cost: 4, req: ['tun_tc', 'tun_launch'], desc: 'Perfekte Traktion: die Räder drehen fast gar nicht mehr durch.', fx: { grip: 0.04 } },
+  { id: 'tun_proslick',    cat: 'tun', name: 'Pro-Slicks',            lvl: 24, cost: 4, req: ['tun_slicks'], desc: 'Rennreifen für über 1000 PS: mehr Grip bei jedem Tempo.' },
   { id: 'eng_i5',          cat: 'eng', name: 'Reihen-Fünfzylinder',   lvl: 6,  cost: 1, req: ['eng_v6'], desc: 'Der Fünfzylinder mit dem typischen Klang.' },
-  { id: 'eng_hybridkit',   cat: 'eng', name: 'Hybrid-Module',         lvl: 12, cost: 3, req: ['eng_hybrid'], desc: 'Mild- und Voll-Hybrid für JEDEN Verbrenner: E-Motor legt bis 129 PS drauf, Voll-Hybrid mit E-Allrad.' },
   { id: 'eng_ev800',       cat: 'eng', name: '800-Volt-Technik',      lvl: 15, cost: 3, req: ['eng_ev'], desc: 'E-Motoren bis 200 kW.' },
   { id: 'eng_evhirev',     cat: 'eng', name: 'Hochdrehzahl-E-Motor',  lvl: 16, cost: 3, req: ['eng_ev'], desc: '26 000 U/min: viel höhere Endgeschwindigkeit.' },
   { id: 'eng_forged',      cat: 'eng', name: 'Schmiedeteile',         lvl: 17, cost: 3, req: ['eng_alu'], desc: 'Geschmiedete Kolben und Pleuel: höhere Drehzahl, robuster.' },
   { id: 'eng_twincharge',  cat: 'eng', name: 'Twincharger',           lvl: 18, cost: 3, req: ['eng_super', 'eng_twinturbo'], desc: 'Kompressor + Turbo: +75 % Leistung ohne Turboloch.' },
   { id: 'eng_eturbo',      cat: 'eng', name: 'E-Turbo',               lvl: 20, cost: 4, req: ['eng_twinturbo', 'eng_hybrid'], desc: 'Elektrisch angetriebener Turbo: +55 %, Ladedruck sofort.' },
   { id: 'tun_gear10',      cat: 'tun', name: '10-Gang-Getriebe',      lvl: 20, cost: 3, req: ['tun_gear8'], desc: 'Bis zu 10 Gänge.' },
-  { id: 'eng_perfhybrid',  cat: 'eng', name: 'Performance-Hybrid',    lvl: 22, cost: 4, req: ['eng_hybridkit'], desc: 'E-Motor mit 230 kW (+313 PS) und E-Allrad.' },
+  { id: 'eng_perfhybrid',  cat: 'eng', name: 'Performance-Hybrid',    lvl: 22, cost: 4, req: ['eng_hybrid'], desc: 'E-Motor mit 230 kW (+313 PS) und E-Allrad.' },
   { id: 'eng_mag',         cat: 'eng', name: 'Magnesium-Motor',       lvl: 22, cost: 4, req: ['eng_titan'], desc: 'Noch leichter als Titan, dreht höher.' },
   { id: 'tun_nos3',        cat: 'tun', name: 'NOS Stufe 3',           lvl: 22, cost: 3, req: ['tun_nos2'], desc: '+80 % Leistung für 5 Sekunden.' },
   { id: 'eng_quadturbo',   cat: 'eng', name: 'Quad-Turbo',            lvl: 24, cost: 5, req: ['eng_twinturbo', 'eng_titan'], desc: 'Vier Turbolader: +95 % Leistung.' },

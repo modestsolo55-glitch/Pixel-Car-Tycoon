@@ -241,10 +241,13 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 8;
+const NEWS_VER = 9;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Perfekt schalten = kurz vor Rot', 'Der grüne Bogen am Drehzahlmesser zeigt den Perfekt-Bereich direkt vor der roten Zone; wenn alle Schaltlichter blau leuchten: HOCH! Motoren haben jetzt ihre beste Leistung kurz vor der Drehzahlgrenze.')}
+    ${li('Hybrid mit jedem Motor', 'Motor-Designer → Antrieb „Hybrid“: wähle den Verbrenner (Reihe-3 bis V16) und die E-Motor-Stufe dazu.')}
+    ${li('Mehr Grip', 'Neu: Traktionskontrolle, Launch-Control Pro und Pro-Slicks – starke Autos drehen weniger durch und sind viel schneller.')}
     ${li('Riesiger Motoren-Ausbau', 'V16 bis 12 Liter, Reihen-3 und Reihen-5, Hybrid-Module für JEDEN Motor (bis +653 PS mit E-Allrad), E-Autos mit bis zu 6 Motoren, 300 kW und 32 000 U/min (über 500 km/h), Twincharger, E-Turbo, Quad-Turbo, Magnesium, NOS Stufe 3, 10 Gänge – und 9 neue Fertigmotoren.')}
     ${li('Branchen-News', 'Die Konkurrenz bringt neue Modelle, senkt Preise oder macht Werbung – du kannst kontern. Firma → Verkauf & Werbung.')}
     ${li('Duell-Arena (Best of 3)', 'Neu im Menü: Wähle ein Arena-Auto, ein Gegner wird gesucht und jede Runde werden Rennart und Strecke ausgelost – Drag, Nacht, Regen oder Dirt. Alle Autos sind gleich schnell, jedes hat eine andere Stärke. Steig auf von Bronze bis Legende!')}

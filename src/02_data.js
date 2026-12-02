@@ -180,8 +180,11 @@ const TIRE_TYPES = {
   sport:  { name: 'Sport',       grip: 0.03, launch: 0.02, wet: -0.02, comfort: -2,  cost: 90,  style: 1, tech: 'tun_tires',   desc: 'Mehr Grip, etwas härter' },
   semi:   { name: 'Semi-Slick',  grip: 0.06, launch: 0.05, wet: -0.08, comfort: -5,  cost: 220, style: 2, tech: 'tun_tires',   desc: 'Viel Grip, schlecht bei Regen' },
   radial: { name: 'Drag-Radial', grip: 0.04, launch: 0.13, wet: -0.12, comfort: -6,  cost: 320, style: 3, tech: 'tun_radials', desc: 'Sehr starker Start, Regen gefährlich' },
-  slick:  { name: 'Drag-Slick',  grip: 0.03, launch: 0.24, wet: -0.35, comfort: -12, cost: 600, style: 5, tech: 'tun_slicks',  desc: 'Maximaler Start-Grip, im Regen kaum fahrbar' }
+  slick:  { name: 'Drag-Slick',  grip: 0.03, launch: 0.24, wet: -0.35, comfort: -12, cost: 600, style: 5, tech: 'tun_slicks',  desc: 'Maximaler Start-Grip, im Regen kaum fahrbar' },
+  pro:    { name: 'Pro-Slick',   grip: 0.14, launch: 0.34, wet: -0.5,  comfort: -16, cost: 2400, style: 6, tech: 'tun_proslick', desc: 'Rennreifen für über 1000 PS – mehr Grip bei jedem Tempo, nass unfahrbar' }
 };
+/** Ab hier (Anteil der Drehzahlgrenze) gilt Hochschalten als perfekt */
+const SHIFT_PERFECT = 0.92;
 const SPOILERS = {
   none:     { name: 'Keiner',        df: 0,    cd: 0,     w: 0,  cost: 0,     style: 0,  tech: null },
   ducktail: { name: 'Ducktail',      df: 0.03, cd: 0,     w: 3,  cost: 300,   style: 4,  tech: 'aero_spoiler' },
@@ -289,7 +292,7 @@ const TECHS = [
   { id: 'eng_v8', cat: 'eng', name: 'V8-Motor', lvl: 7, cost: 2, req: ['eng_v6'], desc: 'Schaltet V8-Motoren frei.' },
   { id: 'eng_super', cat: 'eng', name: 'Kompressor', lvl: 8, cost: 2, req: ['eng_turbo'], desc: 'Sofortiger Ladedruck ohne Turboloch.' },
   { id: 'eng_twinturbo', cat: 'eng', name: 'Twin-Turbo', lvl: 10, cost: 3, req: ['eng_turbo'], desc: '+60 % Leistung mit zwei Turbos.' },
-  { id: 'eng_hybrid', cat: 'eng', name: 'Hybrid-Antrieb', lvl: 11, cost: 3, req: ['eng_turbo'], desc: 'Benziner plus E-Motor: viel mehr Leistung, E-Allrad, sehr sparsam.' },
+  { id: 'eng_hybrid', cat: 'eng', name: 'Hybrid-Antrieb', lvl: 11, cost: 3, req: ['eng_turbo'], desc: 'Hybrid für JEDEN Verbrenner (Reihe-3 bis V16): Mild- oder Voll-Hybrid mit E-Allrad, sehr sparsam.' },
   { id: 'eng_ev', cat: 'eng', name: 'Elektro-Antrieb', lvl: 13, cost: 3, req: ['eng_hybrid'], desc: 'Batterie & E-Motoren, sofortiges Drehmoment.' },
   { id: 'eng_tune2', cat: 'eng', name: 'Motoroptimierung II', lvl: 14, cost: 3, req: ['eng_tune1'], desc: '+8 % PS für alle Motoren.', fx: { psMul: 0.08 } },
   { id: 'eng_v10', cat: 'eng', name: 'V10-Motor', lvl: 15, cost: 3, req: ['eng_v8'], desc: 'Hochdrehender Zehnzylinder.' },

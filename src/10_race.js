@@ -863,10 +863,16 @@ function drawHUD(ctx) {
     ctx.save(); ctx.strokeStyle = '#38e070'; ctx.lineWidth = 3; ctx.beginPath();
     ctx.arc(HUD_RPM.x, cy, 17.5, G_A0 + (G_A1 - G_A0) * (z.c - z.w) * sc, G_A0 + (G_A1 - G_A0) * (z.c + z.w) * sc); ctx.stroke(); ctx.restore();
   }
+  // Perfekt-Schaltbereich (grün) direkt vor der roten Zone
+  if (v.launched && !E.isEV && v.gear < E.ratios.length) {
+    const sc = H.redK / H.gMax;
+    ctx.save(); ctx.strokeStyle = u >= SHIFT_PERFECT ? '#a7f070' : '#2f8a48'; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.arc(HUD_RPM.x, cy, 17.5, G_A0 + (G_A1 - G_A0) * SHIFT_PERFECT * sc, G_A0 + (G_A1 - G_A0) * sc); ctx.stroke(); ctx.restore();
+  }
   hudNeedle(ctx, HUD_RPM.x, cy, HUD_RPM.r, rpm / 1000 / H.gMax, '#ef7d57');
   hudNeedle(ctx, HUD_SPD.x, cy, HUD_SPD.r, kmh / H.maxK, '#ef7d57');
   // Drehzahl als Zahl im Drehzahlmesser
-  const lim = v.limiterT > 0.05, zone = v.launched && !E.isEV && u >= 0.86 && v.gear < E.ratios.length;
+  const lim = v.limiterT > 0.05, zone = v.launched && !E.isEV && u >= SHIFT_PERFECT && v.gear < E.ratios.length;
   const rcol = lim ? '#ff4b55' : zone ? '#a7f070' : '#f4f4f4';
   const rs = String(Math.round(rpm / 10) * 10), rw = rs.length * 3 + 2;
   ctx.fillStyle = '#05060c'; ctx.fillRect(HUD_RPM.x - rw / 2, cy + 5, rw, 6);
@@ -875,11 +881,12 @@ function drawHUD(ctx) {
   if (E.lag) cxText(ctx, (v.boost * (E.indMul - 1) * 2.2).toFixed(1) + ' BAR', HUD_RPM.x, cy + 13, v.boost > 0.5 ? '#73eff7' : '#566c86', 1, 'c');
   // Schaltlichter
   const lx = 92;
+  // 10 Lichter füllen sich bis zum Perfekt-Bereich; darin leuchten alle blau = JETZT schalten; im Begrenzer blinken sie rot
   for (let i = 0; i < 10; i++) {
-    const on = u >= 0.6 + i * 0.04;
-    const col = i < 4 ? '#38e070' : i < 7 ? '#ffcd75' : i < 9 ? '#ff4b55' : '#41a6f6';
-    const blink = u > 0.985 && Math.floor(R.t * 16) % 2;
-    ctxDisc(ctx, lx + i * 9, y0 + 9, 3, on && !blink ? col : '#2a2b36');
+    const on = u >= 0.7 + i * (SHIFT_PERFECT - 0.7) / 10;
+    const col = zone ? '#41a6f6' : i < 4 ? '#38e070' : i < 7 ? '#ffcd75' : '#ff4b55';
+    const blink = (lim || u > 0.995) && Math.floor(R.t * 16) % 2;
+    ctxDisc(ctx, lx + i * 9, y0 + 9, 3, on && !blink ? (lim ? '#ff4b55' : col) : '#2a2b36');
   }
   // Gang (grün blinkend = jetzt schalten)
   if (zone && Math.floor(R.t * 8) % 2) { ctx.fillStyle = '#1e4a2a'; ctx.fillRect(141, y0 + 19, 38, 28); }
