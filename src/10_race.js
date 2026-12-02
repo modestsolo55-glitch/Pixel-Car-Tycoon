@@ -212,7 +212,7 @@ function startRace(cfg) {
   const pc = computeCar(cfg.player.design, cfg.player.engine);
   const oc = computeCar(cfg.opp.design, cfg.opp.engine);
   const TT = TRACKS[trk];
-  if (TT.grip) { pc.grip *= TT.grip; oc.grip *= TT.grip; pc.grip = Math.max(0.3, pc.grip + (pc.tireWet || 0)); pc.launch = (pc.launch || 0) * 0.3; }        // Regen/Schnee: weniger Haftung, Slicks besonders
+  if (TT.grip) { pc.grip *= TT.grip; oc.grip *= TT.grip; pc.grip = Math.max(0.3, pc.grip + (pc.tireWet || 0)); pc.launch = (pc.launch || 0) * 0.3; if (cfg.duel) { oc.grip = Math.max(0.3, oc.grip + (oc.tireWet || 0)); oc.launch = (oc.launch || 0) * 0.3; } }        // Regen/Schnee: weniger Haftung, Slicks besonders
   const skill = cfg.opp.skill;
   const R = RACE = {
     cfg, pc, oc, pv: new Vehicle(pc), ov: new Vehicle(oc), phase: 'prestage', t: 0, D: distOf(cfg.dist).m,
@@ -226,7 +226,7 @@ function startRace(cfg) {
   };
   wearApply(R);
   R.cruise = !!cfg.cruise;
-  R.ghost = !cfg.cruise && ghostOn() ? ghostOf(cfg) : null;
+  R.ghost = !cfg.cruise && !cfg.duel && ghostOn() ? ghostOf(cfg) : null;
   R.pv.x = -4; R.ov.x = -4; R.pv.heat = R.ov.heat = TT.hot ? 0.75 : 0.35;
   buildRaceDOM();
   audioStart();
@@ -907,6 +907,7 @@ function drawHUD(ctx) {
 // ---------- Ergebnis ----------
 function showRaceResult() {
   const R = RACE; R.resultShown = true;
+  if (R.cfg.duel && typeof duelRoundOver === 'function') { S.stats.races++; return duelRoundOver(playerWins(), { R }); }
   const win = playerWins(), cfg = R.cfg;
   const p = R.p, o = R.o;
   let reward = '';
@@ -975,11 +976,12 @@ function endRace(quit, silent) {
   if (typeof sirenOn === 'function') sirenOn(false);
   cancelAnimationFrame(R.raf); clearTimeout(R.loadTO);
   if (R.cruise) { const km = R.pv.x / 1000; if (km >= 0.5) addXP(Math.min(150, Math.round(km * 12))); toast(`${ico('car')} Cruise beendet: ${km.toFixed(1)} km · Spitze ${Math.round(R.vmax || 0)} km/h · ${R.passed || 0} überholt${R.crashes ? ' · ' + R.crashes + '× angestossen' : ''}`, 'good', 5000); }
-  else if (quit && !R.resultShown) { S.stats.races++; toast('Rennen aufgegeben.', 'bad'); }
+  else if (quit && !R.resultShown && !R.cfg.duel) { S.stats.races++; toast('Rennen aufgegeben.', 'bad'); }
   audioStop();
   RACE = null;
   const el = $('#race'); if (el) el.remove();
   if (!silent) { updateTopbar(true); if (curTab === 'race') rerender(); }
+  if (R.cfg.duel && !silent && typeof duelAfterEnd === 'function') duelAfterEnd(!!quit && !R.resultShown);
 }
 
 // ---------- Dragstrip-Details: Gummi, Anzeigetafel, Bremsschirm, Zeitzettel ----------

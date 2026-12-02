@@ -43,8 +43,8 @@ ACTIONS.dirtGo = d => {
   closeModal(); dirtStart(trk, mode);
 };
 
-function dirtStart(trk, mode) {
-  const e = raceEntry(RSEL.modelId); if (!e) return;
+function dirtStart(trk, mode, opt = {}) {
+  const e = opt.entry || raceEntry(RSEL.modelId); if (!e) return;
   const T = DIRT_TRACKS[trk], car = e.car;
   const s = carLayers(e.design, { lights: false, exh: e.engine.exh, brand: e.brand });
   const w0 = s.wheels[0], w1 = s.wheels[1], cxs = (w0.x + w1.x) / 2, cys = w0.y - 0.35 * DIRT_PPM;
@@ -56,14 +56,15 @@ function dirtStart(trk, mode) {
     roof: [-0.28, 0, 0.22].map(f => ({ lx: f * s.L / DIRT_PPM, ly: roofH - cHeight })),
     bump: [{ lx: (s.ox - cxs) / DIRT_PPM, ly: (w0.y - cys) / -DIRT_PPM + 0.15 }, { lx: (s.ox + s.L - cxs) / DIRT_PPM, ly: (w0.y - cys) / -DIRT_PPM + 0.15 }]
   };
-  const P = car.ps * 735.5 * 0.82, drive = car.drive, grip = clamp(car.grip, 0.7, 1.5) * T.mu;
+  const P = car.ps * 735.5 * 0.82 * (opt.pmul || 1), drive = car.drive, grip = clamp(car.grip, 0.7, 1.5) * T.mu;
   const y0 = B.wheels[0].r - B.wheels[0].ly + 0.02;
   DIRT = { trk, mode, T, B, P, drive, grip, launch: car.launch || 0, car, e, x: 2, y: y0, a: 0, vx: 0, vy: 0, w: 0, t: 0, fuel: 1, coins: 0, money: 0,
     inp: { gas: false, brake: false }, over: null, overT: 0, taken: new Set(), cans: new Set(), rx: 2, best: ((S.dirt && S.dirt.best) || {})[trk] || 0,
+    rivalV: opt.rivalV || T.rivalV, rivalDesign: opt.rivalDesign || null, rivalName: opt.rivalName || 'RIVALE', duel: !!opt.duel,
     flipT: 0, air: 0, airBest: 0, shake: 0, speedPrev: S.speed, raf: 0, last: performance.now(), snd: null, msg: '', msgT: 0, wheelK: 0 };
   S.speed = 0; updateTopbar(true);
   dirtDOM();
-  dirtMsg(mode === 'race' ? 'RENNEN! ERSTER BEI ' + DIRT_GOAL + ' M GEWINNT' : 'SO WEIT WIE MÖGLICH!', '#ffcd75', 2.5);
+  dirtMsg(opt.msg ? opt.msg : mode === 'race' ? 'RENNEN! ERSTER BEI ' + DIRT_GOAL + ' M GEWINNT' : 'SO WEIT WIE MÖGLICH!', '#ffcd75', 2.5);
   DIRT.raf = requestAnimationFrame(dirtLoop);
 }
 function dirtMsg(t, c = '#ffcd75', d = 1.4) { DIRT.msg = t; DIRT.msgC = c; DIRT.msgT = d; }
@@ -160,7 +161,7 @@ function dirtStep(dt) {
   for (const cx of dirtCoinsNear(D.x)) if (!D.taken.has(cx) && Math.abs(D.x - cx) < 1.1 && Math.abs(D.y - (dirtH(T, cx) + 1.4)) < 1.8) { D.taken.add(cx); D.coins++; D.money += D.T.coin; try { popSound(0.05, 1800); } catch (e) { /* egal */ } }
   // Rivale (Rennen)
   if (D.mode === 'race' && !D.over) {
-    const slR = dirtSlope(T, D.rx), vr = clamp(D.T.rivalV * (1 - 0.45 * Math.max(0, slR)) * (1 + 0.15 * Math.max(0, -slR)) * (D.t < 2 ? D.t / 2 : 1), 4, 26);
+    const slR = dirtSlope(T, D.rx), vr = clamp(D.rivalV * (1 - 0.45 * Math.max(0, slR)) * (1 + 0.15 * Math.max(0, -slR)) * (D.t < 2 ? D.t / 2 : 1), 4, 26);
     D.rx += vr * dt;
     if (D.rx >= DIRT_GOAL && !D.over) dirtOver('lost');
   }
@@ -175,7 +176,7 @@ function dirtOver(why) {
   if (why === 'flip') { dirtMsg('UMGEKIPPT!', '#ff4b55', 3); D.shake = 4; try { backfire(0.9); sfx('bad'); } catch (e) { /* egal */ } }
   if (why === 'fuel') dirtMsg('KEIN SPRIT MEHR', '#ff4b55', 3);
   if (why === 'win') { dirtMsg('SIEG!', '#a7f070', 3); try { sfx('goal'); } catch (e) { /* egal */ } }
-  if (why === 'lost') dirtMsg('DER RIVALE WAR SCHNELLER', '#ff4b55', 3);
+  if (why === 'lost') dirtMsg((D.duel ? D.rivalName.toUpperCase() : 'DER RIVALE') + ' WAR SCHNELLER', '#ff4b55', 3);
 }
 
 // ---------- Ton ----------
@@ -262,7 +263,7 @@ function dirtDraw() {
   cxText(ctx, Math.round(Math.hypot(D.vx, D.vy) * 3.6) + ' KM/H  ' + fmtMoney(D.money), 8, 17, '#c8ccd4', 1);
   ctx.fillStyle = 'rgba(13,15,26,0.78)'; ctx.fillRect(W0 - 74, 4, 70, 12); cxText(ctx, 'TANK', W0 - 71, 7, D.fuel < 0.2 ? '#ff4b55' : '#94b0c2', 1);
   ctx.fillStyle = '#22263a'; ctx.fillRect(W0 - 48, 7, 40, 6); ctx.fillStyle = D.fuel < 0.2 ? (Math.floor(D.t * 4) % 2 ? '#ff4b55' : '#ffcd75') : '#a7f070'; ctx.fillRect(W0 - 48, 7, Math.round(40 * D.fuel), 6);
-  if (D.mode === 'race') { const gap = Math.round(D.x - D.rx); cxText(ctx, gap >= 0 ? 'VORNE +' + gap + ' M' : 'RIVALE ' + -gap + ' M VORNE', W0 - 4, 20, gap >= 0 ? '#a7f070' : '#ff7b8a', 1, 'r', '#000'); }
+  if (D.mode === 'race') { const gap = Math.round(D.x - D.rx); cxText(ctx, gap >= 0 ? 'VORNE +' + gap + ' M' : (D.duel ? D.rivalName.toUpperCase().slice(0, 12) : 'RIVALE') + ' ' + -gap + ' M VORNE', W0 - 4, 20, gap >= 0 ? '#a7f070' : '#ff7b8a', 1, 'r', '#000'); }
   else if (D.best > 0) cxText(ctx, 'REKORD ' + Math.round(D.best) + ' M', W0 - 4, 20, '#94b0c2', 1, 'r', '#000');
   // Fortschrittsbalken
   ctx.fillStyle = 'rgba(13,15,26,0.7)'; ctx.fillRect(60, H0 - 10, 200, 5);
@@ -277,6 +278,7 @@ function dirtDraw() {
 }
 let _dirtRival = null;
 function dirtRivalSprite() {
+  if (DIRT && DIRT.rivalDesign) return DIRT._rs || (DIRT._rs = renderCar(Object.assign({}, DIRT.rivalDesign, { tireType: 'semi' }), { angle: 0 }));
   if (_dirtRival) return _dirtRival;
   const o = OPPONENTS[Math.min(OPPONENTS.length - 1, 2)];
   return (_dirtRival = renderCar(Object.assign({}, o.design, { tireType: 'semi' }), { angle: 0 }));
@@ -293,6 +295,7 @@ function dirtLoop(now) {
 }
 function dirtResult() {
   const D = DIRT; D.resultShown = true;
+  if (D.duel && typeof duelRoundOver === 'function') { S.dirt = S.dirt || { best: {}, wins: 0, runs: 0 }; S.dirt.runs++; return duelRoundOver(D.over === 'win', { dirt: true, why: D.over, dist: Math.round(D.x - 2), gap: Math.round(D.x - D.rx) }); }
   const dist = Math.max(0, Math.round(D.x - 2)), win = D.over === 'win';
   S.dirt = S.dirt || { best: {}, wins: 0, runs: 0 }; S.dirt.runs++;
   const rec = dist > (S.dirt.best[D.trk] || 0); if (rec) S.dirt.best[D.trk] = dist;
@@ -314,9 +317,11 @@ function dirtResult() {
 }
 function dirtEnd(quit) {
   const D = DIRT; if (!D) return;
+  if (quit && D.duel && !D.resultShown) { D.resultShown = true; D.forfeit = true; }
   if (quit && !D.resultShown && !D.over) { D.over = 'quit'; dirtResult(); return; }
   cancelAnimationFrame(D.raf); dirtAudioStop();
   S.speed = D.speedPrev; DIRT = null;
   const el = $('#race'); if (el) el.remove();
   updateTopbar(true); rerender();
+  if (D.duel && typeof duelAfterEnd === 'function') duelAfterEnd(!!D.forfeit);
 }

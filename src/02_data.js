@@ -465,7 +465,11 @@ const ACHIEVEMENTS = [
   { id: 'escape5',  name: 'Entwischt',          desc: 'Entkomme der Polizei 5-mal.', reward: 40000 },
   { id: 'street10', name: 'Strassenlegende',    desc: 'Gewinne 10 Strassenrennen beim Cruisen.', reward: 80000 },
   { id: 'stops10',  name: 'Stammkunde',         desc: 'Halte 10-mal an Tankstelle oder Tuning-Shop.', reward: 15000 },
-  { id: 'daily7',   name: 'Dranbleiben',        desc: 'Schaffe 7 Tage am Stück alle Tages-Herausforderungen.', reward: 100000 }
+  { id: 'daily7',   name: 'Dranbleiben',        desc: 'Schaffe 7 Tage am Stück alle Tages-Herausforderungen.', reward: 100000 },
+  { id: 'duel1',    name: 'Duellant',           desc: 'Gewinne ein Zufalls-Duell in der Duell-Arena.', reward: 15000 },
+  { id: 'duel20',   name: 'Makellos',           desc: 'Gewinne ein Duell 2 : 0.', reward: 25000 },
+  { id: 'duel10',   name: 'Arena-Held',         desc: 'Gewinne 10 Zufalls-Duelle.', reward: 80000 },
+  { id: 'duelgold', name: 'Gold-Rang',          desc: 'Erreiche den Rang Gold (1250 Arena-Punkte).', reward: 120000 }
 ];
 
 // ---------- KI-Gegner für Drag Races (erfundene Marken) ----------

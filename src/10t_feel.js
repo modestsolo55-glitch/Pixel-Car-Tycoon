@@ -238,10 +238,13 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 6;
+const NEWS_VER = 7;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Duell-Arena (Best of 3)', 'Neu im Menü: Wähle ein Arena-Auto, ein Gegner wird gesucht und jede Runde werden Rennart und Strecke ausgelost – Drag, Nacht, Regen oder Dirt. Alle Autos sind gleich schnell, jedes hat eine andere Stärke. Steig auf von Bronze bis Legende!')}
+    ${li('Dirt-Track', 'Hügel rauf und runter, nicht umkippen! Rennen gegen einen Rivalen oder freie Fahrt mit Münzen und Sprüngen.')}
+    ${li('Motorsound & Knall', 'Kräftigerer Sound je Motorart, Fehlzündungen beim Runterschalten und Gaswegnehmen, sichtbare Auspuffanlagen.')}
     ${li('Werbung ist jetzt Pflicht', 'Neu: <b>Bekanntheit</b>. Ohne Werbung kennt kaum jemand deine Marke und du verkaufst wenig. Firma → Verkauf & Werbung.')}
     ${li('Reifentypen', 'Strasse, Sport, Semi-Slick, Drag-Radial und Drag-Slick – mehr Start-Grip, aber schlechter im Regen. Garage → Räder.')}
     ${li('Hybrid stärker', 'Hybride haben jetzt E-Allrad und volles Drehmoment ab Standgas.')}
@@ -250,7 +253,7 @@ function newsHTML() {
     ${li('Spezial-Kits', 'Bodykit „Spezial-Kit“ passt sich dem Auto an: Drag, Rallye, Bosozoku, Street-Van oder GT.')}
     ${li('Fotomodus', 'Garage → Foto: dein Auto gross vor einer Strecke deiner Wahl, Tag oder Nacht – speichern oder teilen.')}
     ${li('Motorsound testen', 'Einstellungen → jede Motorart anhören, als Sauger, Turbo oder Kompressor.')}
-    ${li('Pedale wie bei Pixel Car Racer', 'Gas rechts, Bremse/Kupplung links. + und − in den Einstellungen links oder rechts.')}
+    ${li('Neue Pedale', 'Gas rechts, Bremse/Kupplung links. + und − in den Einstellungen links oder rechts.')}
     ${li('Mehr Spuren beim Cruisen', 'Wähle 3 bis 6 Spuren unter Rennen → Cruisen.')}
     ${li('Cruise-Welt', 'Tankstellen und Tuning-Shops zum Anhalten, Tunnel, Landstrasse mit Gegenverkehr, Regen, Lastwagen, Busse und Motorräder, die blinken und die Spur wechseln.')}
     ${li('Elite-Runde', 'Nach dem Karriere-Titel warten 9 stärkere Gegner – am Ende das Tokio-Phantom.')}
