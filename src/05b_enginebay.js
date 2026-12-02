@@ -123,14 +123,14 @@ function bayEngine(e) {
   } else {
     const cyl = T.cyl;
     let banks;
-    if (ty === 'flat6') banks = 'flat'; else if (ty === 'rotary') banks = 'rot'; else if (cyl === 16) banks = 'w'; else if (/^v/.test(ty)) banks = 'v'; else banks = 'inline';
-    const n = ty === 'i6' ? 6 : cyl === 4 || hyb ? 4 : cyl / 2;
+    if (ty === 'flat6') banks = 'flat'; else if (ty === 'rotary') banks = 'rot'; else if (ty === 'w16') banks = 'w'; else if (/^v/.test(ty)) banks = 'v'; else banks = 'inline';
+    const n = ty === 'i6' ? 6 : ty === 'i5' ? 5 : ty === 'i3' ? 3 : cyl === 4 || hyb ? 4 : cyl / 2;
     const len = banks === 'inline' ? n * 8.5 + 10 : banks === 'v' ? n * 8 + 10 : banks === 'w' ? 44 : 34;
     const y0 = 56 - len / 2;
     // Ölwanne/Block-Silhouette
     part(c, cx - (banks === 'flat' ? 56 : banks === 'inline' ? 18 : 36), y0 - 4, (banks === 'flat' ? 112 : banks === 'inline' ? 36 : 72), len + 8, 4, ['#4a4c56', '#2a2b33', '#1a1b20']);
     if (banks === 'inline') {
-      head(cx - 12, y0, 24, len, n, ty === 'i6' ? 'DOHC 24V' : 'DOHC 16V', true);
+      head(cx - 12, y0, 24, len, n, 'DOHC ' + n * 4 + 'V', true);
       // Ansaugbrücke links mit Saugrohren + Sammler
       for (let i = 0; i < n; i++) { const yy = y0 + 5 + i * ((len - 10) / (n - 1)); tube(c, [[cx - 12, yy], [cx - 18, yy], [cx - 24, yy + 1]], 2.6, '#c4cad4'); }
       part(c, cx - 32, y0 + 2, 8, len - 4, 2.5, ['#e4e8ee', '#9aa0ac', '#6a6e78'], true);

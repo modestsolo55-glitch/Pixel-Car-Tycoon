@@ -1593,6 +1593,88 @@ const SIG_NAMES = {
 };
 const kitName = (k, body) => k === 'sig' ? SIG_NAMES[SIG_STYLE(body)] : KITS[k].name;
 /* =============================================================================
+   Teil 2e: Motoren-Ausbau
+   - neue Motoren: Reihen-3, Reihen-5, V16 (bis 12 Liter)
+   - Hybrid-Module für JEDEN Verbrenner (Mild, Voll, Performance, Hyper mit
+     3 E-Motoren) – z. B. V16 + Hyper-Hybrid. E-Leistung kommt voll dazu,
+     ab Voll-Hybrid mit E-Allrad.
+   - E-Antrieb: bis 6 Motoren, 800-Volt (200 kW) und Feststoff-Akku (300 kW,
+     leichter), Hochdrehzahl-Motoren (26 000 / 32 000 U/min = mehr Topspeed)
+   - Aufladung: Twincharger, E-Turbo (ohne Loch), Quad-Turbo
+   - Material: Schmiedeteile, Magnesium · NOS Stufe 3 · bis 10 Gänge
+   - Übersetzung „Extra lang“ für Topspeed
+   ============================================================================= */
+/** Einträge eines Objekts in neuer Reihenfolge (die Knöpfe im Motor-Designer folgen ihr) */
+function reorderObj(obj, order) {
+  const tmp = Object.assign({}, obj);
+  for (const k of Object.keys(obj)) delete obj[k];
+  for (const k of order) if (tmp[k]) obj[k] = tmp[k];
+  for (const k of Object.keys(tmp)) if (!obj[k]) obj[k] = tmp[k];
+}
+Object.assign(ENGINE_TYPES, {
+  i3:  { name: 'Reihe-3', cyl: 3,  dmin: 0.9, dmax: 1.6,  ppl: 80,  w0: 70,  wpl: 14, red: 6800, cost: 1400,   cpl: 450,  rel: 87, tech: null },
+  i5:  { name: 'Reihe-5', cyl: 5,  dmin: 2.0, dmax: 3.0,  ppl: 84,  w0: 115, wpl: 15, red: 7000, cost: 4000,   cpl: 700,  rel: 86, tech: 'eng_i5' },
+  v16: { name: 'V16',     cyl: 16, dmin: 8.0, dmax: 12.0, ppl: 102, w0: 320, wpl: 19, red: 8200, cost: 140000, cpl: 9000, rel: 72, tech: 'eng_v16' }
+});
+ENGINE_TYPES.ev.dmax = 300;                                   // absolute Grenze; im Designer je nach Forschung 120/200/300
+reorderObj(ENGINE_TYPES, ['i3', 'i4', 'i5', 'i6', 'rotary', 'flat6', 'v6', 'v8', 'v10', 'v12', 'w16', 'v16', 'hybrid', 'ev']);
+
+// Turbos: lag = wie schnell der Ladedruck kommt (grösser = schneller); ohne lag kein Turboloch
+INDUCTIONS.turbo.lag = 2.2; INDUCTIONS.twin.lag = 3.2;
+Object.assign(INDUCTIONS, {
+  twincharge: { name: 'Twincharger', mul: 1.75, u0: 0.42, w: 30, cost: 6000,  rel: 9,  cons: 1.15, red: -200, tech: 'eng_twincharge' },
+  eturbo:     { name: 'E-Turbo',     mul: 1.55, u0: 0.4,  w: 16, cost: 8000,  rel: 5,  cons: 1.03, red: -100, tech: 'eng_eturbo' },
+  quad:       { name: 'Quad-Turbo',  mul: 1.95, u0: 0.55, w: 42, cost: 16000, rel: 12, cons: 1.22, red: -300, tech: 'eng_quadturbo', lag: 2.6 }
+});
+Object.assign(MATERIALS, {
+  forged: { name: 'Schmiedeteile', wm: 0.92, cm: 1.6, rel: 5,  red: 1.08, tech: 'eng_forged' },
+  mag:    { name: 'Magnesium',     wm: 0.56, cm: 3.0, rel: -1, red: 1.1,  tech: 'eng_mag' }
+});
+reorderObj(MATERIALS, ['steel', 'alu', 'forged', 'titan', 'mag']);
+NOS_TYPES.triple = { name: 'NOS Stufe 3', mul: 0.8, dur: 5, cost: 9000, rel: 12, w: 26, tech: 'tun_nos3' };
+RATIOS.xlong = { name: 'Extra lang', final: 2.9, ev: 5.4 };
+EV_MOTORS.push(3.0, 3.35);                                    // 5 und 6 E-Motoren
+
+/** Hybrid-Modul an einem Verbrenner: kw = E-Leistung, awd = E-Achse vorne */
+const HYBRID_KITS = {
+  none:  { name: 'Kein',                  kw: 0,   w: 0,   cost: 0,     rel: 0, cons: 1,    awd: false, tech: null },
+  mild:  { name: 'Mild-Hybrid 48V',       kw: 20,  w: 28,  cost: 1800,  rel: 0, cons: 0.9,  awd: false, tech: 'eng_hybridkit' },
+  full:  { name: 'Voll-Hybrid',           kw: 95,  w: 90,  cost: 7000,  rel: 2, cons: 0.72, awd: true,  tech: 'eng_hybridkit' },
+  perf:  { name: 'Performance-Hybrid',    kw: 230, w: 145, cost: 22000, rel: 4, cons: 0.8,  awd: true,  tech: 'eng_perfhybrid' },
+  hyper: { name: 'Hyper-Hybrid 3 E-Motoren', kw: 480, w: 230, cost: 60000, rel: 6, cons: 0.85, awd: true, tech: 'eng_hyperhybrid' }
+};
+/** Drehzahl der E-Motoren: mehr Drehzahl = höhere Endgeschwindigkeit bei gleicher Übersetzung */
+const EV_REV = {
+  std:   { name: '20 000 U/min', red: 20000, cost: 0,     tech: null },
+  hi:    { name: '26 000 U/min', red: 26000, cost: 6000,  tech: 'eng_evhirev' },
+  ultra: { name: '32 000 U/min', red: 32000, cost: 18000, tech: 'eng_evultra' }
+};
+const evMaxKw = () => has('eng_evsolid') ? 300 : has('eng_ev800') ? 200 : 120;
+const evMaxMotors = () => has('eng_evmulti2') ? 6 : has('eng_evmulti') ? 4 : 2;
+
+const TECHS_PLUS = [
+  { id: 'eng_i5',          cat: 'eng', name: 'Reihen-Fünfzylinder',   lvl: 6,  cost: 1, req: ['eng_v6'], desc: 'Der Fünfzylinder mit dem typischen Klang.' },
+  { id: 'eng_hybridkit',   cat: 'eng', name: 'Hybrid-Module',         lvl: 12, cost: 3, req: ['eng_hybrid'], desc: 'Mild- und Voll-Hybrid für JEDEN Verbrenner: E-Motor legt bis 129 PS drauf, Voll-Hybrid mit E-Allrad.' },
+  { id: 'eng_ev800',       cat: 'eng', name: '800-Volt-Technik',      lvl: 15, cost: 3, req: ['eng_ev'], desc: 'E-Motoren bis 200 kW.' },
+  { id: 'eng_evhirev',     cat: 'eng', name: 'Hochdrehzahl-E-Motor',  lvl: 16, cost: 3, req: ['eng_ev'], desc: '26 000 U/min: viel höhere Endgeschwindigkeit.' },
+  { id: 'eng_forged',      cat: 'eng', name: 'Schmiedeteile',         lvl: 17, cost: 3, req: ['eng_alu'], desc: 'Geschmiedete Kolben und Pleuel: höhere Drehzahl, robuster.' },
+  { id: 'eng_twincharge',  cat: 'eng', name: 'Twincharger',           lvl: 18, cost: 3, req: ['eng_super', 'eng_twinturbo'], desc: 'Kompressor + Turbo: +75 % Leistung ohne Turboloch.' },
+  { id: 'eng_eturbo',      cat: 'eng', name: 'E-Turbo',               lvl: 20, cost: 4, req: ['eng_twinturbo', 'eng_hybrid'], desc: 'Elektrisch angetriebener Turbo: +55 %, Ladedruck sofort.' },
+  { id: 'tun_gear10',      cat: 'tun', name: '10-Gang-Getriebe',      lvl: 20, cost: 3, req: ['tun_gear8'], desc: 'Bis zu 10 Gänge.' },
+  { id: 'eng_perfhybrid',  cat: 'eng', name: 'Performance-Hybrid',    lvl: 22, cost: 4, req: ['eng_hybridkit'], desc: 'E-Motor mit 230 kW (+313 PS) und E-Allrad.' },
+  { id: 'eng_mag',         cat: 'eng', name: 'Magnesium-Motor',       lvl: 22, cost: 4, req: ['eng_titan'], desc: 'Noch leichter als Titan, dreht höher.' },
+  { id: 'tun_nos3',        cat: 'tun', name: 'NOS Stufe 3',           lvl: 22, cost: 3, req: ['tun_nos2'], desc: '+80 % Leistung für 5 Sekunden.' },
+  { id: 'eng_quadturbo',   cat: 'eng', name: 'Quad-Turbo',            lvl: 24, cost: 5, req: ['eng_twinturbo', 'eng_titan'], desc: 'Vier Turbolader: +95 % Leistung.' },
+  { id: 'eng_evultra',     cat: 'eng', name: 'Ultra-E-Motor',         lvl: 25, cost: 4, req: ['eng_evhirev', 'eng_ev800'], desc: '32 000 U/min für extremen Topspeed.' },
+  { id: 'eng_evsolid',     cat: 'eng', name: 'Feststoff-Akku',        lvl: 26, cost: 5, req: ['eng_ev800'], desc: 'E-Motoren bis 300 kW, Akku 40 % leichter.' },
+  { id: 'eng_evmulti2',    cat: 'eng', name: 'Sechs E-Motoren',       lvl: 27, cost: 5, req: ['eng_evmulti'], desc: 'Fünf und sechs E-Motoren.' },
+  { id: 'eng_v16',         cat: 'eng', name: 'V16-Motor',             lvl: 28, cost: 6, req: ['eng_w16'], desc: 'Sechzehn Zylinder in V-Form, bis 12 Liter.' },
+  { id: 'eng_tune4',       cat: 'eng', name: 'Motoroptimierung IV',   lvl: 29, cost: 5, req: ['eng_tune3'], desc: '+12 % PS für alle Motoren.', fx: { psMul: 0.12 } },
+  { id: 'eng_hyperhybrid', cat: 'eng', name: 'Hyper-Hybrid',          lvl: 30, cost: 6, req: ['eng_perfhybrid', 'eng_evmulti'], desc: 'Drei E-Motoren mit 480 kW (+653 PS) an jedem Verbrenner.' },
+  { id: 'eng_tune5',       cat: 'eng', name: 'Motoroptimierung V',    lvl: 35, cost: 6, req: ['eng_tune4'], desc: '+15 % PS für alle Motoren.', fx: { psMul: 0.15 } }
+];
+for (const t of TECHS_PLUS) { TECHS.push(t); TECH[t.id] = t; }
+/* =============================================================================
    Teil 3: Spielzustand, Speichern, Werte-Berechnung (Motor/Auto), Fahrphysik
    ============================================================================= */
 const SAVE_KEY = 'autotycoon_save_v1';
@@ -1689,19 +1771,24 @@ function computeEngine(e) {
   const mat = MATERIALS[e.mat] || MATERIALS.steel;
   const exh = isEV ? EXHAUSTS.stock : (EXHAUSTS[e.exh] || EXHAUSTS.stock);
   const nos = isEV ? NOS_TYPES.none : (NOS_TYPES[e.nos] || NOS_TYPES.none);
+  const HK = (!isEV && !isHy && typeof HYBRID_KITS !== 'undefined' && e.hyb && e.hyb !== 'none' && HYBRID_KITS[e.hyb]) || null;   // Hybrid-Modul am Verbrenner
+  const ER = isEV && typeof EV_REV !== 'undefined' ? (EV_REV[e.evrev] || EV_REV.std) : null;               // Drehzahl der E-Motoren
+  const motors = clamp(e.motors | 0 || 1, 1, EV_MOTORS.length - 1);
   const disp = clamp(+e.disp || T.dmin, T.dmin, T.dmax);
   const psMul = 1 + bonus('psMul');
-  let ps;
-  if (isEV) ps = disp * T.ppl * EV_MOTORS[clamp(e.motors | 0, 1, 4)];
+  let ps, psE = HK ? HK.kw * 1.36 : 0;
+  if (isEV) ps = disp * T.ppl * EV_MOTORS[motors];
   else ps = disp * T.ppl * ind.mul * exh.mul + (isHy ? 90 + disp * 20 : 0);   // Hybrid: E-Motor legt Leistung drauf
   ps = Math.round(ps * psMul * (e.wearMul || 1));          // wearMul: Leistungsverlust bei Gebrauchtwagen
+  psE = Math.round(psE * psMul * (e.wearMul || 1));
+  const psIce = ps; ps += psE;
   // Gewicht
-  let weight = (T.w0 + disp * T.wpl) * (isEV ? 1 : mat.wm) + ind.w + exh.w + nos.w;
-  if (isEV) weight += disp * 5.2 + (e.motors - 1) * 35;         // Batterie + Motoren
+  let weight = (T.w0 + disp * T.wpl) * (isEV ? 1 : mat.wm) + ind.w + exh.w + nos.w + (HK ? HK.w : 0);
+  if (isEV) weight += disp * 5.2 * (has('eng_evsolid') ? 0.6 : 1) + (motors - 1) * 35;         // Batterie + Motoren
   // Drehzahl
-  const red = Math.round(isEV ? T.red : (T.red + ind.red) * mat.red);
+  const red = Math.round(isEV ? (ER ? ER.red : T.red) : (T.red + ind.red) * mat.red);
   const idle = isEV ? 0 : 900;
-  const u0 = isEV ? 0.33 : isHy ? 0.4 : ind.u0;
+  const u0 = isEV ? 6600 / red : isHy ? 0.4 : ind.u0;
   // Normierte Drehmomentkurve f(u), u = rpm/red
   const fIce = u => Math.max(0.25, 1 - 1.15 * Math.pow(u - u0, 2) / Math.pow(Math.max(u0, 1 - u0), 2) * 0.55);
   // Hybrid: der E-Motor füllt den unteren Drehzahlbereich (volles Drehmoment ab Standgas, kein Turboloch)
@@ -1709,33 +1796,35 @@ function computeEngine(e) {
   let best = 0, bestU = 0.8;
   for (let u = 0.1; u <= 1.0001; u += 0.01) { const p = f(u) * u; if (p > best) { best = p; bestU = u; } }
   const redRad = red * Math.PI / 30;
-  const pW = ps * 735.5;
-  const tqPeak = pW / (best * redRad);                     // Nm im Maximum
-  const torque = rpm => tqPeak * f(clamp(rpm / red, 0.05, 1.05));
+  // Verbrenner-Kurve + E-Motor des Hybrid-Moduls (volles Drehmoment unten, darüber konstante Leistung)
+  const tqIce = psIce * 735.5 / (best * redRad), tqE = psE * 735.5 / (0.35 * redRad);
+  const torque = rpm => { const u = clamp(rpm / red, 0.05, 1.05); return tqIce * f(u) + (psE ? tqE * (u < 0.35 ? 1 : 0.35 / u) : 0); };
+  let tqPeak = 0; for (let u = 0.05; u <= 1.0001; u += 0.01) tqPeak = Math.max(tqPeak, torque(u * red));
   // Getriebe
   const ratioSet = RATIOS[e.ratio] || RATIOS.normal;
   let ratios, final;
-  const gears = isEV ? 1 : clamp(e.gears | 0, 4, 8);
+  const gears = isEV ? 1 : clamp(e.gears | 0, 4, 10);
   if (isEV) { ratios = [1]; final = ratioSet.ev; }
   else {
     final = ratioSet.final;
-    const g1 = 3.45, gn = gears >= 7 ? 0.64 : gears >= 6 ? 0.7 : 0.78;
+    const g1 = 3.45, gn = gears >= 9 ? 0.58 : gears >= 7 ? 0.64 : gears >= 6 ? 0.7 : 0.78;
     ratios = []; for (let i = 0; i < gears; i++) ratios.push(g1 * Math.pow(gn / g1, i / (gears - 1)));
   }
   const shiftTime = (has('tun_dct') ? 0.08 : 0.24 - gears * 0.008) * (e.shiftMul || 1);
   // Verbrauch (l/100 km bzw. kWh/100 km bei 1300 kg)
-  let cons = isEV ? 13 + ps * 0.009 : (2.2 + disp * 1.9 * ind.cons + ps * 0.004) * (isHy ? 0.55 : 1);
+  let cons = isEV ? 13 + ps * 0.009 : (2.2 + disp * 1.9 * ind.cons + psIce * 0.004) * (isHy ? 0.55 : 1) * (HK ? HK.cons : 1);
   // Zuverlässigkeit
-  let rel = T.rel - ind.rel + mat.rel - exh.rel - nos.rel - Math.max(0, ps / Math.max(1, disp) - 120) * (isEV ? 0 : 0.05) + bonus('rel');
+  let rel = T.rel - ind.rel + mat.rel - exh.rel - nos.rel - Math.max(0, ps / Math.max(1, disp) - 120) * (isEV ? 0 : 0.05) + bonus('rel') - (HK ? HK.rel : 0);
   rel = clamp(Math.round(rel), 20, 99);
   // Kosten
-  let cost = (T.cost + disp * T.cpl) * (isEV ? 1 : mat.cm) + ind.cost + exh.cost + nos.cost + (isEV ? (e.motors - 1) * 3500 : gears * 250);
+  let cost = (T.cost + disp * T.cpl) * (isEV ? 1 : mat.cm) + ind.cost + exh.cost + nos.cost + (isEV ? (motors - 1) * 3500 : gears * 250) + (HK ? HK.cost : 0) + (ER ? ER.cost : 0);
   if (isHy) cost += 2500;
   const key = engKey(e);
   return {
     key, ps, nm: Math.round(tqPeak), red, idle, weight: Math.round(weight), cons, rel, cost: Math.round(cost), torque, peakU: bestU,
     isEV, gears, ratios, final, shiftTime, nos: nos.mul ? { mul: nos.mul, dur: nos.dur } : null, type: e.type, cyl: T.cyl, disp,
-    ind: isEV ? 'none' : (INDUCTIONS[e.ind] ? e.ind : 'none'), indMul: ind.mul
+    ind: isEV ? 'none' : (INDUCTIONS[e.ind] ? e.ind : 'none'), indMul: ind.mul,
+    lag: isEV ? 0 : ind.lag || 0, psE, eShare: ps ? psE / ps : 0, hyb: HK ? e.hyb : 'none', hyAwd: !!(HK && HK.awd), motors
   };
 }
 
@@ -1762,7 +1851,7 @@ function computeCar(d, engOverride) {
   const grip = 0.92 + tire.grip + tt.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0);
   // Antrieb & Gewichtsverteilung (statisch angetriebener Anteil)
   // E-Autos (ab Mittelklasse) und Hybride: zusätzlicher E-Motor an der zweiten Achse = Allrad
-  const drive = (E.isEV && B.cls !== 'small' && B.cls !== 'family') || E.type === 'hybrid' ? 'AWD' : B.drive;
+  const drive = (E.isEV && B.cls !== 'small' && B.cls !== 'family') || E.type === 'hybrid' || E.hyAwd ? 'AWD' : B.drive;
   const wd = drive === 'AWD' ? 1 : drive === 'FWD' ? 0.62 : (B.eng === 'rear' ? 0.62 : B.eng === 'mid' ? 0.58 : 0.48);
   // Komfort, Sicherheit, Zuverlässigkeit
   const exh = E.isEV ? EXHAUSTS.stock : (EXHAUSTS[eDef.exh] || EXHAUSTS.stock);
@@ -1848,7 +1937,7 @@ class Vehicle {
     if (this.nosT > 0) this.nosT -= dt;
     if (this.bonusT > 0) this.bonusT -= dt;
     const nosMul = this.nosT > 0 ? 1 + c.nos.mul : 1;
-    const turbo = E.ind === 'turbo' || E.ind === 'twin';
+    const turbo = !!E.lag;
     const spool = (bt, up) => { this.boost += (bt - this.boost) * clamp(dt * (bt > this.boost ? up : 4), 0, 1); };
     const bonusMul = this.bonusT > 0 ? 1.06 : 1;
     let Fdrive = 0;
@@ -1879,8 +1968,8 @@ class Vehicle {
       if (eRpm >= E.red) { this.limiterT += dt; eRpm = E.red; } else this.limiterT = 0;
       this.rpm = eRpm;
       // Ladedruck baut sich mit Last und Drehzahl verzögert auf (Turboloch); ohne Druck nur Saugerleistung
-      if (turbo) spool(thr * clamp((eRpm / E.red - 0.25) / 0.35, 0, 1), E.ind === 'twin' ? 3.2 : 2.2);
-      const boostMul = turbo ? 1 / E.indMul + (1 - 1 / E.indMul) * this.boost : 1;
+      if (turbo) spool(thr * clamp((eRpm / E.red - 0.25) / 0.35, 0, 1), E.lag);
+      const es = E.eShare || 0, boostMul = turbo ? es + (1 - es) * (1 / E.indMul + (1 - 1 / E.indMul) * this.boost) : 1;   // E-Anteil kennt kein Turboloch
       let tq = E.torque(eRpm) * thr * nosMul * bonusMul * boostMul;
       if (this.limiterT > 0) tq *= 0.15;                            // Begrenzer schneidet Leistung
       if (slipClutch) tq *= 1 + clamp((eRpm - rpmV) / E.red, 0, 1) * 0.5;  // Schwungmasse beim Start
@@ -1927,7 +2016,7 @@ function simulateRunRaw(car, launchU, opt = {}) {
   const tries = launchU != null ? [launchU] : E.isEV ? [0] : [0.3, 0.42, 0.55, 0.7];
   let best = null;
   for (const lu of tries) {
-    const v = new Vehicle(car); v.heat = opt.heat != null ? opt.heat : 0.8; v.boost = E.ind === 'turbo' || E.ind === 'twin' ? 0.55 : 0;
+    const v = new Vehicle(car); v.heat = opt.heat != null ? opt.heat : 0.8; v.boost = E.lag ? 0.55 : 0;
     v.rpm = E.isEV ? 0 : E.idle + lu * (E.red - E.idle); v.launched = true;
     let t100 = 0, t18 = 0, t14 = 0, trap18 = 0, trap14 = 0;
     const dt = 1 / 120;
@@ -1950,7 +2039,7 @@ function simulateRunRaw(car, launchU, opt = {}) {
 function topSpeed(car) {
   const E = car.E, m = car.mass;
   let top = 0;
-  for (let kmh = 20; kmh <= 520; kmh += 1) {
+  for (let kmh = 20; kmh <= 620; kmh += 1) {
     const v = kmh / 3.6;
     let fAvail = 0;
     for (const r of E.ratios) {
@@ -3772,14 +3861,14 @@ function bayEngine(e) {
   } else {
     const cyl = T.cyl;
     let banks;
-    if (ty === 'flat6') banks = 'flat'; else if (ty === 'rotary') banks = 'rot'; else if (cyl === 16) banks = 'w'; else if (/^v/.test(ty)) banks = 'v'; else banks = 'inline';
-    const n = ty === 'i6' ? 6 : cyl === 4 || hyb ? 4 : cyl / 2;
+    if (ty === 'flat6') banks = 'flat'; else if (ty === 'rotary') banks = 'rot'; else if (ty === 'w16') banks = 'w'; else if (/^v/.test(ty)) banks = 'v'; else banks = 'inline';
+    const n = ty === 'i6' ? 6 : ty === 'i5' ? 5 : ty === 'i3' ? 3 : cyl === 4 || hyb ? 4 : cyl / 2;
     const len = banks === 'inline' ? n * 8.5 + 10 : banks === 'v' ? n * 8 + 10 : banks === 'w' ? 44 : 34;
     const y0 = 56 - len / 2;
     // Ölwanne/Block-Silhouette
     part(c, cx - (banks === 'flat' ? 56 : banks === 'inline' ? 18 : 36), y0 - 4, (banks === 'flat' ? 112 : banks === 'inline' ? 36 : 72), len + 8, 4, ['#4a4c56', '#2a2b33', '#1a1b20']);
     if (banks === 'inline') {
-      head(cx - 12, y0, 24, len, n, ty === 'i6' ? 'DOHC 24V' : 'DOHC 16V', true);
+      head(cx - 12, y0, 24, len, n, 'DOHC ' + n * 4 + 'V', true);
       // Ansaugbrücke links mit Saugrohren + Sammler
       for (let i = 0; i < n; i++) { const yy = y0 + 5 + i * ((len - 10) / (n - 1)); tube(c, [[cx - 12, yy], [cx - 18, yy], [cx - 24, yy + 1]], 2.6, '#c4cad4'); }
       part(c, cx - 32, y0 + 2, 8, len - 4, 2.5, ['#e4e8ee', '#9aa0ac', '#6a6e78'], true);
@@ -4867,11 +4956,12 @@ TABS.interior = {
 };
 
 // ---------- MOTOR-DESIGNER ----------
-const maxGears = () => has('tun_gear8') ? 8 : has('tun_gear6') ? 6 : 5;
+const maxGears = () => has('tun_gear10') ? 10 : has('tun_gear8') ? 8 : has('tun_gear6') ? 6 : 5;
 function fixEngineDraft() {
   const e = S.engDraft, T = ENGINE_TYPES[e.type];
-  e.disp = clamp(+e.disp, T.dmin, T.dmax);
-  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.motors = clamp(e.motors | 0 || 1, 1, has('eng_evmulti') ? 4 : 2); }
+  e.disp = clamp(+e.disp, T.dmin, e.type === 'ev' ? evMaxKw() : T.dmax);
+  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.hyb = 'none'; e.motors = clamp(e.motors | 0 || 1, 1, evMaxMotors()); if (!EV_REV[e.evrev] || (EV_REV[e.evrev].tech && !has(EV_REV[e.evrev].tech))) e.evrev = 'std'; }
+  else { e.evrev = 'std'; if (e.type === 'hybrid' || !HYBRID_KITS[e.hyb] || (HYBRID_KITS[e.hyb].tech && !has(HYBRID_KITS[e.hyb].tech))) e.hyb = 'none'; }
   e.gears = clamp(e.gears | 0, 4, maxGears());
 }
 ACTIONS.eset = d => {
@@ -4901,10 +4991,10 @@ ACTIONS.enew = () => { S.engDraft = defaultEngine(); S.engDraft.name = 'Neuer Mo
 function engineStatsHTML(c) {
   const row = (l, v, max, txt, col) => `<div class="stat"><span>${l}</span>${barHTML(v, max, col)}<span>${txt}</span></div>`;
   const known = dynoKnown(c.key);
-  return `${known ? row('Leistung', c.ps, 1600, c.ps + ' PS', 'var(--orange)') : row('Leistung', 0, 1, '??? PS', 'var(--orange)')}
-    ${known ? row('Drehmoment', c.nm, 1800, c.nm + ' Nm', 'var(--orange)') : row('Drehmoment', 0, 1, '??? Nm', 'var(--orange)')}
+  return `${known ? row('Leistung', c.ps, 2400, c.ps + ' PS' + (c.psE ? ` <small style="color:var(--sky)">(${c.ps - c.psE} + ${c.psE} E)</small>` : ''), 'var(--orange)') : row('Leistung', 0, 1, '??? PS', 'var(--orange)')}
+    ${known ? row('Drehmoment', c.nm, 2600, c.nm + ' Nm', 'var(--orange)') : row('Drehmoment', 0, 1, '??? Nm', 'var(--orange)')}
     ${known ? '' : `<div class="card" style="box-shadow:0 0 0 3px var(--line),inset 0 0 0 2px var(--orange)"><div class="flex"><span>Leistung unbekannt – ab auf den Prüfstand!</span><span class="sp"></span><button class="btn yellow" data-act="dynoRun" data-v="draft">${ico('dyno')} Dyno (${fmtMoney(dynoCost(c))})</button></div></div>`}
-    ${row('Drehzahlgrenze', c.red, 20000, fmtNum(c.red) + ' U/min', 'var(--yellow)')}
+    ${row('Drehzahlgrenze', c.red, 32000, fmtNum(c.red) + ' U/min', 'var(--yellow)')}
     ${row('Gewicht', 700 - c.weight, 650, c.weight + ' kg', 'var(--sky)')}
     ${row('Verbrauch', 25 - c.cons, 22, c.cons.toFixed(1) + (c.isEV ? ' kWh' : ' l') + '/100*', 'var(--lime)')}
     ${row('Zuverlässigk.', c.rel, 100, c.rel, 'var(--lime)')}
@@ -4961,8 +5051,10 @@ TABS.engine = {
         <div class="panel"><h3>${ico('engine')}Motortyp</h3>
           ${optBtns('eset', 'type', Object.entries(ENGINE_TYPES).map(([k, t]) => [k, t.name, t.tech]), e.type)}
           <div class="lbl">${isEV ? 'Batterie' : 'Hubraum'}: <span id="lbl-edisp">${engRangeLabel('disp', e.disp)}</span></div>
-          <input type="range" min="${T.dmin}" max="${T.dmax}" step="${isEV ? 5 : 0.1}" value="${e.disp}" data-inp="erange" data-k="disp">
-          ${isEV ? `<div class="lbl">E-Motoren</div>${optBtns('eset', 'motors', [1, 2, 3, 4].map(n => [n, n + ' Motor' + (n > 1 ? 'en' : ''), n > 2 ? 'eng_evmulti' : null]), e.motors, 'n')}` : ''}
+          <input type="range" min="${T.dmin}" max="${isEV ? evMaxKw() : T.dmax}" step="${isEV ? 5 : 0.1}" value="${e.disp}" data-inp="erange" data-k="disp">
+          ${isEV && evMaxKw() < 300 ? `<div class="hint">${ico('lock')} Mehr Leistung pro Motor: ${techLabel(evMaxKw() < 200 ? 'eng_ev800' : 'eng_evsolid')}</div>` : ''}
+          ${isEV ? `<div class="lbl">E-Motoren</div>${optBtns('eset', 'motors', [1, 2, 3, 4, 5, 6].map(n => [n, n + ' Motor' + (n > 1 ? 'en' : ''), n > 4 ? 'eng_evmulti2' : n > 2 ? 'eng_evmulti' : null]), e.motors, 'n')}
+            <div class="lbl">Motor-Drehzahl (mehr = höhere Endgeschwindigkeit)</div>${optBtns('eset', 'evrev', Object.entries(EV_REV).map(([k, t]) => [k, t.name, t.tech]), e.evrev || 'std')}` : ''}
         </div>
         ${isEV ? '' : `<div class="panel"><h3>${ico('fire')}Aufladung & Material</h3>
           <div class="lbl">Aufladung</div>${optBtns('eset', 'ind', Object.entries(INDUCTIONS).map(([k, t]) => [k, t.name, t.tech]), e.ind)}
@@ -4970,12 +5062,15 @@ TABS.engine = {
           <div class="lbl">Auspuff</div>${optBtns('eset', 'exh', Object.entries(EXHAUSTS).map(([k, t]) => [k, t.name, t.tech]), e.exh)}
           <div class="lbl">NOS-System</div>${optBtns('eset', 'nos', Object.entries(NOS_TYPES).map(([k, t]) => [k, t.name, t.tech]), e.nos)}
         </div>`}
+        ${isEV || e.type === 'hybrid' ? '' : `<div class="panel"><h3>${ico('nos')}Hybrid-Modul</h3>
+          ${optBtns('eset', 'hyb', Object.entries(HYBRID_KITS).map(([k, t]) => [k, t.kw ? `${t.name} +${Math.round(t.kw * 1.36)} PS` : t.name, t.tech]), e.hyb || 'none')}
+          <div class="hint">Ein E-Motor hilft dem Verbrenner: volle Kraft ab Standgas, kein Turboloch für den E-Anteil${(HYBRID_KITS[e.hyb] || {}).awd ? ' · <b>E-Allrad</b>' : ''}. Ab Voll-Hybrid treibt eine E-Achse vorne mit an (Allrad).</div></div>`}
         ${isEV ? `<div class="panel"><h3>${ico('wrench')}Material</h3>${optBtns('eset', 'mat', Object.entries(MATERIALS).map(([k, t]) => [k, t.name, t.tech]), e.mat)}<div class="hint">Beim E-Antrieb beeinflusst das Material nur Kosten und Look.</div></div>` : ''}
         <div class="panel"><h3>${ico('wrench')}Getriebe</h3>
-          ${isEV ? '<div class="hint">E-Autos haben ein 1-Gang-Getriebe – kein Schalten nötig.</div>' : `
+          ${isEV ? `<div class="hint">E-Autos haben 1 Gang. Die Endgeschwindigkeit hängt von <b>Übersetzung</b> und <b>Motor-Drehzahl</b> ab: Kurz = ca. ${Math.round(20000 * Math.PI / 30 * 0.32 / RATIOS.short.ev * 3.6 * ((EV_REV[e.evrev] || EV_REV.std).red / 20000))} km/h Grenze, Lang = ${Math.round(20000 * Math.PI / 30 * 0.32 / RATIOS.long.ev * 3.6 * ((EV_REV[e.evrev] || EV_REV.std).red / 20000))}, Extra lang = ${Math.round(20000 * Math.PI / 30 * 0.32 / RATIOS.xlong.ev * 3.6 * ((EV_REV[e.evrev] || EV_REV.std).red / 20000))} km/h.</div>` : `
           <div class="lbl">Gangzahl: <span id="lbl-egears">${engRangeLabel('gears', e.gears)}</span></div>
           <input type="range" min="4" max="${mg}" step="1" value="${e.gears}" data-inp="erange" data-k="gears">
-          ${mg < 8 ? `<div class="hint">${ico('lock')} Mehr Gänge: ${techLabel(mg < 6 ? 'tun_gear6' : 'tun_gear8')}</div>` : ''}`}
+          ${mg < 10 ? `<div class="hint">${ico('lock')} Mehr Gänge: ${techLabel(mg < 6 ? 'tun_gear6' : mg < 8 ? 'tun_gear8' : 'tun_gear10')}</div>` : ''}`}
           <div class="lbl">Übersetzung</div>${optBtns('eset', 'ratio', Object.entries(RATIOS).map(([k, r]) => [k, r.name]), e.ratio)}
           <div class="hint">Kurz = schnellere Beschleunigung, Lang = höhere Endgeschwindigkeit.</div>
         </div>
@@ -5172,7 +5267,7 @@ function drawGarageDecoLive(ctx, t, d) {
    („??? PS“) – das macht das Entwickeln spannender. Fertigmotoren kauft man
    mit Herstellerangabe und kann sie sofort einbauen.
    ============================================================================= */
-const engKey = e => JSON.stringify([e.type, +(+e.disp).toFixed(2), e.ind, e.mat, e.exh, e.nos, e.gears | 0, e.ratio, e.motors | 0]);
+const engKey = e => JSON.stringify([e.type, +(+e.disp).toFixed(2), e.ind, e.mat, e.exh, e.nos, e.gears | 0, e.ratio, e.motors | 0].concat(e.hyb && e.hyb !== 'none' ? [e.hyb] : [], e.evrev && e.evrev !== 'std' ? ['r' + e.evrev] : []));
 function dynoKnown(key) { return !!(S && S.dyno && S.dyno[key]); }
 function dynoMark(key) { S.dyno = S.dyno || {}; S.dyno[key] = 1; }
 /** alte Spielstände: alle vorhandenen Motoren gelten als bekannt */
@@ -5249,7 +5344,17 @@ const CRATE_ENGINES = [
   { id: 'cr_v10',  name: 'V10 5.2 Hochdrehzahl',      lvl: 14, e: { type: 'v10', disp: 5.2, ind: 'none', mat: 'titan', exh: 'race', nos: 'none', gears: 7, ratio: 'short', motors: 1 } },
   { id: 'cr_v12',  name: 'V12 6.5 Sauger',            lvl: 17, e: { type: 'v12', disp: 6.5, ind: 'none', mat: 'titan', exh: 'race', nos: 'none', gears: 7, ratio: 'normal', motors: 1 } },
   { id: 'cr_ev3',  name: 'E-Antrieb Tri-Motor',       lvl: 18, e: { type: 'ev', disp: 100, ind: 'none', mat: 'alu', exh: 'stock', nos: 'none', gears: 1, ratio: 'normal', motors: 3 } },
-  { id: 'cr_w16',  name: 'W16 8.0 Quad-Turbo',        lvl: 24, e: { type: 'w16', disp: 8.0, ind: 'twin', mat: 'titan', exh: 'race', nos: 'none', gears: 7, ratio: 'long', motors: 1 } }
+  { id: 'cr_w16',  name: 'W16 8.0 Quad-Turbo',        lvl: 24, e: { type: 'w16', disp: 8.0, ind: 'twin', mat: 'titan', exh: 'race', nos: 'none', gears: 7, ratio: 'long', motors: 1 } },
+  // Motoren-Ausbau
+  { id: 'cr_i3',   name: 'Dreizylinder 1.5 Turbo',    lvl: 1,  e: { type: 'i3', disp: 1.5, ind: 'turbo', mat: 'alu', exh: 'sport', nos: 'none', gears: 6, ratio: 'short', motors: 1 } },
+  { id: 'cr_i5',   name: 'R5 2.5 Fünfzylinder Turbo', lvl: 7,  e: { type: 'i5', disp: 2.5, ind: 'turbo', mat: 'alu', exh: 'race', nos: 'none', gears: 6, ratio: 'normal', motors: 1 } },
+  { id: 'cr_hv6',  name: 'V6 3.0 Voll-Hybrid',        lvl: 12, e: { type: 'v6', disp: 3.0, ind: 'twin', mat: 'alu', exh: 'sport', nos: 'none', gears: 8, ratio: 'normal', motors: 1, hyb: 'full' } },
+  { id: 'cr_tc8',  name: 'V8 6.2 Twincharger',        lvl: 18, e: { type: 'v8', disp: 6.2, ind: 'twincharge', mat: 'forged', exh: 'race', nos: 'none', gears: 8, ratio: 'normal', motors: 1 } },
+  { id: 'cr_ev800', name: 'E-Antrieb 800V Quad',      lvl: 20, e: { type: 'ev', disp: 180, ind: 'none', mat: 'alu', exh: 'stock', nos: 'none', gears: 1, ratio: 'normal', motors: 4, evrev: 'hi' } },
+  { id: 'cr_v12h', name: 'V12 6.5 Performance-Hybrid', lvl: 23, e: { type: 'v12', disp: 6.5, ind: 'none', mat: 'titan', exh: 'race', nos: 'none', gears: 8, ratio: 'normal', motors: 1, hyb: 'perf' } },
+  { id: 'cr_w16h', name: 'W16 8.0 Quad-Turbo Hybrid', lvl: 27, e: { type: 'w16', disp: 8.0, ind: 'quad', mat: 'titan', exh: 'titan', nos: 'none', gears: 9, ratio: 'long', motors: 1, hyb: 'perf' } },
+  { id: 'cr_ev6',  name: 'E-Hexa 6 Motoren 300 kW',   lvl: 29, e: { type: 'ev', disp: 300, ind: 'none', mat: 'mag', exh: 'stock', nos: 'none', gears: 1, ratio: 'long', motors: 6, evrev: 'ultra' } },
+  { id: 'cr_v16',  name: 'V16 12.0 Quad-Turbo Hyper-Hybrid', lvl: 30, e: { type: 'v16', disp: 12.0, ind: 'quad', mat: 'mag', exh: 'titan', nos: 'none', gears: 10, ratio: 'long', motors: 1, hyb: 'hyper' } }
 ];
 const crateFull = C => Object.assign(defaultEngine(), C.e, { name: C.name });
 const cratePrice = C => Math.round(computeEngine(crateFull(C)).cost * 2.2 / 500) * 500;
@@ -7960,7 +8065,7 @@ function raceShift(dir) {
     const q = R.pv.shiftUp();
     if (!q) return;
     R.flame.p = 0.14; R.shake = Math.max(R.shake, 1); if (!R.pc.E.isEV) backfire(0.75); fxExhaust('p', 'pop');
-    if (R.pc.E.ind === 'turbo' || R.pc.E.ind === 'twin') blowOff();
+    if (R.pc.E.lag) blowOff();
     R.p.shifts.push(q);
     const M = { perfect: ['PERFEKT!', '#a7f070'], good: ['GUT', '#73eff7'], early: ['ZU FRÜH', '#ffcd75'], late: ['ZU SPÄT!', '#ef7d57'] }[q];
     raceMsg(M[0], M[1], 0.8);
@@ -8452,8 +8557,8 @@ function drawHUD(ctx) {
   const rs = String(Math.round(rpm / 10) * 10), rw = rs.length * 3 + 2;
   ctx.fillStyle = '#05060c'; ctx.fillRect(HUD_RPM.x - rw / 2, cy + 5, rw, 6);
   cxText(ctx, rs, HUD_RPM.x, cy + 6, rcol, 1, 'c');
-  if (E.ind === 'turbo' || E.ind === 'twin') { ctx.fillStyle = '#05060c'; ctx.fillRect(HUD_RPM.x - 15, cy + 12, 30, 7); }
-  if (E.ind === 'turbo' || E.ind === 'twin') cxText(ctx, (v.boost * (E.indMul - 1) * 2.2).toFixed(1) + ' BAR', HUD_RPM.x, cy + 13, v.boost > 0.5 ? '#73eff7' : '#566c86', 1, 'c');
+  if (E.lag) { ctx.fillStyle = '#05060c'; ctx.fillRect(HUD_RPM.x - 15, cy + 12, 30, 7); }
+  if (E.lag) cxText(ctx, (v.boost * (E.indMul - 1) * 2.2).toFixed(1) + ' BAR', HUD_RPM.x, cy + 13, v.boost > 0.5 ? '#73eff7' : '#566c86', 1, 'c');
   // Schaltlichter
   const lx = 92;
   for (let i = 0; i < 10; i++) {
@@ -8826,7 +8931,7 @@ function makeVoice(car, eng, vol, pan) {
     const am = AUD.createGain(); am.gain.value = 0.7;
     V.a.g.connect(am); V.b.g.connect(am); V.c.g.connect(am); am.connect(lp);
     const lfo = osc('sine', TN.lfo); lfo.g.connect(am.gain); V.lfo = lfo;
-    if (V.ind === 'turbo' || V.ind === 'twin') { V.t = osc('sine', 0); V.t.g.connect(dst); }
+    if (/turbo|twin|quad/.test(V.ind)) { V.t = osc('sine', 0); V.t.g.connect(dst); }
     if (V.ind === 'super') { V.t = osc('sawtooth', 0); const hp = AUD.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; V.t.g.connect(hp); hp.connect(dst); }
   }
   return V;
@@ -10784,7 +10889,10 @@ const ENGINE_TONE = {
   w16:    { w: ['sawtooth', 'square', 'sine'],     g: [0.55, 0.36, 0.2], lfo: 0.2,  lp: [300, 1050], q: 3, rasp: 0.18, burble: 0.6 },
   rotary: { w: ['square', 'sawtooth', 'square'],   g: [0.5, 0.3, 0.22],  lfo: 0.03, lp: [760, 2600], q: 5, rasp: 0.55 },
   flat6:  { w: ['sawtooth', 'square', 'sawtooth'], g: [0.45, 0.35, 0.25], lfo: 0.32, lp: [520, 2000], q: 6, rasp: 0.5 },
-  hybrid: { w: ['sawtooth', 'square', 'sine'],     g: [0.45, 0.25, 0.2], lfo: 0.1,  lp: [500, 1500], q: 3, rasp: 0.2 }
+  hybrid: { w: ['sawtooth', 'square', 'sine'],     g: [0.45, 0.25, 0.2], lfo: 0.1,  lp: [500, 1500], q: 3, rasp: 0.2 },
+  i3:     { w: ['sawtooth', 'square', 'sawtooth'], g: [0.5, 0.3, 0.2],   lfo: 0.36, lp: [470, 1500], q: 3, rasp: 0.42 },
+  i5:     { w: ['sawtooth', 'square', 'triangle'], g: [0.5, 0.33, 0.2],  lfo: 0.22, lp: [460, 1650], q: 3, rasp: 0.34 },
+  v16:    { w: ['sawtooth', 'sawtooth', 'square'], g: [0.56, 0.4, 0.26], lfo: 0.12, lp: [360, 1350], q: 3, rasp: 0.2, burble: 0.8 }
 };
 
 // ---------- Schalten: Ruck, Klang, Serie ----------
@@ -11003,10 +11111,12 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 7;
+const NEWS_VER = 8;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Riesiger Motoren-Ausbau', 'V16 bis 12 Liter, Reihen-3 und Reihen-5, Hybrid-Module für JEDEN Motor (bis +653 PS mit E-Allrad), E-Autos mit bis zu 6 Motoren, 300 kW und 32 000 U/min (über 500 km/h), Twincharger, E-Turbo, Quad-Turbo, Magnesium, NOS Stufe 3, 10 Gänge – und 9 neue Fertigmotoren.')}
+    ${li('Branchen-News', 'Die Konkurrenz bringt neue Modelle, senkt Preise oder macht Werbung – du kannst kontern. Firma → Verkauf & Werbung.')}
     ${li('Duell-Arena (Best of 3)', 'Neu im Menü: Wähle ein Arena-Auto, ein Gegner wird gesucht und jede Runde werden Rennart und Strecke ausgelost – Drag, Nacht, Regen oder Dirt. Alle Autos sind gleich schnell, jedes hat eine andere Stärke. Steig auf von Bronze bis Legende!')}
     ${li('Dirt-Track', 'Hügel rauf und runter, nicht umkippen! Rennen gegen einen Rivalen oder freie Fahrt mit Münzen und Sprüngen.')}
     ${li('Motorsound & Knall', 'Kräftigerer Sound je Motorart, Fehlzündungen beim Runterschalten und Gaswegnehmen, sichtbare Auspuffanlagen.')}
@@ -11081,7 +11191,7 @@ function testBlowOff() { try { const s = AUD.createBufferSource(), f = AUD.creat
 ACTIONS.sndTest = d => soundTest(d.v);
 ACTIONS.sndInd = d => { _sndInd = d.v; _setRefresh(); };
 function soundTestHTML() {
-  const order = ['i4', 'i6', 'v6', 'v8', 'v10', 'v12', 'w16', 'rotary', 'flat6', 'hybrid', 'ev'].filter(k => ENGINE_TYPES[k]);
+  const order = ['i3', 'i4', 'i5', 'i6', 'v6', 'v8', 'v10', 'v12', 'w16', 'v16', 'rotary', 'flat6', 'hybrid', 'ev'].filter(k => ENGINE_TYPES[k]);
   return `<div class="card"><b>Motorsound testen</b><div class="hint" style="margin:0">Leerlauf, Gasstoss bis zum Begrenzer, Gas weg (Knallen), zweiter kurzer Stoss</div>
     <div class="opts" style="margin:6px 0 4px">${[['none', 'Sauger'], ['turbo', 'Turbo'], ['twin', 'Twin-Turbo'], ['super', 'Kompressor']].map(([v, l]) => `<button class="btn sm ${_sndInd === v ? 'sel' : ''}" data-act="sndInd" data-v="${v}">${l}</button>`).join('')}</div>
     <div class="opts" style="margin:0">${order.map(k => `<button class="btn sm yellow" data-act="sndTest" data-v="${k}">▶ ${ENGINE_TYPES[k].name}</button>`).join('')}</div></div>`;

@@ -95,19 +95,24 @@ function computeEngine(e) {
   const mat = MATERIALS[e.mat] || MATERIALS.steel;
   const exh = isEV ? EXHAUSTS.stock : (EXHAUSTS[e.exh] || EXHAUSTS.stock);
   const nos = isEV ? NOS_TYPES.none : (NOS_TYPES[e.nos] || NOS_TYPES.none);
+  const HK = (!isEV && !isHy && typeof HYBRID_KITS !== 'undefined' && e.hyb && e.hyb !== 'none' && HYBRID_KITS[e.hyb]) || null;   // Hybrid-Modul am Verbrenner
+  const ER = isEV && typeof EV_REV !== 'undefined' ? (EV_REV[e.evrev] || EV_REV.std) : null;               // Drehzahl der E-Motoren
+  const motors = clamp(e.motors | 0 || 1, 1, EV_MOTORS.length - 1);
   const disp = clamp(+e.disp || T.dmin, T.dmin, T.dmax);
   const psMul = 1 + bonus('psMul');
-  let ps;
-  if (isEV) ps = disp * T.ppl * EV_MOTORS[clamp(e.motors | 0, 1, 4)];
+  let ps, psE = HK ? HK.kw * 1.36 : 0;
+  if (isEV) ps = disp * T.ppl * EV_MOTORS[motors];
   else ps = disp * T.ppl * ind.mul * exh.mul + (isHy ? 90 + disp * 20 : 0);   // Hybrid: E-Motor legt Leistung drauf
   ps = Math.round(ps * psMul * (e.wearMul || 1));          // wearMul: Leistungsverlust bei Gebrauchtwagen
+  psE = Math.round(psE * psMul * (e.wearMul || 1));
+  const psIce = ps; ps += psE;
   // Gewicht
-  let weight = (T.w0 + disp * T.wpl) * (isEV ? 1 : mat.wm) + ind.w + exh.w + nos.w;
-  if (isEV) weight += disp * 5.2 + (e.motors - 1) * 35;         // Batterie + Motoren
+  let weight = (T.w0 + disp * T.wpl) * (isEV ? 1 : mat.wm) + ind.w + exh.w + nos.w + (HK ? HK.w : 0);
+  if (isEV) weight += disp * 5.2 * (has('eng_evsolid') ? 0.6 : 1) + (motors - 1) * 35;         // Batterie + Motoren
   // Drehzahl
-  const red = Math.round(isEV ? T.red : (T.red + ind.red) * mat.red);
+  const red = Math.round(isEV ? (ER ? ER.red : T.red) : (T.red + ind.red) * mat.red);
   const idle = isEV ? 0 : 900;
-  const u0 = isEV ? 0.33 : isHy ? 0.4 : ind.u0;
+  const u0 = isEV ? 6600 / red : isHy ? 0.4 : ind.u0;
   // Normierte Drehmomentkurve f(u), u = rpm/red
   const fIce = u => Math.max(0.25, 1 - 1.15 * Math.pow(u - u0, 2) / Math.pow(Math.max(u0, 1 - u0), 2) * 0.55);
   // Hybrid: der E-Motor füllt den unteren Drehzahlbereich (volles Drehmoment ab Standgas, kein Turboloch)
@@ -115,33 +120,35 @@ function computeEngine(e) {
   let best = 0, bestU = 0.8;
   for (let u = 0.1; u <= 1.0001; u += 0.01) { const p = f(u) * u; if (p > best) { best = p; bestU = u; } }
   const redRad = red * Math.PI / 30;
-  const pW = ps * 735.5;
-  const tqPeak = pW / (best * redRad);                     // Nm im Maximum
-  const torque = rpm => tqPeak * f(clamp(rpm / red, 0.05, 1.05));
+  // Verbrenner-Kurve + E-Motor des Hybrid-Moduls (volles Drehmoment unten, darüber konstante Leistung)
+  const tqIce = psIce * 735.5 / (best * redRad), tqE = psE * 735.5 / (0.35 * redRad);
+  const torque = rpm => { const u = clamp(rpm / red, 0.05, 1.05); return tqIce * f(u) + (psE ? tqE * (u < 0.35 ? 1 : 0.35 / u) : 0); };
+  let tqPeak = 0; for (let u = 0.05; u <= 1.0001; u += 0.01) tqPeak = Math.max(tqPeak, torque(u * red));
   // Getriebe
   const ratioSet = RATIOS[e.ratio] || RATIOS.normal;
   let ratios, final;
-  const gears = isEV ? 1 : clamp(e.gears | 0, 4, 8);
+  const gears = isEV ? 1 : clamp(e.gears | 0, 4, 10);
   if (isEV) { ratios = [1]; final = ratioSet.ev; }
   else {
     final = ratioSet.final;
-    const g1 = 3.45, gn = gears >= 7 ? 0.64 : gears >= 6 ? 0.7 : 0.78;
+    const g1 = 3.45, gn = gears >= 9 ? 0.58 : gears >= 7 ? 0.64 : gears >= 6 ? 0.7 : 0.78;
     ratios = []; for (let i = 0; i < gears; i++) ratios.push(g1 * Math.pow(gn / g1, i / (gears - 1)));
   }
   const shiftTime = (has('tun_dct') ? 0.08 : 0.24 - gears * 0.008) * (e.shiftMul || 1);
   // Verbrauch (l/100 km bzw. kWh/100 km bei 1300 kg)
-  let cons = isEV ? 13 + ps * 0.009 : (2.2 + disp * 1.9 * ind.cons + ps * 0.004) * (isHy ? 0.55 : 1);
+  let cons = isEV ? 13 + ps * 0.009 : (2.2 + disp * 1.9 * ind.cons + psIce * 0.004) * (isHy ? 0.55 : 1) * (HK ? HK.cons : 1);
   // Zuverlässigkeit
-  let rel = T.rel - ind.rel + mat.rel - exh.rel - nos.rel - Math.max(0, ps / Math.max(1, disp) - 120) * (isEV ? 0 : 0.05) + bonus('rel');
+  let rel = T.rel - ind.rel + mat.rel - exh.rel - nos.rel - Math.max(0, ps / Math.max(1, disp) - 120) * (isEV ? 0 : 0.05) + bonus('rel') - (HK ? HK.rel : 0);
   rel = clamp(Math.round(rel), 20, 99);
   // Kosten
-  let cost = (T.cost + disp * T.cpl) * (isEV ? 1 : mat.cm) + ind.cost + exh.cost + nos.cost + (isEV ? (e.motors - 1) * 3500 : gears * 250);
+  let cost = (T.cost + disp * T.cpl) * (isEV ? 1 : mat.cm) + ind.cost + exh.cost + nos.cost + (isEV ? (motors - 1) * 3500 : gears * 250) + (HK ? HK.cost : 0) + (ER ? ER.cost : 0);
   if (isHy) cost += 2500;
   const key = engKey(e);
   return {
     key, ps, nm: Math.round(tqPeak), red, idle, weight: Math.round(weight), cons, rel, cost: Math.round(cost), torque, peakU: bestU,
     isEV, gears, ratios, final, shiftTime, nos: nos.mul ? { mul: nos.mul, dur: nos.dur } : null, type: e.type, cyl: T.cyl, disp,
-    ind: isEV ? 'none' : (INDUCTIONS[e.ind] ? e.ind : 'none'), indMul: ind.mul
+    ind: isEV ? 'none' : (INDUCTIONS[e.ind] ? e.ind : 'none'), indMul: ind.mul,
+    lag: isEV ? 0 : ind.lag || 0, psE, eShare: ps ? psE / ps : 0, hyb: HK ? e.hyb : 'none', hyAwd: !!(HK && HK.awd), motors
   };
 }
 
@@ -168,7 +175,7 @@ function computeCar(d, engOverride) {
   const grip = 0.92 + tire.grip + tt.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0);
   // Antrieb & Gewichtsverteilung (statisch angetriebener Anteil)
   // E-Autos (ab Mittelklasse) und Hybride: zusätzlicher E-Motor an der zweiten Achse = Allrad
-  const drive = (E.isEV && B.cls !== 'small' && B.cls !== 'family') || E.type === 'hybrid' ? 'AWD' : B.drive;
+  const drive = (E.isEV && B.cls !== 'small' && B.cls !== 'family') || E.type === 'hybrid' || E.hyAwd ? 'AWD' : B.drive;
   const wd = drive === 'AWD' ? 1 : drive === 'FWD' ? 0.62 : (B.eng === 'rear' ? 0.62 : B.eng === 'mid' ? 0.58 : 0.48);
   // Komfort, Sicherheit, Zuverlässigkeit
   const exh = E.isEV ? EXHAUSTS.stock : (EXHAUSTS[eDef.exh] || EXHAUSTS.stock);
@@ -254,7 +261,7 @@ class Vehicle {
     if (this.nosT > 0) this.nosT -= dt;
     if (this.bonusT > 0) this.bonusT -= dt;
     const nosMul = this.nosT > 0 ? 1 + c.nos.mul : 1;
-    const turbo = E.ind === 'turbo' || E.ind === 'twin';
+    const turbo = !!E.lag;
     const spool = (bt, up) => { this.boost += (bt - this.boost) * clamp(dt * (bt > this.boost ? up : 4), 0, 1); };
     const bonusMul = this.bonusT > 0 ? 1.06 : 1;
     let Fdrive = 0;
@@ -285,8 +292,8 @@ class Vehicle {
       if (eRpm >= E.red) { this.limiterT += dt; eRpm = E.red; } else this.limiterT = 0;
       this.rpm = eRpm;
       // Ladedruck baut sich mit Last und Drehzahl verzögert auf (Turboloch); ohne Druck nur Saugerleistung
-      if (turbo) spool(thr * clamp((eRpm / E.red - 0.25) / 0.35, 0, 1), E.ind === 'twin' ? 3.2 : 2.2);
-      const boostMul = turbo ? 1 / E.indMul + (1 - 1 / E.indMul) * this.boost : 1;
+      if (turbo) spool(thr * clamp((eRpm / E.red - 0.25) / 0.35, 0, 1), E.lag);
+      const es = E.eShare || 0, boostMul = turbo ? es + (1 - es) * (1 / E.indMul + (1 - 1 / E.indMul) * this.boost) : 1;   // E-Anteil kennt kein Turboloch
       let tq = E.torque(eRpm) * thr * nosMul * bonusMul * boostMul;
       if (this.limiterT > 0) tq *= 0.15;                            // Begrenzer schneidet Leistung
       if (slipClutch) tq *= 1 + clamp((eRpm - rpmV) / E.red, 0, 1) * 0.5;  // Schwungmasse beim Start
@@ -333,7 +340,7 @@ function simulateRunRaw(car, launchU, opt = {}) {
   const tries = launchU != null ? [launchU] : E.isEV ? [0] : [0.3, 0.42, 0.55, 0.7];
   let best = null;
   for (const lu of tries) {
-    const v = new Vehicle(car); v.heat = opt.heat != null ? opt.heat : 0.8; v.boost = E.ind === 'turbo' || E.ind === 'twin' ? 0.55 : 0;
+    const v = new Vehicle(car); v.heat = opt.heat != null ? opt.heat : 0.8; v.boost = E.lag ? 0.55 : 0;
     v.rpm = E.isEV ? 0 : E.idle + lu * (E.red - E.idle); v.launched = true;
     let t100 = 0, t18 = 0, t14 = 0, trap18 = 0, trap14 = 0;
     const dt = 1 / 120;
@@ -356,7 +363,7 @@ function simulateRunRaw(car, launchU, opt = {}) {
 function topSpeed(car) {
   const E = car.E, m = car.mass;
   let top = 0;
-  for (let kmh = 20; kmh <= 520; kmh += 1) {
+  for (let kmh = 20; kmh <= 620; kmh += 1) {
     const v = kmh / 3.6;
     let fAvail = 0;
     for (const r of E.ratios) {

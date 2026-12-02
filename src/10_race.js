@@ -379,7 +379,7 @@ function raceShift(dir) {
     const q = R.pv.shiftUp();
     if (!q) return;
     R.flame.p = 0.14; R.shake = Math.max(R.shake, 1); if (!R.pc.E.isEV) backfire(0.75); fxExhaust('p', 'pop');
-    if (R.pc.E.ind === 'turbo' || R.pc.E.ind === 'twin') blowOff();
+    if (R.pc.E.lag) blowOff();
     R.p.shifts.push(q);
     const M = { perfect: ['PERFEKT!', '#a7f070'], good: ['GUT', '#73eff7'], early: ['ZU FRÜH', '#ffcd75'], late: ['ZU SPÄT!', '#ef7d57'] }[q];
     raceMsg(M[0], M[1], 0.8);
@@ -871,8 +871,8 @@ function drawHUD(ctx) {
   const rs = String(Math.round(rpm / 10) * 10), rw = rs.length * 3 + 2;
   ctx.fillStyle = '#05060c'; ctx.fillRect(HUD_RPM.x - rw / 2, cy + 5, rw, 6);
   cxText(ctx, rs, HUD_RPM.x, cy + 6, rcol, 1, 'c');
-  if (E.ind === 'turbo' || E.ind === 'twin') { ctx.fillStyle = '#05060c'; ctx.fillRect(HUD_RPM.x - 15, cy + 12, 30, 7); }
-  if (E.ind === 'turbo' || E.ind === 'twin') cxText(ctx, (v.boost * (E.indMul - 1) * 2.2).toFixed(1) + ' BAR', HUD_RPM.x, cy + 13, v.boost > 0.5 ? '#73eff7' : '#566c86', 1, 'c');
+  if (E.lag) { ctx.fillStyle = '#05060c'; ctx.fillRect(HUD_RPM.x - 15, cy + 12, 30, 7); }
+  if (E.lag) cxText(ctx, (v.boost * (E.indMul - 1) * 2.2).toFixed(1) + ' BAR', HUD_RPM.x, cy + 13, v.boost > 0.5 ? '#73eff7' : '#566c86', 1, 'c');
   // Schaltlichter
   const lx = 92;
   for (let i = 0; i < 10; i++) {

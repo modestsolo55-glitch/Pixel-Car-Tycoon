@@ -4,7 +4,7 @@
    („??? PS“) – das macht das Entwickeln spannender. Fertigmotoren kauft man
    mit Herstellerangabe und kann sie sofort einbauen.
    ============================================================================= */
-const engKey = e => JSON.stringify([e.type, +(+e.disp).toFixed(2), e.ind, e.mat, e.exh, e.nos, e.gears | 0, e.ratio, e.motors | 0]);
+const engKey = e => JSON.stringify([e.type, +(+e.disp).toFixed(2), e.ind, e.mat, e.exh, e.nos, e.gears | 0, e.ratio, e.motors | 0].concat(e.hyb && e.hyb !== 'none' ? [e.hyb] : [], e.evrev && e.evrev !== 'std' ? ['r' + e.evrev] : []));
 function dynoKnown(key) { return !!(S && S.dyno && S.dyno[key]); }
 function dynoMark(key) { S.dyno = S.dyno || {}; S.dyno[key] = 1; }
 /** alte Spielstände: alle vorhandenen Motoren gelten als bekannt */
@@ -81,7 +81,17 @@ const CRATE_ENGINES = [
   { id: 'cr_v10',  name: 'V10 5.2 Hochdrehzahl',      lvl: 14, e: { type: 'v10', disp: 5.2, ind: 'none', mat: 'titan', exh: 'race', nos: 'none', gears: 7, ratio: 'short', motors: 1 } },
   { id: 'cr_v12',  name: 'V12 6.5 Sauger',            lvl: 17, e: { type: 'v12', disp: 6.5, ind: 'none', mat: 'titan', exh: 'race', nos: 'none', gears: 7, ratio: 'normal', motors: 1 } },
   { id: 'cr_ev3',  name: 'E-Antrieb Tri-Motor',       lvl: 18, e: { type: 'ev', disp: 100, ind: 'none', mat: 'alu', exh: 'stock', nos: 'none', gears: 1, ratio: 'normal', motors: 3 } },
-  { id: 'cr_w16',  name: 'W16 8.0 Quad-Turbo',        lvl: 24, e: { type: 'w16', disp: 8.0, ind: 'twin', mat: 'titan', exh: 'race', nos: 'none', gears: 7, ratio: 'long', motors: 1 } }
+  { id: 'cr_w16',  name: 'W16 8.0 Quad-Turbo',        lvl: 24, e: { type: 'w16', disp: 8.0, ind: 'twin', mat: 'titan', exh: 'race', nos: 'none', gears: 7, ratio: 'long', motors: 1 } },
+  // Motoren-Ausbau
+  { id: 'cr_i3',   name: 'Dreizylinder 1.5 Turbo',    lvl: 1,  e: { type: 'i3', disp: 1.5, ind: 'turbo', mat: 'alu', exh: 'sport', nos: 'none', gears: 6, ratio: 'short', motors: 1 } },
+  { id: 'cr_i5',   name: 'R5 2.5 Fünfzylinder Turbo', lvl: 7,  e: { type: 'i5', disp: 2.5, ind: 'turbo', mat: 'alu', exh: 'race', nos: 'none', gears: 6, ratio: 'normal', motors: 1 } },
+  { id: 'cr_hv6',  name: 'V6 3.0 Voll-Hybrid',        lvl: 12, e: { type: 'v6', disp: 3.0, ind: 'twin', mat: 'alu', exh: 'sport', nos: 'none', gears: 8, ratio: 'normal', motors: 1, hyb: 'full' } },
+  { id: 'cr_tc8',  name: 'V8 6.2 Twincharger',        lvl: 18, e: { type: 'v8', disp: 6.2, ind: 'twincharge', mat: 'forged', exh: 'race', nos: 'none', gears: 8, ratio: 'normal', motors: 1 } },
+  { id: 'cr_ev800', name: 'E-Antrieb 800V Quad',      lvl: 20, e: { type: 'ev', disp: 180, ind: 'none', mat: 'alu', exh: 'stock', nos: 'none', gears: 1, ratio: 'normal', motors: 4, evrev: 'hi' } },
+  { id: 'cr_v12h', name: 'V12 6.5 Performance-Hybrid', lvl: 23, e: { type: 'v12', disp: 6.5, ind: 'none', mat: 'titan', exh: 'race', nos: 'none', gears: 8, ratio: 'normal', motors: 1, hyb: 'perf' } },
+  { id: 'cr_w16h', name: 'W16 8.0 Quad-Turbo Hybrid', lvl: 27, e: { type: 'w16', disp: 8.0, ind: 'quad', mat: 'titan', exh: 'titan', nos: 'none', gears: 9, ratio: 'long', motors: 1, hyb: 'perf' } },
+  { id: 'cr_ev6',  name: 'E-Hexa 6 Motoren 300 kW',   lvl: 29, e: { type: 'ev', disp: 300, ind: 'none', mat: 'mag', exh: 'stock', nos: 'none', gears: 1, ratio: 'long', motors: 6, evrev: 'ultra' } },
+  { id: 'cr_v16',  name: 'V16 12.0 Quad-Turbo Hyper-Hybrid', lvl: 30, e: { type: 'v16', disp: 12.0, ind: 'quad', mat: 'mag', exh: 'titan', nos: 'none', gears: 10, ratio: 'long', motors: 1, hyb: 'hyper' } }
 ];
 const crateFull = C => Object.assign(defaultEngine(), C.e, { name: C.name });
 const cratePrice = C => Math.round(computeEngine(crateFull(C)).cost * 2.2 / 500) * 500;

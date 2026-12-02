@@ -191,7 +191,7 @@ function makeVoice(car, eng, vol, pan) {
     const am = AUD.createGain(); am.gain.value = 0.7;
     V.a.g.connect(am); V.b.g.connect(am); V.c.g.connect(am); am.connect(lp);
     const lfo = osc('sine', TN.lfo); lfo.g.connect(am.gain); V.lfo = lfo;
-    if (V.ind === 'turbo' || V.ind === 'twin') { V.t = osc('sine', 0); V.t.g.connect(dst); }
+    if (/turbo|twin|quad/.test(V.ind)) { V.t = osc('sine', 0); V.t.g.connect(dst); }
     if (V.ind === 'super') { V.t = osc('sawtooth', 0); const hp = AUD.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; V.t.g.connect(hp); hp.connect(dst); }
   }
   return V;

@@ -19,7 +19,10 @@ const ENGINE_TONE = {
   w16:    { w: ['sawtooth', 'square', 'sine'],     g: [0.55, 0.36, 0.2], lfo: 0.2,  lp: [300, 1050], q: 3, rasp: 0.18, burble: 0.6 },
   rotary: { w: ['square', 'sawtooth', 'square'],   g: [0.5, 0.3, 0.22],  lfo: 0.03, lp: [760, 2600], q: 5, rasp: 0.55 },
   flat6:  { w: ['sawtooth', 'square', 'sawtooth'], g: [0.45, 0.35, 0.25], lfo: 0.32, lp: [520, 2000], q: 6, rasp: 0.5 },
-  hybrid: { w: ['sawtooth', 'square', 'sine'],     g: [0.45, 0.25, 0.2], lfo: 0.1,  lp: [500, 1500], q: 3, rasp: 0.2 }
+  hybrid: { w: ['sawtooth', 'square', 'sine'],     g: [0.45, 0.25, 0.2], lfo: 0.1,  lp: [500, 1500], q: 3, rasp: 0.2 },
+  i3:     { w: ['sawtooth', 'square', 'sawtooth'], g: [0.5, 0.3, 0.2],   lfo: 0.36, lp: [470, 1500], q: 3, rasp: 0.42 },
+  i5:     { w: ['sawtooth', 'square', 'triangle'], g: [0.5, 0.33, 0.2],  lfo: 0.22, lp: [460, 1650], q: 3, rasp: 0.34 },
+  v16:    { w: ['sawtooth', 'sawtooth', 'square'], g: [0.56, 0.4, 0.26], lfo: 0.12, lp: [360, 1350], q: 3, rasp: 0.2, burble: 0.8 }
 };
 
 // ---------- Schalten: Ruck, Klang, Serie ----------
@@ -238,10 +241,12 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 7;
+const NEWS_VER = 8;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Riesiger Motoren-Ausbau', 'V16 bis 12 Liter, Reihen-3 und Reihen-5, Hybrid-Module für JEDEN Motor (bis +653 PS mit E-Allrad), E-Autos mit bis zu 6 Motoren, 300 kW und 32 000 U/min (über 500 km/h), Twincharger, E-Turbo, Quad-Turbo, Magnesium, NOS Stufe 3, 10 Gänge – und 9 neue Fertigmotoren.')}
+    ${li('Branchen-News', 'Die Konkurrenz bringt neue Modelle, senkt Preise oder macht Werbung – du kannst kontern. Firma → Verkauf & Werbung.')}
     ${li('Duell-Arena (Best of 3)', 'Neu im Menü: Wähle ein Arena-Auto, ein Gegner wird gesucht und jede Runde werden Rennart und Strecke ausgelost – Drag, Nacht, Regen oder Dirt. Alle Autos sind gleich schnell, jedes hat eine andere Stärke. Steig auf von Bronze bis Legende!')}
     ${li('Dirt-Track', 'Hügel rauf und runter, nicht umkippen! Rennen gegen einen Rivalen oder freie Fahrt mit Münzen und Sprüngen.')}
     ${li('Motorsound & Knall', 'Kräftigerer Sound je Motorart, Fehlzündungen beim Runterschalten und Gaswegnehmen, sichtbare Auspuffanlagen.')}
@@ -316,7 +321,7 @@ function testBlowOff() { try { const s = AUD.createBufferSource(), f = AUD.creat
 ACTIONS.sndTest = d => soundTest(d.v);
 ACTIONS.sndInd = d => { _sndInd = d.v; _setRefresh(); };
 function soundTestHTML() {
-  const order = ['i4', 'i6', 'v6', 'v8', 'v10', 'v12', 'w16', 'rotary', 'flat6', 'hybrid', 'ev'].filter(k => ENGINE_TYPES[k]);
+  const order = ['i3', 'i4', 'i5', 'i6', 'v6', 'v8', 'v10', 'v12', 'w16', 'v16', 'rotary', 'flat6', 'hybrid', 'ev'].filter(k => ENGINE_TYPES[k]);
   return `<div class="card"><b>Motorsound testen</b><div class="hint" style="margin:0">Leerlauf, Gasstoss bis zum Begrenzer, Gas weg (Knallen), zweiter kurzer Stoss</div>
     <div class="opts" style="margin:6px 0 4px">${[['none', 'Sauger'], ['turbo', 'Turbo'], ['twin', 'Twin-Turbo'], ['super', 'Kompressor']].map(([v, l]) => `<button class="btn sm ${_sndInd === v ? 'sel' : ''}" data-act="sndInd" data-v="${v}">${l}</button>`).join('')}</div>
     <div class="opts" style="margin:0">${order.map(k => `<button class="btn sm yellow" data-act="sndTest" data-v="${k}">▶ ${ENGINE_TYPES[k].name}</button>`).join('')}</div></div>`;

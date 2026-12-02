@@ -261,11 +261,12 @@ TABS.interior = {
 };
 
 // ---------- MOTOR-DESIGNER ----------
-const maxGears = () => has('tun_gear8') ? 8 : has('tun_gear6') ? 6 : 5;
+const maxGears = () => has('tun_gear10') ? 10 : has('tun_gear8') ? 8 : has('tun_gear6') ? 6 : 5;
 function fixEngineDraft() {
   const e = S.engDraft, T = ENGINE_TYPES[e.type];
-  e.disp = clamp(+e.disp, T.dmin, T.dmax);
-  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.motors = clamp(e.motors | 0 || 1, 1, has('eng_evmulti') ? 4 : 2); }
+  e.disp = clamp(+e.disp, T.dmin, e.type === 'ev' ? evMaxKw() : T.dmax);
+  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.hyb = 'none'; e.motors = clamp(e.motors | 0 || 1, 1, evMaxMotors()); if (!EV_REV[e.evrev] || (EV_REV[e.evrev].tech && !has(EV_REV[e.evrev].tech))) e.evrev = 'std'; }
+  else { e.evrev = 'std'; if (e.type === 'hybrid' || !HYBRID_KITS[e.hyb] || (HYBRID_KITS[e.hyb].tech && !has(HYBRID_KITS[e.hyb].tech))) e.hyb = 'none'; }
   e.gears = clamp(e.gears | 0, 4, maxGears());
 }
 ACTIONS.eset = d => {
@@ -295,10 +296,10 @@ ACTIONS.enew = () => { S.engDraft = defaultEngine(); S.engDraft.name = 'Neuer Mo
 function engineStatsHTML(c) {
   const row = (l, v, max, txt, col) => `<div class="stat"><span>${l}</span>${barHTML(v, max, col)}<span>${txt}</span></div>`;
   const known = dynoKnown(c.key);
-  return `${known ? row('Leistung', c.ps, 1600, c.ps + ' PS', 'var(--orange)') : row('Leistung', 0, 1, '??? PS', 'var(--orange)')}
-    ${known ? row('Drehmoment', c.nm, 1800, c.nm + ' Nm', 'var(--orange)') : row('Drehmoment', 0, 1, '??? Nm', 'var(--orange)')}
+  return `${known ? row('Leistung', c.ps, 2400, c.ps + ' PS' + (c.psE ? ` <small style="color:var(--sky)">(${c.ps - c.psE} + ${c.psE} E)</small>` : ''), 'var(--orange)') : row('Leistung', 0, 1, '??? PS', 'var(--orange)')}
+    ${known ? row('Drehmoment', c.nm, 2600, c.nm + ' Nm', 'var(--orange)') : row('Drehmoment', 0, 1, '??? Nm', 'var(--orange)')}
     ${known ? '' : `<div class="card" style="box-shadow:0 0 0 3px var(--line),inset 0 0 0 2px var(--orange)"><div class="flex"><span>Leistung unbekannt – ab auf den Prüfstand!</span><span class="sp"></span><button class="btn yellow" data-act="dynoRun" data-v="draft">${ico('dyno')} Dyno (${fmtMoney(dynoCost(c))})</button></div></div>`}
-    ${row('Drehzahlgrenze', c.red, 20000, fmtNum(c.red) + ' U/min', 'var(--yellow)')}
+    ${row('Drehzahlgrenze', c.red, 32000, fmtNum(c.red) + ' U/min', 'var(--yellow)')}
     ${row('Gewicht', 700 - c.weight, 650, c.weight + ' kg', 'var(--sky)')}
     ${row('Verbrauch', 25 - c.cons, 22, c.cons.toFixed(1) + (c.isEV ? ' kWh' : ' l') + '/100*', 'var(--lime)')}
     ${row('Zuverlässigk.', c.rel, 100, c.rel, 'var(--lime)')}
@@ -355,8 +356,10 @@ TABS.engine = {
         <div class="panel"><h3>${ico('engine')}Motortyp</h3>
           ${optBtns('eset', 'type', Object.entries(ENGINE_TYPES).map(([k, t]) => [k, t.name, t.tech]), e.type)}
           <div class="lbl">${isEV ? 'Batterie' : 'Hubraum'}: <span id="lbl-edisp">${engRangeLabel('disp', e.disp)}</span></div>
-          <input type="range" min="${T.dmin}" max="${T.dmax}" step="${isEV ? 5 : 0.1}" value="${e.disp}" data-inp="erange" data-k="disp">
-          ${isEV ? `<div class="lbl">E-Motoren</div>${optBtns('eset', 'motors', [1, 2, 3, 4].map(n => [n, n + ' Motor' + (n > 1 ? 'en' : ''), n > 2 ? 'eng_evmulti' : null]), e.motors, 'n')}` : ''}
+          <input type="range" min="${T.dmin}" max="${isEV ? evMaxKw() : T.dmax}" step="${isEV ? 5 : 0.1}" value="${e.disp}" data-inp="erange" data-k="disp">
+          ${isEV && evMaxKw() < 300 ? `<div class="hint">${ico('lock')} Mehr Leistung pro Motor: ${techLabel(evMaxKw() < 200 ? 'eng_ev800' : 'eng_evsolid')}</div>` : ''}
+          ${isEV ? `<div class="lbl">E-Motoren</div>${optBtns('eset', 'motors', [1, 2, 3, 4, 5, 6].map(n => [n, n + ' Motor' + (n > 1 ? 'en' : ''), n > 4 ? 'eng_evmulti2' : n > 2 ? 'eng_evmulti' : null]), e.motors, 'n')}
+            <div class="lbl">Motor-Drehzahl (mehr = höhere Endgeschwindigkeit)</div>${optBtns('eset', 'evrev', Object.entries(EV_REV).map(([k, t]) => [k, t.name, t.tech]), e.evrev || 'std')}` : ''}
         </div>
         ${isEV ? '' : `<div class="panel"><h3>${ico('fire')}Aufladung & Material</h3>
           <div class="lbl">Aufladung</div>${optBtns('eset', 'ind', Object.entries(INDUCTIONS).map(([k, t]) => [k, t.name, t.tech]), e.ind)}
@@ -364,12 +367,15 @@ TABS.engine = {
           <div class="lbl">Auspuff</div>${optBtns('eset', 'exh', Object.entries(EXHAUSTS).map(([k, t]) => [k, t.name, t.tech]), e.exh)}
           <div class="lbl">NOS-System</div>${optBtns('eset', 'nos', Object.entries(NOS_TYPES).map(([k, t]) => [k, t.name, t.tech]), e.nos)}
         </div>`}
+        ${isEV || e.type === 'hybrid' ? '' : `<div class="panel"><h3>${ico('nos')}Hybrid-Modul</h3>
+          ${optBtns('eset', 'hyb', Object.entries(HYBRID_KITS).map(([k, t]) => [k, t.kw ? `${t.name} +${Math.round(t.kw * 1.36)} PS` : t.name, t.tech]), e.hyb || 'none')}
+          <div class="hint">Ein E-Motor hilft dem Verbrenner: volle Kraft ab Standgas, kein Turboloch für den E-Anteil${(HYBRID_KITS[e.hyb] || {}).awd ? ' · <b>E-Allrad</b>' : ''}. Ab Voll-Hybrid treibt eine E-Achse vorne mit an (Allrad).</div></div>`}
         ${isEV ? `<div class="panel"><h3>${ico('wrench')}Material</h3>${optBtns('eset', 'mat', Object.entries(MATERIALS).map(([k, t]) => [k, t.name, t.tech]), e.mat)}<div class="hint">Beim E-Antrieb beeinflusst das Material nur Kosten und Look.</div></div>` : ''}
         <div class="panel"><h3>${ico('wrench')}Getriebe</h3>
-          ${isEV ? '<div class="hint">E-Autos haben ein 1-Gang-Getriebe – kein Schalten nötig.</div>' : `
+          ${isEV ? `<div class="hint">E-Autos haben 1 Gang. Die Endgeschwindigkeit hängt von <b>Übersetzung</b> und <b>Motor-Drehzahl</b> ab: Kurz = ca. ${Math.round(20000 * Math.PI / 30 * 0.32 / RATIOS.short.ev * 3.6 * ((EV_REV[e.evrev] || EV_REV.std).red / 20000))} km/h Grenze, Lang = ${Math.round(20000 * Math.PI / 30 * 0.32 / RATIOS.long.ev * 3.6 * ((EV_REV[e.evrev] || EV_REV.std).red / 20000))}, Extra lang = ${Math.round(20000 * Math.PI / 30 * 0.32 / RATIOS.xlong.ev * 3.6 * ((EV_REV[e.evrev] || EV_REV.std).red / 20000))} km/h.</div>` : `
           <div class="lbl">Gangzahl: <span id="lbl-egears">${engRangeLabel('gears', e.gears)}</span></div>
           <input type="range" min="4" max="${mg}" step="1" value="${e.gears}" data-inp="erange" data-k="gears">
-          ${mg < 8 ? `<div class="hint">${ico('lock')} Mehr Gänge: ${techLabel(mg < 6 ? 'tun_gear6' : 'tun_gear8')}</div>` : ''}`}
+          ${mg < 10 ? `<div class="hint">${ico('lock')} Mehr Gänge: ${techLabel(mg < 6 ? 'tun_gear6' : mg < 8 ? 'tun_gear8' : 'tun_gear10')}</div>` : ''}`}
           <div class="lbl">Übersetzung</div>${optBtns('eset', 'ratio', Object.entries(RATIOS).map(([k, r]) => [k, r.name]), e.ratio)}
           <div class="hint">Kurz = schnellere Beschleunigung, Lang = höhere Endgeschwindigkeit.</div>
         </div>
