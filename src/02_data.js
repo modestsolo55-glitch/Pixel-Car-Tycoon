@@ -486,6 +486,9 @@ const ACHIEVEMENTS = [
   { id: 'dirt5',    name: 'Staubfresser',       desc: 'Gewinne 5 Dirt-Track-Rennen.', reward: 60000 },
   { id: 'counter5', name: 'Gegenschlag',        desc: 'Kontere 5 Aktionen der Konkurrenz.', reward: 50000 },
   { id: 'wm',       name: 'Weltmeister',        desc: 'Gewinne die Hypercar-WM in der Karriere.', reward: 2000000 },
+  { id: 'fair1',    name: 'Auto der Messe',     desc: 'Gewinne den Preis „Auto der Messe“ auf einer Automesse.', reward: 80000 },
+  { id: 'stars45',  name: 'Kundenliebling',     desc: 'Ein Modell mit mindestens 4,5 Sternen aus 15 Bewertungen.', reward: 60000 },
+  { id: 'recall1',  name: 'Verantwortung',      desc: 'Starte einen freiwilligen Rückruf statt einen Defekt zu verschweigen.', reward: 20000 },
   { id: 'test3',    name: 'Testsieger',         desc: 'Gewinne 3 Vergleichstests im Auto-Magazin.', reward: 60000 }
 ];
 

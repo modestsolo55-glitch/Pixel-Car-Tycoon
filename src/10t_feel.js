@@ -242,10 +242,13 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 11;
+const NEWS_VER = 12;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Kundenbewertungen', 'Käufer bewerten deine Autos mit 1–5 Sternen (Preis, Qualität, Komfort, Sicherheit, Stil, Leistung). Gute Bewertungen = mehr Nachfrage. Siehe Modelle und Verkauf & Werbung.')}
+    ${li('Qualitätsprobleme', 'Wenig zuverlässige Autos bekommen Defekte. Du entscheidest: Rückruf, Kulanz oder ignorieren – mit Folgen für Geld, Ruf und Bewertungen.')}
+    ${li('Automesse', 'Alle 120 Tage: Stand buchen, Modell zeigen, Presse-Urteile – und vielleicht „Auto der Messe“ (+80 % Nachfrage). Neue Modelle begeistern am meisten.')}
     ${li('Hypercar-WM', 'Nach dem Tokio-Phantom wartet die Weltmeisterschaft: 8 Gegner mit Hybrid-V16 und Sechs-Motor-E-Autos. Belohnung: Weltmeister-Regenbogen-Lack und WM-Pokal in der Garage.')}
     ${li('Wochen-Events & stärkere Gegner', 'Jede Woche ein Sonder-Rennen mit eigener Regel (z. B. nur Kleinwagen). Drag-Gegner rüsten nach je 3 Niederlagen auf (★) – mit mehr Preisgeld.')}
     ${li('Online-Bestenliste', 'Rennen → Bestzeiten → Code kopieren und auf der Online-Bestenliste mit Freunden vergleichen.')}

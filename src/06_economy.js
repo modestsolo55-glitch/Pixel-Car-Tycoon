@@ -96,6 +96,7 @@ function demandBreakdown(m) {
   const same = S.models.filter(x => x.id !== m.id && BODIES[x.body].cls === car.cls && (S.stock[x.id] || 0) > 0).length;
   const comp = 1 / Math.sqrt(1 + same);
   const rivF = rivalFactor(car);            // Vergleich mit der Konkurrenz
+  const revF = typeof reviewMul === 'function' ? reviewMul(m) : 1;   // Kundenbewertungen
   const evF = (car.isEV || car.E.type === 'hybrid') ? 1 + modSum('ev') : 1;
   let mBoost = 1;
   for (const md of S.mods) if (md.until > S.day && md.modelId === m.id) mBoost += md.mult;
@@ -105,7 +106,7 @@ function demandBreakdown(m) {
     const base = G.size * (cls.aff[seg] || 0) * Math.pow(car.score[seg] / 100, 2.2);
     const pf = clamp(Math.exp(-G.sens * (pr - 1)), 0, 3) * (G.budget && price > G.budget ? Math.pow(G.budget / price, 2.5) : 1);   // Kunden haben ein Budget: viel teurer = kaum Käufer
     const segMod = seg === 'sport' ? 1 + modSum('sport') : 1;
-    out[seg] = base * pf * repF * dem * comp * evF * adMult(seg) * segMod * Math.max(0.1, mBoost) * rivF;
+    out[seg] = base * pf * repF * dem * comp * evF * adMult(seg) * segMod * Math.max(0.1, mBoost) * rivF * revF;
     total += out[seg];
   }
   out.total = total;
@@ -135,6 +136,7 @@ function dayTick() {
     addXP(n * (10 + Math.min(60, Math.sqrt(m.price) / 12)));
     const q = Math.max(car.score.family, car.score.sport, car.score.hyper) / 100;
     addRep(n * (q - 0.45) * 0.05 * (1 + ci * 0.4) * (m.price > car.value * 1.4 ? 0.5 : 1));
+    if (typeof companySale === 'function') companySale(m, n);
   }
   finAdd('rev', revToday);
   if (soldToday) chalEvent('sell', soldToday);
@@ -162,6 +164,7 @@ function dayTick() {
   leagueDay();
   showDay();
   rivalsDay();
+  if (typeof companyDay === 'function') companyDay();
   // Statistik
   S.hist.push(Math.round(S.money)); if (S.hist.length > 120) S.hist.shift();
   finCloseDay();
@@ -187,7 +190,8 @@ function startCampaign(id) {
 function triggerEvent() {
   const soldModels = S.models.filter(m => m.stat.sold > 0);
   const pool = EVENTS.filter(e => {
-    if (['review', 'badreview', 'recall'].includes(e.id)) return soldModels.length > 0;
+    if (e.id === 'recall') return false;                        // Qualitätsprobleme laufen jetzt über 09q_company (mit Entscheidung)
+    if (['review', 'badreview'].includes(e.id)) return soldModels.length > 0;
     if (e.id === 'evsub') return S.models.some(m => { const c = carOf(m); return c.isEV || c.E.type === 'hybrid'; });
     if (e.id === 'strike') return S.factory.stage >= 1;
     return true;
@@ -295,7 +299,7 @@ function saveModelFromDraft(asNew) {
   const car = computeCar(d);
   const existing = !asNew && d.id && modelById(d.id);
   if (existing) {
-    const keep = { id: existing.id, stat: existing.stat, price: existing.price, created: existing.created };
+    const keep = { id: existing.id, stat: existing.stat, price: existing.price, created: existing.created, rev: existing.rev, qual: existing.qual, updDay: S.day };
     Object.assign(existing, clone(d), keep);
     _carCache.delete(existing.id);
     toast(`${ico('car')} Modell „${esc(existing.name)}“ aktualisiert`, 'good');
@@ -364,7 +368,7 @@ function checkAchievements() {
     shiftall: !!st.perfAll, shift100: (st.perfShifts || 0) >= 100, q9: st.best14 > 0 && st.best14 < 9,
     kmh400: S.models.some(m => carOf(m).top >= 400), kmh500: S.models.some(m => carOf(m).top >= 500),
     v16: S.engines.some(e => e.type === 'v16'), hyhyper: S.engines.some(e => e.hyb === 'hyper'), ev6: S.engines.some(e => e.type === 'ev' && (e.motors | 0) >= 6),
-    dirt1: !!(S.dirt && S.dirt.wins >= 1), dirt5: !!(S.dirt && S.dirt.wins >= 5), counter5: (st.counters || 0) >= 5, wm: !!(S.career && S.career.wm), test3: (st.tests || 0) >= 3
+    dirt1: !!(S.dirt && S.dirt.wins >= 1), dirt5: !!(S.dirt && S.dirt.wins >= 5), counter5: (st.counters || 0) >= 5, fair1: (st.fairWins || 0) >= 1, recall1: (st.recalls || 0) >= 1, stars45: S.models.some(m => m.rev && m.rev.n >= 15 && m.rev.sum / m.rev.n >= 4.5), wm: !!(S.career && S.career.wm), test3: (st.tests || 0) >= 3
   };
   for (const a of ACHIEVEMENTS) {
     if (S.ach.includes(a.id) || !cond[a.id]) continue;

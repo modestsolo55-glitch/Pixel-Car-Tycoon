@@ -40,6 +40,7 @@ TABS.models = {
       return `<div class="card">
         <div style="background:linear-gradient(#41a6f6,#a8d8f0 70%,#566c86 70%);padding:4px 0"><img src="${carThumbURL(m, S.company)}" style="width:100%;image-rendering:pixelated;display:block"></div>
         <div class="flex" style="margin-top:6px"><b style="font-size:17px">${esc(m.name)}</b><span class="tag">${CLASSES[BODIES[m.body].cls].name}</span><span class="tag">${BODIES[m.body].name}</span></div>
+        ${m.rev && m.rev.n ? `<div class="flex" style="gap:6px"><span style="color:var(--yellow)">${starsTxt(revAvg(m))}</span><span class="muted">${revAvg(m).toFixed(1)} aus ${m.rev.n} Bewertungen</span><span class="tag ${riskLabel(m)[1]}">Defekt-Risiko ${riskLabel(m)[0]}</span></div>` : `<div class="flex" style="gap:6px"><span class="muted">Noch keine Bewertungen</span><span class="tag ${riskLabel(m)[1]}">Defekt-Risiko ${riskLabel(m)[0]}</span></div>`}
         <div class="hint">${esc(eng.name)} · ${psStr(car)} · 0–100 ${tStr(car, car.t100, 1)} · 1/4 ${tStr(car, car.t14)} · ${carKnown(car) ? car.top : '???'} km/h</div>
         <div class="lbl">Verkaufspreis</div>
         <div class="flex"><button class="btn sm" data-act="mprice" data-k="${m.id}" data-v="95">-5%</button>
@@ -184,6 +185,7 @@ TABS.market = {
         </div>
       </div>
     </div>
+    <div class="row"><div class="col">${typeof fairPanelHTML === 'function' ? fairPanelHTML() : ''}</div><div class="col">${typeof reviewsPanelHTML === 'function' ? reviewsPanelHTML() : ''}</div></div>
     ${rivalNewsHTML()}
     ${rivalsPanelHTML()}
     <div class="panel"><h3>${ico('list')}Statistik pro Modell</h3><div style="overflow:auto">
