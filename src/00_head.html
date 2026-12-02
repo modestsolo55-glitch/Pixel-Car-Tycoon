@@ -403,6 +403,37 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
 .qt-yellow{background:linear-gradient(135deg,#eaa63e,#c27424)} .qt-green{background:linear-gradient(135deg,#48c872,#2f9452)}
 @media (max-width:780px){ .hero{grid-template-columns:1fr} .hero-car{min-height:140px} }
 @media (orientation:landscape) and (max-height:520px){ .hero-car{min-height:130px} .qtile{min-height:54px;padding:8px} .qtile b{font-size:15px} }
+
+/* ===================== Navigation & Seitenköpfe (Orientierung) ===================== */
+#main{grid-template-columns:214px 1fr}
+#nav{gap:4px;padding:8px 6px}
+#nav .nsec{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:10px 4px 2px;padding-bottom:3px;border-bottom:2px solid rgba(148,176,194,.18)}
+#nav button{padding:6px 8px;gap:9px;align-items:center}
+#nav button .nt{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+#nav button .nn{font-size:15px;white-space:nowrap}
+#nav button small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nav button.on small{color:#3a2a10}
+#nav button img.ico.big{width:22px;height:22px;flex:0 0 22px}
+.pagehead{display:flex;align-items:center;gap:12px;margin:0 4px 10px;padding:10px 14px;background:linear-gradient(90deg,#2b3a63,#262b44 70%);box-shadow:0 0 0 3px var(--line),inset 4px 0 0 var(--orange)}
+.pagehead img.ico.big{width:36px;height:36px;filter:drop-shadow(2px 2px 0 #000)}
+.pagehead .ph{min-width:0}
+.pagehead .ph-sec{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.pagehead .ph-t{font-size:22px;color:var(--yellow);line-height:1.15;text-shadow:2px 2px 0 #000}
+.pagehead .ph-d{font-size:13px;color:var(--text);opacity:.9;margin-top:2px}
+.subnav{border-bottom:0;padding-bottom:0;margin-bottom:14px}
+.subnav button{padding:7px 14px}
+.subnav button.on{box-shadow:0 0 0 3px var(--line),inset 0 -4px 0 rgba(0,0,0,.18)}
+#topbar > .chip:last-child{margin-left:0}
+#topbar .chip[title="Datum"]{margin-left:auto}
+#topbar .chip{min-height:28px}
+@media (max-width:780px){ #main{grid-template-columns:1fr} #nav .nsec,#nav button small{display:none} .pagehead .ph-d{font-size:12px} }
+@media (orientation:landscape) and (max-height:520px){
+  #main{grid-template-columns:80px 1fr} #nav .nsec{display:none} #nav button small{display:none} #nav button .nn{font-size:9px}
+  #nav button img.ico.big{width:18px;height:18px;flex-basis:18px}
+  .pagehead{padding:6px 10px;gap:8px} .pagehead img.ico.big{width:24px;height:24px} .pagehead .ph-t{font-size:16px} .pagehead .ph-d{font-size:11px} .pagehead .ph-sec{display:none}
+}
+.pagehead ~ h2.title,.subnav ~ h2.title{font-size:19px;margin-top:2px;text-shadow:2px 2px 0 #000}
+.pagehead ~ h2.title img.ico.big,.subnav ~ h2.title img.ico.big{width:18px;height:18px}
 </style>
 </head>
 <body>

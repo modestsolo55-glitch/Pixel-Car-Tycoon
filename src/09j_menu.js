@@ -9,17 +9,37 @@ ICONS.gear = ['...kk...', '.k.ww.k.', '.kwsswk.', 'kwsddswk', 'kwsddswk', '.kwss
 ICONS.menu = ['........', 'kkkkkkkk', 'wwwwwwww', '........', 'kkkkkkkk', 'wwwwwwww', '........', '........'];
 
 const NAV = [
-  { id: 'home',     title: 'Zentrale',     icon: 'home',     tabs: ['home'] },
-  { id: 'garage',   title: 'Garage',       icon: 'car',      tabs: ['design', 'interior', 'engine', 'tuning'], sub: ['Karosserie', 'Innenraum', 'Motor', 'Tuning'] },
-  { id: 'company',  title: 'Firma',        icon: 'factory',  tabs: ['factory', 'models', 'market'], sub: ['Fabrik', 'Modelle & Preise', 'Verkauf & Werbung'] },
-  { id: 'research', title: 'Forschung',    icon: 'research', tabs: ['research'] },
-  { id: 'racing',   title: 'Rennen',       icon: 'race',     tabs: ['race', 'career', 'league'], sub: ['Drag Race', 'Karriere', 'Liga'] },
-  { id: 'show',     title: 'Autoshow',     icon: 'star',     tabs: ['show'] },
-  { id: 'salvage',  title: 'Schrottplatz', icon: 'magnet',   tabs: ['salvage'] },
-  { id: 'goals',    title: 'Ziele',        icon: 'trophy',   tabs: ['ach'] },
-  { id: 'shop',     title: 'Shop',         icon: 'gem',      tabs: ['shop'] },
-  { id: 'admin',    title: 'Admin',        icon: 'crown',    tabs: ['admin'], admin: true }
+  { id: 'home',     title: 'Zentrale',     icon: 'home',     tabs: ['home'], desc: 'Übersicht & Ziele' },
+  { id: 'racing',   title: 'Rennen',       icon: 'race',     tabs: ['race', 'career', 'league'], sub: ['Drag Race', 'Karriere', 'Liga'], sec: 'Spielen', desc: 'Drag Race, Karriere, Liga' },
+  { id: 'cruise',   title: 'Cruisen',      icon: 'car',      tabs: [], act: 'qcruise', sec: 'Spielen', desc: 'Frei fahren mit Verkehr' },
+  { id: 'garage',   title: 'Garage',       icon: 'wrench',   tabs: ['design', 'interior', 'engine', 'tuning'], sub: ['Karosserie', 'Innenraum', 'Motor', 'Tuning'], sec: 'Autos', desc: 'Autos bauen & tunen' },
+  { id: 'show',     title: 'Autoshow',     icon: 'star',     tabs: ['show'], sec: 'Autos', desc: 'Ausstellen & Preise holen' },
+  { id: 'salvage',  title: 'Schrottplatz', icon: 'magnet',   tabs: ['salvage'], sec: 'Autos', desc: 'Gebrauchtwagen & Funde' },
+  { id: 'company',  title: 'Firma',        icon: 'factory',  tabs: ['factory', 'models', 'market'], sub: ['Fabrik', 'Modelle & Preise', 'Verkauf & Werbung'], sec: 'Firma', desc: 'Fabrik, Preise, Werbung' },
+  { id: 'research', title: 'Forschung',    icon: 'research', tabs: ['research'], sec: 'Firma', desc: 'Neue Technik' },
+  { id: 'goals',    title: 'Ziele',        icon: 'trophy',   tabs: ['ach'], sec: 'Mehr', desc: 'Aufgaben & Erfolge' },
+  { id: 'shop',     title: 'Shop',         icon: 'gem',      tabs: ['shop'], sec: 'Mehr', desc: 'Diamanten & Extras' },
+  { id: 'admin',    title: 'Admin',        icon: 'crown',    tabs: ['admin'], admin: true, sec: 'Mehr', desc: 'Werkzeuge' }
 ];
+/** ein Satz pro Seite: wo bin ich, was mache ich hier */
+const PAGE_DESC = {
+  race: 'Fordere Gegner im Drag Race heraus. Weiter unten kannst du auch frei cruisen oder eigene Autos gegeneinander fahren lassen.',
+  career: 'Schlag acht Boss-Rivalen nacheinander. Wer Champion wird, schaltet die stärkere Elite-Runde frei.',
+  league: 'Eine ganze Saison gegen mehrere Fahrer mit Punkten. Am Ende gibt es Pokale.',
+  design: 'Entwirf dein Auto: Klasse, Karosserie, Lack, Felgen, Flügel und Bodykit. Danach als Modell entwickeln.',
+  interior: 'Gestalte den Innenraum: Sitze, Lenkrad, Armaturen und Licht – mehr Komfort und Wert.',
+  engine: 'Baue Motoren: Bauart, Hubraum, Aufladung und Material bestimmen Leistung, Gewicht und Klang.',
+  tuning: 'Mehr Leistung für fertige Modelle: Tuning-Stufen für Motor, Getriebe, Reifen und mehr.',
+  show: 'Stell dein schönstes Auto aus. Bewertungen bringen Ruf und Preise.',
+  salvage: 'Kaufe Gebrauchtwagen und Scheunenfunde, mach sie fertig und verkaufe sie mit Gewinn.',
+  factory: 'Hier wird produziert: Linien mit Modellen belegen, Fabrik ausbauen und das Lager im Blick behalten.',
+  models: 'Alle deine Modelle mit Preisen und Verkäufen. Hier legst du den Verkaufspreis fest.',
+  market: 'Verkauf ankurbeln: Werbekampagnen, Kundengruppen und Konkurrenz.',
+  research: 'Schalte mit Forschungspunkten neue Technik frei: Motoren, Karosserien, Tuning und Fabrik.',
+  ach: 'Tagesaufgaben, Erfolge und Ziele. Fertige Aufgaben hier abholen.',
+  shop: 'Diamanten ausgeben: Premium-Autos, Lacke und Extras.',
+  admin: 'Admin-Werkzeuge zum Testen.'
+};
 /** Ab welchem Level ein Bereich freigeschaltet ist (macht den Anfang übersichtlicher) */
 const TAB_LVL = { salvage: 2, tuning: 3, league: 3 };
 const TAB_NAME = { salvage: 'Schrottplatz', tuning: 'Tuning-Werkstatt', league: 'Drag-Liga' };
@@ -31,23 +51,30 @@ function renderNavGrouped() {
   const nav = $('#nav'); if (!nav) return;
   const anyTech = S && TECHS.some(t => techState(t) === 'avail');
   const cur = navOf(curTab);
+  let lastSec = null;
   nav.innerHTML = NAV.filter(n => !n.admin || isAdmin()).map(n => {
+    const head = n.sec && n.sec !== lastSec ? `<div class="nsec">${n.sec}</div>` : ''; lastSec = n.sec || lastSec;
+    const inner = (icon, extra = '') => `${ico(icon, 'big')}<span class="nt"><span class="nn">${n.title}</span><small>${n.desc || ''}</small></span>${extra}`;
+    if (n.act) return head + `<button data-act="navGo" data-v="${n.id}">${inner(n.icon)}</button>`;
     const locked = n.tabs.every(tabLocked);
     const badge = (n.id === 'research' && anyTech) || (n.id === 'goals' && typeof dailyOpen === 'function' && dailyOpen()) ? '<span class="badge">!</span>' : '';
-    if (locked) return `<button class="nlock" data-act="navGo" data-v="${n.id}" title="Ab Level ${TAB_LVL[n.tabs[0]]}">${ico('lock')}<span>${n.title}</span><span class="lv">Lvl ${TAB_LVL[n.tabs[0]]}</span></button>`;
-    return `<button data-act="navGo" data-v="${n.id}" class="${cur === n ? 'on' : ''}">${ico(n.icon)}<span>${n.title}</span>${badge}</button>`;
+    if (locked) return head + `<button class="nlock" data-act="navGo" data-v="${n.id}" title="Ab Level ${TAB_LVL[n.tabs[0]]}">${inner('lock', `<span class="lv">Lvl ${TAB_LVL[n.tabs[0]]}</span>`)}</button>`;
+    return head + `<button data-act="navGo" data-v="${n.id}" class="${cur === n ? 'on' : ''}">${inner(n.icon, badge)}</button>`;
   }).join('');
 }
 ACTIONS.navGo = d => {
   const n = NAV.find(x => x.id === d.v); if (!n) return;
+  if (n.act) { ACTIONS[n.act](); return; }
   if (n.tabs.every(tabLocked)) { toast(`${ico('lock')} <b>${n.title}</b> wird ab <b>Level ${TAB_LVL[n.tabs[0]]}</b> freigeschaltet.`, 'bad'); return; }
   const t = _navMem[n.id] && !tabLocked(_navMem[n.id]) ? _navMem[n.id] : n.tabs.find(x => !tabLocked(x));
   setTab(t);
 };
 /** Unter-Tabs über dem Inhalt (z. B. Garage: Karosserie | Innenraum | Motor | Tuning) */
 function subnavHTML() {
-  const n = navOf(curTab); if (!n || !n.sub) return '';
-  return `<div class="subnav">${n.tabs.map((t, i) => tabLocked(t)
+  const n = navOf(curTab); if (!n || n.id === 'home') return '';
+  const head = `<div class="pagehead">${ico(n.icon, 'big')}<div class="ph"><div class="ph-sec">${n.sec || ''}</div><div class="ph-t">${n.title}</div><div class="ph-d">${PAGE_DESC[curTab] || n.desc || ''}</div></div></div>`;
+  if (!n.sub) return head;
+  return head + `<div class="subnav">${n.tabs.map((t, i) => tabLocked(t)
     ? `<button class="lock" data-act="tab" data-v="${t}" data-why="${TAB_NAME[t] || n.sub[i]} gibt es ab Level ${TAB_LVL[t]}.">${ico('lock')}${n.sub[i]} <small>Lvl ${TAB_LVL[t]}</small></button>`
     : `<button class="${t === curTab ? 'on' : ''}" data-act="tab" data-v="${t}">${ico(TABS[t].icon)}${n.sub[i]}</button>`).join('')}</div>`;
 }
