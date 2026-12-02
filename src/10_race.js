@@ -378,13 +378,13 @@ function raceShift(dir) {
   if (dir > 0) {
     const q = R.pv.shiftUp();
     if (!q) return;
-    R.flame.p = 0.14; R.shake = Math.max(R.shake, 1); popSound(0.16, 650); fxExhaust('p', 'pop');
+    R.flame.p = 0.14; R.shake = Math.max(R.shake, 1); if (!R.pc.E.isEV) backfire(0.75); fxExhaust('p', 'pop');
     if (R.pc.E.ind === 'turbo' || R.pc.E.ind === 'twin') blowOff();
     R.p.shifts.push(q);
     const M = { perfect: ['PERFEKT!', '#a7f070'], good: ['GUT', '#73eff7'], early: ['ZU FRÜH', '#ffcd75'], late: ['ZU SPÄT!', '#ef7d57'] }[q];
     raceMsg(M[0], M[1], 0.8);
     shiftFeel(R, q);
-  } else if (R.pv.shiftDown()) { popSound(0.08, 150); R.pv.vR = (R.pv.vR || 0) - 1.2; }
+  } else if (R.pv.shiftDown()) { R.pv.vR = (R.pv.vR || 0) - 1.2; downshiftFeel(R); }
 }
 function raceNos() {
   const R = RACE; if (!R || !R.pv.launched || R.p.fin) return;

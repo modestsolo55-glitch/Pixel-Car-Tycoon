@@ -153,7 +153,7 @@ function cruiseStep(dt) {
   // Automatik: hoch bei hoher Drehzahl, runter wenn der Motor zu tief dreht
   if (R.auto && !E.isEV && pv.shiftT <= 0) {
     if (I.gas && pv.rpm >= E.red * 0.92 && pv.gear < E.ratios.length) { pv.shiftUp(); R.flame.p = 0.1; fxExhaust('p', 'pop'); if (E.ind === 'turbo' || E.ind === 'twin') blowOff(); }
-    else if (pv.gear > 1 && pv.rpm < E.red * (I.gas ? 0.42 : 0.28)) pv.shiftDown();
+    else if (pv.gear > 1 && pv.rpm < E.red * (I.gas ? 0.42 : 0.28)) { if (pv.shiftDown() && !I.gas && pv.v > 8) downshiftFeel(R); }
   }
   // weicher Spurwechsel
   R.laneV = (R.laneV || 0) + ((R.lane - R.laneF) * 34 - (R.laneV || 0) * 10) * dt;        // Spurwechsel mit Masse (S-Kurve)

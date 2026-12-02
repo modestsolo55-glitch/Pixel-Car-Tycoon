@@ -112,6 +112,6 @@ function engineExtras() {
   if (V && V.sub) V.sub.frequency.setTargetAtTime(Math.max(12, R.pv.rpm / 60 * 2), now, 0.03);
   // Gas weg bei hoher Drehzahl → Knallen und Blubbern im Auspuff
   const gas = !!R.inp.gas;
-  if (_lastGas && !gas && R.pv.rpm > R.pc.E.red * 0.6 && !R.muted) { for (let i = 0; i < 3; i++) setTimeout(() => popSound(0.1, 400 + Math.random() * 300), 60 + i * 90 + Math.random() * 60); if (typeof fxExhaust === 'function') fxExhaust('p', 'pop'); }
+  if (_lastGas && !gas && R.pv.rpm > R.pc.E.red * 0.6 && !R.muted) { crackle(3 + Math.floor(Math.random() * 3), 0.55 + (R.pv.rpm / R.pc.E.red - 0.6)); if (typeof fxExhaust === 'function') fxExhaust('p', 'pop'); }
   _lastGas = gas;
 }

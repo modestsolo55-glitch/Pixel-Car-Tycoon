@@ -181,6 +181,11 @@ function makeVoice(car, eng, vol, pan) {
   } else {
     const TN = (typeof ENGINE_TONE !== 'undefined' && ENGINE_TONE[V.type]) || { w: ['sawtooth', 'square', 'sawtooth'], g: [0.55, 0.3, 0.18], lfo: 0.12, lp: [380, 1300], q: 2 };
     V.tone = TN; lp.Q.value = TN.q;
+    // Resonanz im Auspuff (Körper) und raues Rauschen im Takt der Zündungen
+    const pk = AUD.createBiquadFilter(); pk.type = 'peaking'; pk.Q.value = 1.1; pk.gain.value = 7; lp.disconnect(); lp.connect(pk); pk.connect(dst); V.pk = pk;
+    const ns = AUD.createBufferSource(), bp = AUD.createBiquadFilter(), rg = AUD.createGain();
+    ns.buffer = noiseBuffer(); ns.loop = true; bp.type = 'bandpass'; bp.Q.value = 2.5; rg.gain.value = 0; ns.connect(bp); bp.connect(rg); rg.connect(lp); ns.start(); V.nodes.push(ns);
+    V.rasp = { bp, rg, amt: TN.rasp || 0.3 };
     V.a = osc(TN.w[0], TN.g[0]); V.b = osc(TN.w[1], TN.g[1]); V.c = osc(TN.w[2], TN.g[2]);
     // Brummen: Lautstärke schwankt mit halber Zündfrequenz (V6/V8/V10/V12 klingen „unrund“)
     const am = AUD.createGain(); am.gain.value = 0.7;
@@ -201,6 +206,9 @@ function voiceUpdate(V, veh, thr, mute, now) {
     const fire = Math.max(18, rpm / 60 * Math.max(2, V.cyl / 2));
     V.a.o.frequency.setTargetAtTime(fire, now, 0.025); V.b.o.frequency.setTargetAtTime(fire * 0.5, now, 0.025); V.c.o.frequency.setTargetAtTime(fire * 2.01, now, 0.025);
     V.lfo.o.frequency.setTargetAtTime(fire / 2, now, 0.03);
+    if (V.tone && V.tone.burble) V.lfo.g.gain.setTargetAtTime(V.tone.lfo * (1.35 - u * 0.7) * (thr < 0.3 ? 1.25 : 1), now, 0.05);   // V8: unruhiges Blubbern unten
+    if (V.pk) V.pk.frequency.setTargetAtTime(clamp(fire * 1.05, 60, 900), now, 0.04);
+    if (V.rasp) { V.rasp.bp.frequency.setTargetAtTime(clamp(fire * 3, 200, 4000), now, 0.03); V.rasp.rg.gain.setTargetAtTime(V.rasp.amt * (0.2 + thr * 0.8) * Math.min(1, 0.4 + u), now, 0.05); }
     const LP = V.tone ? V.tone.lp : [380, 1300];
     V.lp.frequency.setTargetAtTime(LP[0] + thr * LP[1] + rpm / 8, now, 0.05);
     if (V.t) {
@@ -245,12 +253,14 @@ function audioStart() {
 function audioUpdate() {
   const R = RACE; if (!R || !R.snd || !AUD) return;
   const now = AUD.currentTime, m = R.muted;
-  voiceUpdate(R.snd.p, R.pv, Math.max(0.1, R.thrF || 0), m, now);
+  const blip = R.blipUntil && R.t < R.blipUntil ? 1 - (R.blipUntil - R.t) / 0.24 : -1;
+  const vp = blip >= 0 ? { c: R.pv.c, rpm: Math.min(R.pc.E.red * 0.95, R.pv.rpm * (1 + 0.45 * Math.sin(blip * Math.PI))) } : R.pv;
+  voiceUpdate(R.snd.p, vp, blip >= 0 ? 1 : Math.max(0.1, R.thrF || 0), m, now);
   const near = clamp(1 - Math.abs(R.ov.x - R.pv.x) / 60, 0.15, 1);
   voiceUpdate(R.snd.o, R.ov, R.ov.launched && !R.o.fin ? 1 : 0.3, m, now);
   R.snd.o.out.gain.setTargetAtTime(m || (R.cruise && !(R.street && R.ov.x > -1e5)) ? 0 : R.snd.o.vol * near, now, 0.1);
   R.snd.ng.gain.setTargetAtTime(!m && (R.pv.nosT > 0 || R.ov.nosT > 0) ? 0.05 : 0, now, 0.05);
-  if (R.pv.limiterT > 0.05 && Math.random() < 0.08) popSound(0.12, 500);
+  if (R.pv.limiterT > 0.05 && Math.random() < 0.08) backfire(0.45);
   if (typeof engineExtras === 'function') engineExtras();
 }
 function audioStop() {

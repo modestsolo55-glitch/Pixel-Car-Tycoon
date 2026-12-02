@@ -873,10 +873,24 @@ function drawCarSprite(d, opt) {
   // Auspuff
   const exh = opt.exh || 'stock';
   const exK = Math.floor(bot[2 * Q]);
-  const exC = { stock: '#4a4a52', sport: '#c8ccd4', race: '#9a9aa8', titan: '#8a7ae0' }[exh] || '#4a4a52';
-  const pipe = (k0, big) => { const n = big ? Q + 1 : Q; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) aeroPut(-n + a, k0 - b, Chex(b === 0 ? shadeHex(exC, -0.3) : a === 0 ? '#101014' : b === n - 1 ? shadeHex(exC, 0.35) : exC)); };
-  pipe(exK, exh === 'race' || exh === 'titan');
-  if (exh !== 'stock') { pipe(exK - Q - 1, false); if (exh === 'titan') for (let a = 1; a <= Q; a++) aeroPut(-a, exK - Q - 1, Chex('#d8a040')); }
+  // Endrohre: zylindrisch schattiert, ragen hinten heraus, dunkle Öffnung; je nach Auspuff andere Form
+  const EXS = { stock: { r: 0.6, len: 1.3, n: 1, c: [96, 100, 110] }, sport: { r: 0.62, len: 2, n: 2, c: [214, 220, 230] },
+    race: { r: 0.95, len: 2.4, n: 1, c: [52, 54, 62], ring: [214, 220, 230] }, titan: { r: 0.78, len: 2.2, n: 2, c: [138, 122, 224], c2: [216, 160, 64] } }[exh] || { r: 0.6, len: 1.3, n: 1, c: [96, 100, 110] };
+  const er = EXS.r * Q, elen = Math.round(EXS.len * Q), kc0 = exK + er + 0.15 * Q;
+  const tipK = [];
+  for (let i = 0; i < EXS.n; i++) {
+    const kc = kc0 + i * (2 * er + 0.35 * Q); tipK.push(kc);
+    for (let x = -elen; x <= 0; x++) for (let k = Math.floor(kc - er); k <= Math.ceil(kc + er); k++) {
+      const dk = (k + 0.5 - kc) / er; if (Math.abs(dk) > 1) continue;
+      const u = (x + elen) / Math.max(1, elen);                                            // 0 = Öffnung, 1 = Stossstange
+      let base = EXS.c2 ? mixRGB(EXS.c, EXS.c2, Math.min(1, u * 1.2)) : EXS.c;
+      if (EXS.ring && x <= -elen + Math.max(1, Math.round(Q * 0.5))) base = EXS.ring;
+      let col = shadeRGB(base, dk > 0.45 ? 0.38 : dk > 0.1 ? 0.12 : dk < -0.55 ? -0.45 : -0.12);   // oben Glanz, unten Schatten
+      if (x === -elen) col = Math.abs(dk) < 0.62 ? [8, 8, 12] : shadeRGB(base, 0.2);            // Öffnung
+      else if (x === -elen + 1 && Math.abs(dk) < 0.5) col = shadeRGB(col, -0.35);               // Russ am Rand
+      aeroPut(x, k, Crgb(col));
+    }
+  }
   // ---------- 8b) Neon-Unterbodenbeleuchtung: LED-Leiste, Schein im Spalt, weicher Lichtfleck auf der Strasse ----------
   if (d.glow && d.glow !== 'none') {
     const gl = hex2rgb(d.glow), gc = Crgb(gl), core = Crgb(mixRGB(gl, [255, 255, 255], 0.6));
@@ -920,7 +934,7 @@ function drawCarSprite(d, opt) {
   const logical = a => { const n = Math.ceil(L / Q), o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = a[Math.min(L - 1, i * Q)] / Q; return o; };
   // Masse in logischen Pixeln (Sprite-Canvas ist Q-mal so gross: beim Zeichnen Zielgrösse W x H angeben)
   return { pb, cv, k: Q, W: W * iq, H: H * iq, ox: ox * iq, gy: gy * iq, L: L * iq, R: R * iq,
-    wheels: wheels.map(w => ({ x: (ox + w.x) * iq, y: (gy - w.y) * iq, r: R * iq })), exhaust: { x: (ox - 2 * Q) * iq, y: row(exK) * iq },
+    wheels: wheels.map(w => ({ x: (ox + w.x) * iq, y: (gy - w.y) * iq, r: R * iq })), exhaust: { x: (ox - elen) * iq, y: row(Math.round(tipK[0])) * iq },
     mask, beltY: beltY * iq, top: Q === 1 ? top : logical(top), bot: Q === 1 ? bot : logical(bot), by: by * iq,
     bodyCv: layers && layers.bodyCv, spec: layers && layers.spec, tailY: (gy - row(Math.floor((B.tail[1] || 12 * Q) + by)) ) * iq };
 }

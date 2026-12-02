@@ -10,16 +10,16 @@
 
 // ---------- Motorklang je Motorart (Wellenformen, Brummen, Filter) ----------
 const ENGINE_TONE = {
-  i4:     { w: ['sawtooth', 'square', 'sawtooth'], g: [0.5, 0.25, 0.25], lfo: 0.1,  lp: [520, 1700], q: 3 },
-  i6:     { w: ['sawtooth', 'triangle', 'sine'],   g: [0.45, 0.3, 0.2],  lfo: 0.08, lp: [440, 1500], q: 2 },
-  v6:     { w: ['sawtooth', 'square', 'sawtooth'], g: [0.5, 0.3, 0.15],  lfo: 0.25, lp: [420, 1400], q: 3 },
-  v8:     { w: ['sawtooth', 'square', 'triangle'], g: [0.55, 0.42, 0.15], lfo: 0.48, lp: [320, 1150], q: 4 },
-  v10:    { w: ['sawtooth', 'sawtooth', 'square'], g: [0.42, 0.25, 0.2], lfo: 0.14, lp: [620, 2300], q: 2 },
-  v12:    { w: ['sawtooth', 'sawtooth', 'square'], g: [0.4, 0.25, 0.22], lfo: 0.1,  lp: [680, 2500], q: 2 },
-  w16:    { w: ['sawtooth', 'square', 'sine'],     g: [0.55, 0.36, 0.2], lfo: 0.2,  lp: [300, 1050], q: 3 },
-  rotary: { w: ['square', 'sawtooth', 'square'],   g: [0.5, 0.3, 0.22],  lfo: 0.03, lp: [760, 2600], q: 5 },
-  flat6:  { w: ['sawtooth', 'square', 'sawtooth'], g: [0.45, 0.35, 0.25], lfo: 0.32, lp: [520, 2000], q: 6 },
-  hybrid: { w: ['sawtooth', 'square', 'sine'],     g: [0.45, 0.25, 0.2], lfo: 0.1,  lp: [500, 1500], q: 3 }
+  i4:     { w: ['sawtooth', 'square', 'sawtooth'], g: [0.5, 0.25, 0.25], lfo: 0.1,  lp: [520, 1700], q: 3, rasp: 0.35 },
+  i6:     { w: ['sawtooth', 'triangle', 'sine'],   g: [0.45, 0.3, 0.2],  lfo: 0.08, lp: [440, 1500], q: 2, rasp: 0.25 },
+  v6:     { w: ['sawtooth', 'square', 'sawtooth'], g: [0.5, 0.3, 0.15],  lfo: 0.25, lp: [420, 1400], q: 3, rasp: 0.3 },
+  v8:     { w: ['sawtooth', 'square', 'triangle'], g: [0.55, 0.42, 0.15], lfo: 0.48, lp: [320, 1150], q: 4, rasp: 0.22, burble: 1 },
+  v10:    { w: ['sawtooth', 'sawtooth', 'square'], g: [0.42, 0.25, 0.2], lfo: 0.14, lp: [620, 2300], q: 2, rasp: 0.3 },
+  v12:    { w: ['sawtooth', 'sawtooth', 'square'], g: [0.4, 0.25, 0.22], lfo: 0.1,  lp: [680, 2500], q: 2, rasp: 0.2 },
+  w16:    { w: ['sawtooth', 'square', 'sine'],     g: [0.55, 0.36, 0.2], lfo: 0.2,  lp: [300, 1050], q: 3, rasp: 0.18, burble: 0.6 },
+  rotary: { w: ['square', 'sawtooth', 'square'],   g: [0.5, 0.3, 0.22],  lfo: 0.03, lp: [760, 2600], q: 5, rasp: 0.55 },
+  flat6:  { w: ['sawtooth', 'square', 'sawtooth'], g: [0.45, 0.35, 0.25], lfo: 0.32, lp: [520, 2000], q: 6, rasp: 0.5 },
+  hybrid: { w: ['sawtooth', 'square', 'sine'],     g: [0.45, 0.25, 0.2], lfo: 0.1,  lp: [500, 1500], q: 3, rasp: 0.2 }
 };
 
 // ---------- Schalten: Ruck, Klang, Serie ----------
@@ -72,6 +72,39 @@ function feelAudioUpdate(R) {
   F.wind.g.gain.setTargetAtTime(m ? 0 : Math.min(0.06, Math.pow(kmh / 260, 2) * 0.06), now, 0.2);
   F.wind.fl.frequency.setTargetAtTime(400 + kmh * 6, now, 0.2);
   F.send.gain.setTargetAtTime(R.cruise && R.inTunnel && !m ? 0.55 : 0, now, 0.15);
+}
+
+
+// ---------- Fehlzündung: tiefer Wumm + scharfer Krack + kurzes Rauschen (klingt wie ein echter Knall aus dem Auspuff) ----------
+let _bfCurve = null;
+function backfire(power = 0.6) {
+  if (!AUD || (RACE && RACE.muted)) return;
+  try {
+    const now = AUD.currentTime + Math.random() * 0.01, out = AUD.createGain();
+    if (!_bfCurve) { const n = 512; _bfCurve = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; _bfCurve[i] = Math.tanh(x * 3.2); } }
+    const ws = AUD.createWaveShaper(); ws.curve = _bfCurve; out.gain.value = 0.9; ws.connect(out); out.connect(AUD.destination);
+    const v = clamp(power, 0.1, 1.2);
+    const o = AUD.createOscillator(), og = AUD.createGain();                                   // Wumm
+    o.type = 'sine'; o.frequency.setValueAtTime(95 + Math.random() * 20, now); o.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+    og.gain.setValueAtTime(0.0001, now); og.gain.exponentialRampToValueAtTime(0.32 * v, now + 0.006); og.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    o.connect(og); og.connect(ws); o.start(now); o.stop(now + 0.18);
+    const s = AUD.createBufferSource(), bp = AUD.createBiquadFilter(), sg = AUD.createGain();   // Krack
+    s.buffer = noiseBuffer(); bp.type = 'bandpass'; bp.frequency.value = 900 + Math.random() * 900; bp.Q.value = 0.9;
+    sg.gain.setValueAtTime(0.0001, now); sg.gain.exponentialRampToValueAtTime(0.5 * v, now + 0.002); sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+    s.connect(bp); bp.connect(sg); sg.connect(ws); s.start(now, Math.random() * 0.8, 0.08);
+    const s2 = AUD.createBufferSource(), lp = AUD.createBiquadFilter(), g2 = AUD.createGain();  // Rauschen danach
+    s2.buffer = noiseBuffer(); lp.type = 'lowpass'; lp.frequency.value = 520; g2.gain.setValueAtTime(0.18 * v, now + 0.01); g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    s2.connect(lp); lp.connect(g2); g2.connect(ws); s2.start(now, Math.random() * 0.8, 0.22);
+  } catch (e) { /* egal */ }
+}
+/** mehrere Knaller hintereinander (Blubbern beim Gaswegnehmen) */
+function crackle(n = 4, power = 0.6) { for (let i = 0; i < n; i++) setTimeout(() => backfire(power * (0.55 + Math.random() * 0.6)), 40 + i * (60 + Math.random() * 90)); }
+/** Runterschalten: Zwischengas (Drehzahl schnellt hoch) und danach Knaller mit Flammen */
+function downshiftFeel(R) {
+  if (!R || R.pc.E.isEV) return;
+  R.blipUntil = R.t + 0.24;
+  setTimeout(() => { if (RACE === R) { crackle(2 + (Math.random() < 0.5 ? 1 : 0), 0.7); fxExhaust('p', 'pop'); R.flame.p = 0.12; } }, 150);
+  try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* egal */ }
 }
 
 // ---------- Tempo spüren ----------
@@ -269,8 +302,8 @@ function soundTest(type) {
     veh.rpm = ra + (rb - ra) * (thr > 0.5 ? 1 - Math.pow(1 - u, 2) : u);
     if (t > 1.25 && t < 1.6) veh.rpm *= 1 + (Math.random() - 0.5) * 0.02;                  // Begrenzer flattert
     voiceUpdate(V, veh, thr, false, AUD.currentTime);
-    if (!isEV && !popped && t > 1.62) { popped = true; for (let k = 0; k < 3; k++) setTimeout(() => testPop(0.12, 400 + Math.random() * 300), k * 110); if (ind === 'turbo' || ind === 'twin') testBlowOff(); }
-    if (!isEV && !popped2 && t > 3.4) { popped2 = true; testPop(0.09, 500); }
+    if (!isEV && !popped && t > 1.62) { popped = true; crackle(5, 0.8); if (ind === 'turbo' || ind === 'twin') testBlowOff(); }
+    if (!isEV && !popped2 && t > 3.4) { popped2 = true; crackle(3, 0.65); }
     if (t > 4.8) soundTestStop();
   }, 25);
   _sndTest = { V, iv };
