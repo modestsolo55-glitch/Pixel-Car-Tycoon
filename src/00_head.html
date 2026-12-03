@@ -99,7 +99,7 @@ table.t tr:nth-child(even) td{background:rgba(255,255,255,.035)}
 .sp{flex:1}
 .hint{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.35}
 /* ===================== Toasts, Modal, Level-Up ===================== */
-#toasts{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:9px;z-index:80;max-width:340px;pointer-events:none}
+#toasts{position:fixed;right:12px;top:96px;display:flex;flex-direction:column;gap:7px;z-index:80;max-width:320px;pointer-events:none}
 .toast{background:var(--panel2);padding:8px 11px;font-size:14px;line-height:1.3;display:flex;gap:8px;align-items:flex-start;animation:tin .32s steps(4);
   box-shadow:0 -3px 0 var(--line),0 3px 0 var(--line),-3px 0 0 var(--line),3px 0 0 var(--line),inset 4px 0 0 var(--yellow)}
 .toast.good{box-shadow:0 -3px 0 var(--line),0 3px 0 var(--line),-3px 0 0 var(--line),3px 0 0 var(--line),inset 4px 0 0 var(--lime)}
@@ -339,7 +339,8 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
   #nav button.nlock .lv{display:none}
   #nav .badge{position:absolute;top:2px;right:3px;margin:0}
   #content{padding:6px 8px calc(16px + env(safe-area-inset-bottom))}
-  #toasts{left:50%;right:auto;top:34px;bottom:auto;transform:translateX(-50%);max-width:340px;width:max-content}
+  #toasts{right:8px;left:auto;top:36px;bottom:auto;transform:none;max-width:250px}
+  .toast{font-size:12px;padding:5px 8px}
   .ov{padding:6px}
   .mbox{max-height:calc(100vh - 12px);padding:10px 12px}
   input[type=text],input[type=number],input[type=password],select{font-size:16px}
@@ -440,6 +441,44 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
 .dtabs{margin:6px 4px 10px}
 .btn.try{background:var(--lime);color:var(--bg);box-shadow:0 0 0 3px var(--line),0 0 0 5px var(--lime)}
 .sw.try{outline:3px solid var(--lime);outline-offset:1px}
+/* Garage: Auto wählen, dann bearbeiten – Vorschau bleibt beim Scrollen sichtbar */
+.gpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:0 4px}
+.gcard{background:var(--panel);box-shadow:0 0 0 4px var(--line);padding:8px;display:flex;flex-direction:column;gap:3px}
+.gcard .gimg{display:block;width:100%;background:#22263a;border:0;padding:6px 0;cursor:pointer;min-height:84px}
+.gcard .gimg img{width:100%;image-rendering:pixelated;display:block}
+.gcard .gimg:hover{background:#2c3250}
+.gcard .gplus{font-family:'Press Start 2P',monospace;font-size:38px;color:var(--yellow)}
+.gcard.gnew{box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px var(--yellow)}
+.gcard.gdr{box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px var(--sky)}
+.gcard .gname{font-size:16px;font-weight:bold;margin-top:4px}
+.gcard .gsub{font-size:12px;color:var(--muted)}
+.gcard .gbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px}
+.gcard .tag{font-size:10px;background:var(--sky);color:var(--bg);padding:1px 4px;vertical-align:middle}
+.gdes{flex-wrap:nowrap;align-items:stretch}
+.gdes>.gl{flex:1 1 46%;min-width:0}
+.gdes>.gr{flex:1 1 54%;min-width:0}
+.gprev{position:sticky;top:0;z-index:5;padding:6px;overflow:hidden}
+.gchg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding:5px 2px 0;min-height:30px}
+.gchg .gcl{flex:0 1 auto}
+.gchg .tds{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 auto}
+.gchg .btn{margin-left:auto}
+.gsw{display:inline-block;width:14px;height:14px;vertical-align:middle;box-shadow:0 0 0 2px var(--line)}
+.ghead .gstate{font-size:13px;margin-top:6px}
+#gsaved.flash{animation:gflash .6s steps(3)}
+@keyframes gflash{50%{color:var(--yellow)}}
+@media (max-width:620px){
+  .gdes{flex-direction:column}
+  .gdes>.gl{display:contents}
+  .gdes .gprev{order:0}
+  .gdes>.gr{order:1}
+  .gdes>.gl>*:not(.gprev){order:2}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .gpick{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:9px}
+  .gcard .gname{font-size:14px}
+  .gchg{font-size:11px;min-height:24px}
+  .ghead .gstate{font-size:11px}
+}
 .trybar{position:sticky;bottom:0;z-index:6;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 4px 0;padding:10px 14px;
   background:linear-gradient(90deg,#1e4a2e,#262b44 70%);box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px var(--lime)}
 .trybar .tb-l{flex:1 1 260px;min-width:0}

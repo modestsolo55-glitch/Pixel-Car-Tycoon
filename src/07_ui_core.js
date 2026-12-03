@@ -12,6 +12,7 @@ function setTab(id) {
   if (!TABS[id]) return;
   if (tabLocked(id)) { toast(`${ico('lock')} ${TAB_NAME[id] || TABS[id].title} gibt es ab <b>Level ${TAB_LVL[id]}</b>.`, 'bad'); return; }
   if (id !== curTab && typeof DTRY !== 'undefined') DTRY = null;
+  if ((id === 'design' || id === 'interior') && id !== curTab && typeof garageEnter === 'function') garageEnter(curTab);
   curTab = id; const n = navOf(id); if (n) _navMem[n.id] = id;
   renderNav(); renderTab(false);
 }
@@ -105,10 +106,21 @@ ACTIONS.speed = d => { S.speed = +d.v; updateTopbar(true); };
 ACTIONS.close = () => closeModal();
 
 // ---------- Toasts ----------
+// Weniger Meldungen: höchstens 3 gleichzeitig, keine doppelten, Hintergrund-Meldungen (vom Tageslauf)
+// nicht im Sekundentakt – und in der Garage gar nicht, ausser wirklich wichtige.
+let _toastBg = false, _toastBgT = 0;
 function toast(html, type = '', ms = 3200) {
-  const box = $('#toasts');
-  while (box.children.length >= 5) box.firstChild.remove();
-  const t = document.createElement('div');
+  const box = $('#toasts'); if (!box) return;
+  if (_toastBg) {
+    const important = ms >= 6000 && type === 'bad', big = ms >= 5000;
+    if (!important && typeof GARAGE_TABS !== 'undefined' && GARAGE_TABS.includes(curTab)) return;
+    const now = performance.now();
+    if (!big && now - _toastBgT < 2500) return;
+    _toastBgT = now;
+  }
+  for (const c of [...box.children]) if (c._h === html) c.remove();
+  while (box.children.length >= 3) box.firstChild.remove();
+  const t = document.createElement('div'); t._h = html;
   t.className = 'toast ' + type; t.innerHTML = html.trim().startsWith('<div') ? html : '<div>' + html + '</div>';
   if (type === 'good') sfx(html.includes(iconURL('money')) ? 'cash' : 'good'); else if (type === 'bad') sfx('bad');
   box.appendChild(t);

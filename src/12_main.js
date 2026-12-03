@@ -12,9 +12,12 @@ function mainLoop(now) {
     // Spielzeit läuft nur ausserhalb von Rennen
     if (!RACE && !ROAM && S.speed > 0) {
       const days = dt * S.speed / DAY_SEC;
-      tickProduction(days);
-      _dayAcc += days;
-      while (_dayAcc >= 1) { _dayAcc -= 1; dayTick(); }
+      _toastBg = true;
+      try {
+        tickProduction(days);
+        _dayAcc += days;
+        while (_dayAcc >= 1) { _dayAcc -= 1; dayTick(); }
+      } finally { _toastBg = false; }
     }
     updateTopbar(false);
     const tab = TABS[curTab];

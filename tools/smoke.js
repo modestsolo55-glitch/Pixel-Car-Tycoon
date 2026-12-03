@@ -6,7 +6,7 @@ const step = (n, f) => { try { f(); } catch (e) { errs.push(n + ': ' + e.message
 let tabs = 0; for (const t of Object.keys(TABS)) step('tab ' + t, () => { if (t === 'world') return; setTab(t); tabs++; if (TABS[t].tick) TABS[t].tick(0.05, 1); });
 out.tabs = tabs;
 // Designer-Reiter + Anprobe
-step('design', () => { setTab('design'); for (const k of ['form', 'lack', 'raeder', 'aero', 'extras']) ACTIONS.dtab({ v: k }); ACTIONS.dtab({ v: 'raeder' }); ACTIONS.dset({ k: 'tireType', v: 'slick' }); out.tryBar = !!$('.trybar'); ACTIONS.dtryOk(); out.tireApplied = S.draft.tireType; });
+step('design', () => { setTab('home'); setTab('design'); out.pick = !!$('.gpick'); ACTIONS.gedit({ v: S.models[0].id }); for (const k of ['form', 'lack', 'raeder', 'aero', 'extras']) ACTIONS.dtab({ v: k }); ACTIONS.dtab({ v: 'raeder' }); ACTIONS.dset({ k: 'tireType', v: 'slick' }); out.tryBar = !!$('.gchg .btn'); out.tireApplied = S.models[0].tireType; ACTIONS.dundo(); out.undo = S.models[0].tireType !== 'slick'; ACTIONS.dset({ k: 'tireType', v: 'slick' }); setTab('interior'); ACTIONS.gpick(); ACTIONS.gnew(); setTab('design'); out.newHead = !!$('[data-act=dsave][data-v=new]'); ACTIONS.gpick(); });
 // Tuning einbauen
 step('tuning', () => { setTab('tuning'); ACTIONS.tpick({ v: 'chip' }); ACTIONS.tbuy({ v: 'chip' }); out.tuned = (S.models[0].tune || {}).chip; });
 // Drag Race bis ins Ziel

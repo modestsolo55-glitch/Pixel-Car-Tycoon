@@ -114,6 +114,7 @@ function demandBreakdown(m) {
 }
 
 // ---------- Tageswechsel ----------
+const _wkSold = { n: 0, r: 0 };
 function dayTick() {
   S.day++;
   awareStep();
@@ -141,7 +142,9 @@ function dayTick() {
   }
   finAdd('rev', revToday);
   if (soldToday) chalEvent('sell', soldToday);
-  if (soldToday && S.speed <= 2) toast(`${ico('money')} ${soldToday} Auto${soldToday > 1 ? 's' : ''} verkauft: <b>+${fmtMoney(revToday)}</b>`, 'good', 2200);
+  // Verkäufe nicht mehr jeden Tag melden, sondern einmal pro Woche zusammengefasst
+  _wkSold.n += soldToday; _wkSold.r += revToday;
+  if (S.day % 7 === 0) { if (_wkSold.n && S.speed <= 2) toast(`${ico('money')} Diese Woche ${_wkSold.n} Auto${_wkSold.n > 1 ? 's' : ''} verkauft: <b>+${fmtMoney(_wkSold.r)}</b>`, 'good', 2600); _wkSold.n = 0; _wkSold.r = 0; }
   // Werbung: Ruf verteilt über die Laufzeit
   for (const c of S.campaigns) { const C0 = CAMPAIGNS.find(x => x.id === c.id); if (C0 && c.until >= S.day) addRep(C0.rep / C0.days); }
   const ended = S.campaigns.filter(c => c.until <= S.day);
@@ -296,16 +299,16 @@ function validateDesign(d) {
   return '';
 }
 const devCost = car => Math.round(car.prodCost * 0.5 / 100) * 100;
-function saveModelFromDraft(asNew) {
+function saveModelFromDraft(asNew, quiet) {
   const d = S.draft, err = validateDesign(d);
   if (err) { toast(err, 'bad'); return null; }
   const car = computeCar(d);
   const existing = !asNew && d.id && modelById(d.id);
   if (existing) {
-    const keep = { id: existing.id, stat: existing.stat, price: existing.price, created: existing.created, rev: existing.rev, qual: existing.qual, updDay: S.day };
+    const keep = { id: existing.id, stat: existing.stat, price: existing.price, created: existing.created, rev: existing.rev, qual: existing.qual, updDay: S.day, tune: existing.tune };
     Object.assign(existing, clone(d), keep);
     _carCache.delete(existing.id);
-    toast(`${ico('car')} Modell „${esc(existing.name)}“ aktualisiert`, 'good');
+    if (!quiet) toast(`${ico('car')} Modell „${esc(existing.name)}“ aktualisiert`, 'good');
     return existing;
   }
   const cost = devCost(car);

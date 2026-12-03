@@ -4,7 +4,7 @@
    ============================================================================= */
 
 // ---------- MODELLE ----------
-ACTIONS.medit = d => { const m = modelById(d.v); if (!m) return; S.draft = clone(m); delete S.draft.stat; setTab('design'); };
+ACTIONS.medit = d => { const m = modelById(d.v); if (!m) return; loadModelDraft(m); gbegin(); GKEEP = true; setTab('design'); };
 ACTIONS.m3d = d => { const m = modelById(d.v); if (m) open3D(m); };
 ACTIONS.mprod = d => {
   const L = S.factory.lines.find(l => !l.active) || S.factory.lines[0];
@@ -70,7 +70,7 @@ TABS.models = {
     }).join('')}</div>`;
   }
 };
-ACTIONS.dreset2 = () => { ACTIONS.dreset(); setTab('design'); };
+ACTIONS.dreset2 = () => { GKEEP = true; ACTIONS.gnew(); setTab('design'); };
 
 // ---------- FABRIK ----------
 ACTIONS.fstage = () => { if (buyStage()) rerender(); else { const i = nextStageInfo(); if (i) toast(i.why || 'Nicht möglich', 'bad'); } };

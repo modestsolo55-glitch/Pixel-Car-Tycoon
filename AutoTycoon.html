@@ -99,7 +99,7 @@ table.t tr:nth-child(even) td{background:rgba(255,255,255,.035)}
 .sp{flex:1}
 .hint{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.35}
 /* ===================== Toasts, Modal, Level-Up ===================== */
-#toasts{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:9px;z-index:80;max-width:340px;pointer-events:none}
+#toasts{position:fixed;right:12px;top:96px;display:flex;flex-direction:column;gap:7px;z-index:80;max-width:320px;pointer-events:none}
 .toast{background:var(--panel2);padding:8px 11px;font-size:14px;line-height:1.3;display:flex;gap:8px;align-items:flex-start;animation:tin .32s steps(4);
   box-shadow:0 -3px 0 var(--line),0 3px 0 var(--line),-3px 0 0 var(--line),3px 0 0 var(--line),inset 4px 0 0 var(--yellow)}
 .toast.good{box-shadow:0 -3px 0 var(--line),0 3px 0 var(--line),-3px 0 0 var(--line),3px 0 0 var(--line),inset 4px 0 0 var(--lime)}
@@ -339,7 +339,8 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
   #nav button.nlock .lv{display:none}
   #nav .badge{position:absolute;top:2px;right:3px;margin:0}
   #content{padding:6px 8px calc(16px + env(safe-area-inset-bottom))}
-  #toasts{left:50%;right:auto;top:34px;bottom:auto;transform:translateX(-50%);max-width:340px;width:max-content}
+  #toasts{right:8px;left:auto;top:36px;bottom:auto;transform:none;max-width:250px}
+  .toast{font-size:12px;padding:5px 8px}
   .ov{padding:6px}
   .mbox{max-height:calc(100vh - 12px);padding:10px 12px}
   input[type=text],input[type=number],input[type=password],select{font-size:16px}
@@ -440,6 +441,44 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
 .dtabs{margin:6px 4px 10px}
 .btn.try{background:var(--lime);color:var(--bg);box-shadow:0 0 0 3px var(--line),0 0 0 5px var(--lime)}
 .sw.try{outline:3px solid var(--lime);outline-offset:1px}
+/* Garage: Auto wählen, dann bearbeiten – Vorschau bleibt beim Scrollen sichtbar */
+.gpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:0 4px}
+.gcard{background:var(--panel);box-shadow:0 0 0 4px var(--line);padding:8px;display:flex;flex-direction:column;gap:3px}
+.gcard .gimg{display:block;width:100%;background:#22263a;border:0;padding:6px 0;cursor:pointer;min-height:84px}
+.gcard .gimg img{width:100%;image-rendering:pixelated;display:block}
+.gcard .gimg:hover{background:#2c3250}
+.gcard .gplus{font-family:'Press Start 2P',monospace;font-size:38px;color:var(--yellow)}
+.gcard.gnew{box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px var(--yellow)}
+.gcard.gdr{box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px var(--sky)}
+.gcard .gname{font-size:16px;font-weight:bold;margin-top:4px}
+.gcard .gsub{font-size:12px;color:var(--muted)}
+.gcard .gbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px}
+.gcard .tag{font-size:10px;background:var(--sky);color:var(--bg);padding:1px 4px;vertical-align:middle}
+.gdes{flex-wrap:nowrap;align-items:stretch}
+.gdes>.gl{flex:1 1 46%;min-width:0}
+.gdes>.gr{flex:1 1 54%;min-width:0}
+.gprev{position:sticky;top:0;z-index:5;padding:6px;overflow:hidden}
+.gchg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding:5px 2px 0;min-height:30px}
+.gchg .gcl{flex:0 1 auto}
+.gchg .tds{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 auto}
+.gchg .btn{margin-left:auto}
+.gsw{display:inline-block;width:14px;height:14px;vertical-align:middle;box-shadow:0 0 0 2px var(--line)}
+.ghead .gstate{font-size:13px;margin-top:6px}
+#gsaved.flash{animation:gflash .6s steps(3)}
+@keyframes gflash{50%{color:var(--yellow)}}
+@media (max-width:620px){
+  .gdes{flex-direction:column}
+  .gdes>.gl{display:contents}
+  .gdes .gprev{order:0}
+  .gdes>.gr{order:1}
+  .gdes>.gl>*:not(.gprev){order:2}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .gpick{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:9px}
+  .gcard .gname{font-size:14px}
+  .gchg{font-size:11px;min-height:24px}
+  .ghead .gstate{font-size:11px}
+}
 .trybar{position:sticky;bottom:0;z-index:6;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 4px 0;padding:10px 14px;
   background:linear-gradient(90deg,#1e4a2e,#262b44 70%);box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px var(--lime)}
 .trybar .tb-l{flex:1 1 260px;min-width:0}
@@ -4187,6 +4226,7 @@ function demandBreakdown(m) {
 }
 
 // ---------- Tageswechsel ----------
+const _wkSold = { n: 0, r: 0 };
 function dayTick() {
   S.day++;
   awareStep();
@@ -4214,7 +4254,9 @@ function dayTick() {
   }
   finAdd('rev', revToday);
   if (soldToday) chalEvent('sell', soldToday);
-  if (soldToday && S.speed <= 2) toast(`${ico('money')} ${soldToday} Auto${soldToday > 1 ? 's' : ''} verkauft: <b>+${fmtMoney(revToday)}</b>`, 'good', 2200);
+  // Verkäufe nicht mehr jeden Tag melden, sondern einmal pro Woche zusammengefasst
+  _wkSold.n += soldToday; _wkSold.r += revToday;
+  if (S.day % 7 === 0) { if (_wkSold.n && S.speed <= 2) toast(`${ico('money')} Diese Woche ${_wkSold.n} Auto${_wkSold.n > 1 ? 's' : ''} verkauft: <b>+${fmtMoney(_wkSold.r)}</b>`, 'good', 2600); _wkSold.n = 0; _wkSold.r = 0; }
   // Werbung: Ruf verteilt über die Laufzeit
   for (const c of S.campaigns) { const C0 = CAMPAIGNS.find(x => x.id === c.id); if (C0 && c.until >= S.day) addRep(C0.rep / C0.days); }
   const ended = S.campaigns.filter(c => c.until <= S.day);
@@ -4369,16 +4411,16 @@ function validateDesign(d) {
   return '';
 }
 const devCost = car => Math.round(car.prodCost * 0.5 / 100) * 100;
-function saveModelFromDraft(asNew) {
+function saveModelFromDraft(asNew, quiet) {
   const d = S.draft, err = validateDesign(d);
   if (err) { toast(err, 'bad'); return null; }
   const car = computeCar(d);
   const existing = !asNew && d.id && modelById(d.id);
   if (existing) {
-    const keep = { id: existing.id, stat: existing.stat, price: existing.price, created: existing.created, rev: existing.rev, qual: existing.qual, updDay: S.day };
+    const keep = { id: existing.id, stat: existing.stat, price: existing.price, created: existing.created, rev: existing.rev, qual: existing.qual, updDay: S.day, tune: existing.tune };
     Object.assign(existing, clone(d), keep);
     _carCache.delete(existing.id);
-    toast(`${ico('car')} Modell „${esc(existing.name)}“ aktualisiert`, 'good');
+    if (!quiet) toast(`${ico('car')} Modell „${esc(existing.name)}“ aktualisiert`, 'good');
     return existing;
   }
   const cost = devCost(car);
@@ -4519,6 +4561,7 @@ function setTab(id) {
   if (!TABS[id]) return;
   if (tabLocked(id)) { toast(`${ico('lock')} ${TAB_NAME[id] || TABS[id].title} gibt es ab <b>Level ${TAB_LVL[id]}</b>.`, 'bad'); return; }
   if (id !== curTab && typeof DTRY !== 'undefined') DTRY = null;
+  if ((id === 'design' || id === 'interior') && id !== curTab && typeof garageEnter === 'function') garageEnter(curTab);
   curTab = id; const n = navOf(id); if (n) _navMem[n.id] = id;
   renderNav(); renderTab(false);
 }
@@ -4612,10 +4655,21 @@ ACTIONS.speed = d => { S.speed = +d.v; updateTopbar(true); };
 ACTIONS.close = () => closeModal();
 
 // ---------- Toasts ----------
+// Weniger Meldungen: höchstens 3 gleichzeitig, keine doppelten, Hintergrund-Meldungen (vom Tageslauf)
+// nicht im Sekundentakt – und in der Garage gar nicht, ausser wirklich wichtige.
+let _toastBg = false, _toastBgT = 0;
 function toast(html, type = '', ms = 3200) {
-  const box = $('#toasts');
-  while (box.children.length >= 5) box.firstChild.remove();
-  const t = document.createElement('div');
+  const box = $('#toasts'); if (!box) return;
+  if (_toastBg) {
+    const important = ms >= 6000 && type === 'bad', big = ms >= 5000;
+    if (!important && typeof GARAGE_TABS !== 'undefined' && GARAGE_TABS.includes(curTab)) return;
+    const now = performance.now();
+    if (!big && now - _toastBgT < 2500) return;
+    _toastBgT = now;
+  }
+  for (const c of [...box.children]) if (c._h === html) c.remove();
+  while (box.children.length >= 3) box.firstChild.remove();
+  const t = document.createElement('div'); t._h = html;
   t.className = 'toast ' + type; t.innerHTML = html.trim().startsWith('<div') ? html : '<div>' + html + '</div>';
   if (type === 'good') sfx(html.includes(iconURL('money')) ? 'cash' : 'good'); else if (type === 'bad') sfx('bad');
   box.appendChild(t);
@@ -4855,42 +4909,126 @@ const conv = (v, t) => t === 'n' ? +v : t === 'b' ? v === 'true' : v;
 document.head.insertAdjacentHTML('beforeend', `<style>:root{--lock-ico:url(${iconURL('lock')})}</style>`);
 
 // ---------- AUTO-DESIGNER ----------
-// Anprobe: Teile erst zur Probe am Auto zeigen, mit Wirkung – dann übernehmen oder zurück
-let DTAB = 'form', DTRY = null;
+// Neu: Zuerst ein Auto wählen (oder neu anfangen). Jede Änderung wirkt sofort am Auto,
+// bestehende Modelle werden automatisch gespeichert – kein „Übernehmen“, kein „Aktualisieren“ mehr.
+let DTAB = 'form', DTRY = null;          // DTRY bleibt nur für alte Aufrufe (immer null)
+let GMODE = 'pick';                       // 'pick' = Auto auswählen, 'edit' = bearbeiten
+let GORIG = null;                         // Stand beim Öffnen (▲▼-Vergleich und „Alles zurück“)
+let DLAST = null;                         // letzte Änderung { k, v, snap, c0 } für „Rückgängig“
+let GKEEP = false, GSAVED = 0;
+const GARAGE_TABS = ['design', 'interior', 'engine', 'tuning'];
+const DSYNC_SKIP = new Set(['id', 'stat', 'price', 'created', 'rev', 'qual', 'updDay', 'tune']);   // wird anderswo verwaltet
 const TRY_KEYS = ['tireType', 'paint', 'stripe', 'rim', 'spoiler', 'lip', 'skirts', 'diffuser', 'kit', 'glow', 'banner', 'sticker', 'body'];
-const TRY_LABEL = { tireType: 'Reifentyp', paint: 'Lackart', stripe: 'Streifen', rim: 'Felgen', spoiler: 'Heckspoiler', lip: 'Frontlippe', skirts: 'Seitenschweller', diffuser: 'Diffusor', kit: 'Bodykit', glow: 'Neon', banner: 'Scheibenbanner', sticker: 'Aufkleber', body: 'Karosserie' };
+const TRY_LABEL = { tireType: 'Reifentyp', paint: 'Lackart', stripe: 'Streifen', rim: 'Felgen', spoiler: 'Heckspoiler', lip: 'Frontlippe', skirts: 'Seitenschweller', diffuser: 'Diffusor', kit: 'Bodykit', glow: 'Neon', banner: 'Scheibenbanner', sticker: 'Aufkleber', body: 'Karosserie',
+  cls: 'Klasse', color: 'Lackfarbe', color2: 'Zweitfarbe', rimColor: 'Felgenfarbe', numStyle: 'Nummer', 'interior.seats': 'Sitze', 'interior.seatColor': 'Sitzfarbe', 'interior.steer': 'Lenkrad', 'interior.dash': 'Armaturen', 'interior.ambient': 'Ambiente', 'interior.cage': 'Überrollkäfig' };
 function tryName(k, v) {
-  const T = { tireType: TIRE_TYPES, paint: PAINTS, stripe: STRIPES, rim: RIMS, spoiler: SPOILERS, lip: LIPS, skirts: SKIRTS, diffuser: DIFFUSERS, sticker: STICKERS, body: BODIES }[k];
+  const T = { tireType: TIRE_TYPES, paint: PAINTS, stripe: STRIPES, rim: RIMS, spoiler: SPOILERS, lip: LIPS, skirts: SKIRTS, diffuser: DIFFUSERS, sticker: STICKERS, body: BODIES, cls: CLASSES,
+    'interior.seats': SEATS, 'interior.steer': STEER, 'interior.dash': DASHES }[k];
   if (k === 'kit') return kitName(v, S.draft.body);
-  if (k === 'glow') return v === 'none' ? 'Aus' : 'Farbe ' + v;
-  if (k === 'banner') return v ? 'An' : 'Aus';
-  return T && T[v] ? T[v].name : String(v);
+  if (k === 'glow' || k === 'interior.ambient') return v === 'none' ? 'Aus' : `<i class="gsw" style="background:${v}"></i>`;
+  if (/color/i.test(k)) return `<i class="gsw" style="background:${v}"></i>`;
+  if (k === 'banner' || k === 'interior.cage') return v ? 'An' : 'Aus';
+  if (k === 'numStyle') return v === 'box' ? 'Box' : 'Kreis';
+  return T && T[v] ? T[v].name : esc(String(v));
 }
-function tryDesign() { if (!DTRY) return S.draft; const d = clone(S.draft); setPath(d, DTRY.k, DTRY.v); return d; }
-function tryBarHTML() {
-  if (!DTRY) return '';
-  const c0 = computeCar(S.draft), c1 = computeCar(tryDesign()), known = carKnown(c0) && carKnown(c1);
+function tryDesign() { return S.draft; }
+function tryBarHTML() { return ''; }
+/** Wirkung einer Änderung (vorher → jetzt) als kleine Liste */
+function chgDeltas(c0, c1) {
+  const known = carKnown(c0) && carKnown(c1);
   const dl = (lbl, a, b, f, lowerBetter) => Math.abs(b - a) < 1e-6 ? '' : `<span class="${(b < a) === lowerBetter ? 'good' : 'bad'}">${lbl} ${f(b - a)}</span>`;
   const sg = n => (n > 0 ? '+' : '') + n;
-  const out = [dl('Stil', c0.style, c1.style, v => sg(Math.round(v)), false), dl('Gewicht', c0.weight, c1.weight, v => sg(Math.round(v)) + ' kg', true),
+  return [dl('Stil', c0.style, c1.style, v => sg(Math.round(v)), false), dl('Gewicht', c0.weight, c1.weight, v => sg(Math.round(v)) + ' kg', true),
     known ? dl('1/4 Meile', +c0.t14.toFixed(2), +c1.t14.toFixed(2), v => sg(+v.toFixed(2)) + ' s', true) : '',
-    dl('Kosten pro Auto', c0.prodCost, c1.prodCost, v => (v > 0 ? '+' : '-') + fmtMoney(Math.abs(v)), true)].filter(Boolean).join('');
-  return `<div class="trybar"><div class="tb-l"><div class="tl">ANPROBE – ${TRY_LABEL[DTRY.k] || ''}</div><b>${esc(tryName(DTRY.k, DTRY.v))}</b>
-    <div class="tds">${out || '<span class="muted">Ändert nur die Optik</span>'}</div></div>
-    <div class="tb-r"><button class="btn gray" data-act="dtryNo">Zurück</button><button class="btn green big" data-act="dtryOk">${ico('check')} Übernehmen</button></div></div>`;
+    dl('Kosten/Auto', c0.prodCost, c1.prodCost, v => (v > 0 ? '+' : '-') + fmtMoney(Math.abs(v)), true)].filter(Boolean).join('');
 }
-ACTIONS.dtab = d => { DTAB = d.v; DTRY = null; rerender(); };
-ACTIONS.dtryOk = () => { if (!DTRY) return; setPath(S.draft, DTRY.k, DTRY.v); DTRY = null; try { sfx('buy'); } catch (e) { /* egal */ } rerender(); };
-ACTIONS.dtryNo = () => { DTRY = null; rerender(); };
+function lastChangeHTML() {
+  if (!DLAST) return `<div class="gchg"><span class="muted">Tippe auf Teile und Farben – sie sind sofort am Auto.</span></div>`;
+  const out = chgDeltas(DLAST.c0, computeCar(S.draft));
+  return `<div class="gchg"><span class="gcl">${TRY_LABEL[DLAST.k] || 'Geändert'}: <b>${tryName(DLAST.k, DLAST.v)}</b></span>
+    <span class="tds">${out || '<span class="muted">nur Optik</span>'}</span>
+    <button class="btn sm gray" data-act="dundo" title="Letzte Änderung zurücknehmen">↶ Rückgängig</button></div>`;
+}
+/** Bearbeitetes Modell: Änderungen sofort ins Modell schreiben (nur geänderte Felder) */
+function editModel() { return S.draft && S.draft.id ? modelById(S.draft.id) : null; }
+function draftSync() {
+  if (GMODE !== 'edit') return false;
+  const m = editModel(); if (!m) return false;
+  if (validateDesign(S.draft)) return false;
+  let ch = false;
+  for (const k of new Set([...Object.keys(S.draft), ...Object.keys(m)])) {
+    if (DSYNC_SKIP.has(k) || !(k in S.draft)) continue;
+    if (JSON.stringify(S.draft[k]) !== JSON.stringify(m[k])) { m[k] = clone(S.draft[k]); ch = true; }
+  }
+  if (ch) { m.updDay = S.day; _carCache.delete(m.id); GSAVED = performance.now(); }
+  return ch;
+}
+/** Felder, die anderswo geändert werden (Tuning, Preis …), frisch aus dem Modell holen */
+function draftRefresh() { const m = editModel(); if (!m) return; for (const k of DSYNC_SKIP) if (k !== 'id' && k !== 'stat' && k in m) S.draft[k] = clone(m[k]); }
+function gbegin() { GMODE = 'edit'; GORIG = clone(S.draft); DLAST = null; DTRY = null; if (typeof REVSEL !== 'undefined') REVSEL.design = 'draft'; }
+/** Beim Betreten der Garage von aussen: Auswahl zeigen */
+function garageEnter(prev) {
+  if (GKEEP) { GKEEP = false; return; }
+  if (!GARAGE_TABS.includes(prev)) { GMODE = 'pick'; DLAST = null; }
+}
+function draftIsNew() { return !editModel(); }
+function loadModelDraft(m) { S.draft = clone(m); delete S.draft.stat; S.draft.interior = Object.assign(defaultInterior(), S.draft.interior || {}); }
+ACTIONS.gedit = d => { const m = modelById(d.v); if (!m) return; loadModelDraft(m); gbegin(); rerender(); $('#content').scrollTop = 0; };
+ACTIONS.gcopy = d => {
+  const m = modelById(d.v); if (!m) return;
+  loadModelDraft(m); for (const k of ['id', 'price', 'created', 'rev', 'qual', 'updDay', 'tune']) delete S.draft[k];
+  S.draft.id = null; S.draft.name = String(m.name).slice(0, 21) + ' II';
+  gbegin(); rerender(); $('#content').scrollTop = 0;
+};
+ACTIONS.gnew = () => { const e = S.draft.engineId; S.draft = defaultDesign(); S.draft.name = 'Neues Modell'; S.draft.engineId = e; gbegin(); rerender(); $('#content').scrollTop = 0; };
+ACTIONS.gdraft = () => { gbegin(); rerender(); $('#content').scrollTop = 0; };
+ACTIONS.gpick = () => { GMODE = 'pick'; DLAST = null; rerender(); $('#content').scrollTop = 0; };
+ACTIONS.grevert = () => { if (!GORIG) return; const id = S.draft.id; S.draft = clone(GORIG); S.draft.id = id; draftRefresh(); DLAST = null; draftSync(); rerender(); toast('Alle Änderungen zurückgenommen.', '', 2000); };
+ACTIONS.dundo = () => { if (!DLAST) return; const id = S.draft.id; S.draft = DLAST.snap; S.draft.id = id; DLAST = null; draftRefresh(); draftSync(); rerender(); };
+ACTIONS.dtab = d => { DTAB = d.v; rerender(); };
+ACTIONS.dtryOk = () => { };
+ACTIONS.dtryNo = () => { };
 ACTIONS.dset = d => {
   const v = conv(d.v, d.t);
-  if (TRY_KEYS.includes(d.k) && String(getPath(S.draft, d.k)) !== String(v)) { DTRY = { k: d.k, v }; rerender(); return; }
-  DTRY = null;
+  if (String(getPath(S.draft, d.k)) === String(v)) return;
+  const snap = clone(S.draft), c0 = computeCar(S.draft);
   setPath(S.draft, d.k, v);
   if (d.k === 'cls') { const b = Object.keys(BODIES).find(id => BODIES[id].cls === v && bodyUnlocked(id)); if (b) S.draft.body = b; }
-  rerender();
+  DLAST = { k: d.k, v, snap, c0 };
+  draftSync(); rerender();
 };
-INPUTS.dcolor = (el, type) => { setPath(S.draft, el.dataset.k, el.value); if (type === 'change') rerender(); };
+/** Auswahl: alle eigenen Autos mit Bild – bearbeiten, als Vorlage nehmen oder neu anfangen */
+function garagePickHTML(where) {
+  const strip = o => JSON.stringify(Object.assign({}, o, { id: 0, name: 0, engineId: 0, interior: 0 }));
+  const unsaved = draftIsNew() && S.draft && strip(S.draft) !== strip(defaultDesign());   // nur echte, angefangene Entwürfe
+  const card = m => {
+    const car = carOf(m), known = carKnown(car), line = S.factory.lines.some(l => l.active && l.modelId === m.id);
+    return `<div class="gcard">
+      <button class="gimg" data-act="gedit" data-v="${m.id}" title="Bearbeiten"><img ${carThumbLazy(m, S.company)} alt=""></button>
+      <div class="gname">${esc(m.name)}</div>
+      <div class="gsub">${BODIES[m.body] ? BODIES[m.body].name : ''} · ${CLASSES[m.cls] ? CLASSES[m.cls].name : ''}</div>
+      <div class="gsub">${known ? `${car.ps} PS · 1/4 Meile ${car.t14.toFixed(2)} s` : `${fmtNum(car.weight)} kg`}${line ? ` · <span class="good">in Produktion</span>` : ''}</div>
+      <div class="gbtns"><button class="btn green" data-act="gedit" data-v="${m.id}">${ico('wrench')} Bearbeiten</button>
+        <button class="btn sm gray" data-act="gcopy" data-v="${m.id}" title="Neues Modell mit diesem Auto als Vorlage">Als Vorlage</button></div>
+    </div>`;
+  };
+  return `<h2 class="title">${ico(where === 'interior' ? 'seat' : 'car', 'big')} ${where === 'interior' ? 'Innenraum – welches Auto?' : 'Garage – welches Auto?'}</h2>
+    <div class="hint" style="margin:0 4px 10px">Tippe ein Auto an, um es zu bearbeiten. Änderungen sind sofort am Auto und werden automatisch gespeichert.</div>
+    <div class="gpick">
+      <div class="gcard gnew"><button class="gimg gplus" data-act="gnew">+</button>
+        <div class="gname">Neues Auto</div><div class="gsub">Von Grund auf neu entwerfen. Fertig entwickeln kostet Geld und bringt viele XP.</div>
+        <div class="gbtns"><button class="btn yellow" data-act="gnew">${ico('car')} Neu entwerfen</button></div></div>
+      ${unsaved ? `<div class="gcard gdr"><button class="gimg" data-act="gdraft"><img ${carThumbLazy(S.draft, S.company)} alt=""></button>
+        <div class="gname">${esc(S.draft.name)} <span class="tag">Entwurf</span></div><div class="gsub">Noch nicht entwickelt – hier geht es weiter.</div>
+        <div class="gbtns"><button class="btn" data-act="gdraft">Weitermachen</button></div></div>` : ''}
+      ${S.models.slice().reverse().map(card).join('')}
+    </div>`;
+}
+INPUTS.dcolor = (el, type) => {
+  if (type === 'change') { const snap = clone(S.draft), c0 = computeCar(S.draft); setPath(snap, el.dataset.k, el.dataset.prev || getPath(snap, el.dataset.k)); DLAST = { k: el.dataset.k, v: el.value, snap, c0 }; }
+  else if (!el.dataset.prev) el.dataset.prev = getPath(S.draft, el.dataset.k);
+  setPath(S.draft, el.dataset.k, el.value); if (type === 'change') { draftSync(); rerender(); }
+};
 ACTIONS.dphoto = () => {
   const src = $('#garagecv'); if (!src) return;
   const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height + 54;
@@ -4905,14 +5043,14 @@ ACTIONS.dphoto = () => {
   a.href = cv.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
   toast(`${ico('star')} Foto gespeichert`, 'good');
 };
-INPUTS.dname = el => { S.draft.name = el.value.slice(0, 24); };
+INPUTS.dname = (el, type) => { S.draft.name = el.value.slice(0, 24); if (draftSync() || type === 'change') { const g = $('#gsaved'); if (g) g.classList.add('flash'); } };
 INPUTS.drange = (el, type) => {
   setPath(S.draft, el.dataset.k, +el.value);
   const l = $('#lbl-' + el.dataset.k.replace('.', '_')); if (l) l.textContent = rangeLabel(el.dataset.k, +el.value);
-  if (type === 'change') updateDesignLive();
+  if (type === 'change') { draftSync(); updateDesignLive(); }
 };
-INPUTS.dengine = el => { S.draft.engineId = el.value; rerender(); };
-INPUTS.dnum = (el, type) => { S.draft.number = clamp(parseInt(el.value, 10) || 0, 0, 99); if (type === 'change') rerender(); };
+INPUTS.dengine = el => { const snap = clone(S.draft), c0 = computeCar(S.draft); S.draft.engineId = el.value; DLAST = { k: 'engineId', v: el.value, snap, c0 }; draftSync(); rerender(); };
+INPUTS.dnum = (el, type) => { S.draft.number = clamp(parseInt(el.value, 10) || 0, 0, 99); if (type === 'change') { draftSync(); rerender(); } };
 function rangeLabel(k, v) {
   if (k === 'tire') return TIRES[v].inch + ' Zoll';
   if (k === 'ride') return v === 0 ? 'Serie' : v < 0 ? `${-v * 15} mm tiefer` : `${v * 15} mm höher`;
@@ -4920,47 +5058,55 @@ function rangeLabel(k, v) {
   return v;
 }
 function updateDesignLive() {
-  const ex = S.draft.id && modelById(S.draft.id);
-  const box = $('#dstats'); if (box) box.innerHTML = statsHTML(computeCar(S.draft), null, ex ? carOf(ex) : null);
+  const box = $('#dstats'); if (box) box.innerHTML = statsHTML(computeCar(S.draft), null, GORIG ? computeCar(GORIG) : null);
   const dc = $('#devcost'); if (dc) dc.textContent = fmtMoney(devCost(computeCar(S.draft)));
 }
-ACTIONS.dsave = d => { const m = saveModelFromDraft(d.v === 'new'); if (m) rerender(); };
-ACTIONS.dreset = () => { const e = S.draft.engineId; S.draft = defaultDesign(); S.draft.name = 'Neues Modell'; S.draft.engineId = e; rerender(); };
+ACTIONS.dsave = d => { const m = saveModelFromDraft(d.v === 'new'); if (m) { GMODE = 'edit'; GORIG = clone(S.draft); DLAST = null; rerender(); } };
+ACTIONS.dreset = () => { ACTIONS.gnew(); };
 ACTIONS.d3d = () => open3D(S.draft);
 ACTIONS.goto = d => setTab(d.v);
 
+/** Kopf im Designer: was bearbeite ich, ist es gespeichert, was kann ich tun */
+function garageHeadHTML(car) {
+  const ex = editModel(), d = S.draft, err = validateDesign(d);
+  const changed = GORIG && JSON.stringify(Object.assign({}, GORIG, { id: 0 })) !== JSON.stringify(Object.assign({}, d, { id: 0, tune: GORIG.tune, price: GORIG.price, rev: GORIG.rev, qual: GORIG.qual, updDay: GORIG.updDay, created: GORIG.created }));
+  return `<div class="panel ghead">
+    <div class="flex"><button class="btn gray sm" data-act="gpick">← Alle Autos</button>
+      <input type="text" maxlength="24" value="${esc(d.name)}" data-inp="dname" style="flex:1;min-width:120px" title="Modellname"></div>
+    ${ex ? `<div class="gstate good" id="gsaved">${ico('check')} Wird automatisch gespeichert – „${esc(ex.name)}“ ist in Fabrik, Verkauf und Rennen sofort aktuell.</div>`
+      : `<div class="gstate warn">${ico('car')} Neues Auto – noch nicht entwickelt.</div>`}
+    ${err ? `<div class="gstate bad">${esc(err)}</div>` : ''}
+    <div class="flex" style="margin-top:6px">
+      ${ex ? '' : `<button class="btn green big" data-act="dsave" data-v="new">${ico('check')} Modell entwickeln (<span id="devcost">${fmtMoney(devCost(car))}</span>)</button>`}
+      ${ex && changed ? `<button class="btn sm gray" data-act="grevert" title="Zurück zum Stand beim Öffnen">↶ Alles zurück</button>` : ''}
+      ${ex ? `<button class="btn sm gray" data-act="dsave" data-v="new" title="Dieses Design zusätzlich als eigenes neues Modell entwickeln">Als neues Modell (${fmtMoney(devCost(car))})</button>` : ''}
+      <button class="btn sm yellow" data-act="d3d">3D</button>
+      <button class="btn sm" data-act="goto" data-v="interior">${ico('seat')} Innenraum</button>
+      <button class="btn sm orange" data-act="dphoto" title="Bild deines Autos als PNG speichern">${ico('star')} Foto</button>
+    </div>
+  </div>`;
+}
 TABS.design = {
   title: 'Auto-Designer', icon: 'car',
   render(el) {
+    if (GMODE === 'pick') { el.innerHTML = garagePickHTML('design'); return; }
+    draftRefresh();
     const d = S.draft;
     if (!S.engines.find(e => e.id === d.engineId)) d.engineId = S.engines[0].id;
+    draftSync();
     const car = computeCar(d);
-    const existing = d.id && modelById(d.id);
     const B = BODIES[d.body];
     const bodies = Object.keys(BODIES).filter(id => BODIES[id].cls === d.cls);
     el.innerHTML = `
-    <h2 class="title">${ico('car', 'big')} Auto-Designer</h2>
-    <div class="row">
-      <div class="col" style="flex:1 1 470px">
-        <div class="panel dark" style="padding:6px;overflow:hidden"><canvas id="garagecv" width="200" height="112" class="cv"></canvas></div>
+    <div class="row gdes">
+      <div class="col gl">
+        <div class="panel dark gprev"><canvas id="garagecv" width="200" height="112" class="cv"></canvas>${lastChangeHTML()}</div>
+        ${garageHeadHTML(car)}
         ${revPanelHTML('design')}
-        <div class="panel">
-          <div class="flex"><span class="lbl" style="margin:0">Modellname</span>
-            <input type="text" maxlength="24" value="${esc(d.name)}" data-inp="dname" style="flex:1;min-width:140px"></div>
-          <div class="flex" style="margin-top:6px">
-            ${existing ? `<button class="btn green" data-act="dsave" data-v="upd">Modell aktualisieren</button>` : ''}
-            <button class="btn ${existing ? 'gray' : 'green'}" data-act="dsave" data-v="new">${existing ? 'Als neues Modell' : 'Modell entwickeln'} (<span id="devcost">${fmtMoney(devCost(car))}</span>)</button>
-            <button class="btn yellow" data-act="d3d">In 3D ansehen</button>
-            <button class="btn" data-act="goto" data-v="interior">${ico('seat')} Interieur</button>
-            <button class="btn dark" data-act="dreset">Neues Design</button>
-            <button class="btn orange" data-act="dphoto" title="Bild deines Autos in der Garage als PNG speichern">${ico('star')} Foto</button>
-          </div>
-          <div class="hint">${existing ? `Du bearbeitest das Modell „${esc(existing.name)}“. Aktualisieren ist kostenlos.` : 'Ein neues Modell kostet Entwicklungsgeld und bringt viele XP.'}</div>
-        </div>
         ${gdecoPanelHTML()}
-        <div class="panel"><h3>${ico('market')}Werte${existing ? ' <span class="hint" style="margin:0">▲▼ = Änderung zum gespeicherten Modell</span>' : ''}</h3><div id="dstats">${statsHTML(car, null, existing ? carOf(existing) : null)}</div></div>
+        <div class="panel"><h3>${ico('market')}Werte${GORIG && editModel() ? ' <span class="hint" style="margin:0">▲▼ = Änderung seit dem Öffnen</span>' : ''}</h3><div id="dstats">${statsHTML(car, null, GORIG && editModel() ? computeCar(GORIG) : null)}</div></div>
       </div>
-      <div class="col" style="flex:1 1 340px">
+      <div class="col gr">
         <div class="subnav dtabs">${[['form', 'car', 'Form'], ['lack', 'star', 'Lack'], ['raeder', 'wrench', 'Räder'], ['aero', 'fire', 'Aero & Kit'], ['extras', 'race', 'Extras']].map(([k, ic, l]) => `<button class="${DTAB === k ? 'on' : ''}" data-act="dtab" data-v="${k}">${ico(ic)}${l}</button>`).join('')}</div>
         ${DTAB === 'form' ? `        <div class="panel"><h3>${ico('car')}Klasse & Karosserie</h3>
           ${optBtns('dset', 'cls', CLASS_ORDER.map(c => [c, CLASSES[c].name, CLASSES[c].tech]), d.cls)}
@@ -5001,7 +5147,6 @@ TABS.design = {
           <div class="lbl">Frontlippe</div>${optBtns('dset', 'lip', Object.entries(LIPS).map(([k, p]) => [k, p.name, p.tech]), d.lip)}
           <div class="lbl">Seitenschweller</div>${optBtns('dset', 'skirts', Object.entries(SKIRTS).map(([k, p]) => [k, p.name, p.tech]), d.skirts)}
           <div class="lbl">Diffusor</div>${optBtns('dset', 'diffuser', Object.entries(DIFFUSERS).map(([k, p]) => [k, p.name, p.tech]), d.diffuser)}
-        
           <div class="lbl">Bodykit</div>${optBtns('dset', 'kit', Object.entries(KITS).map(([k, p]) => [k, kitName(k, d.body), p.tech]), d.kit || 'none')}
         </div>
 ` : ''}
@@ -5015,11 +5160,12 @@ TABS.design = {
           ${optBtns('dset', 'numStyle', [['circle', 'Kreis'], ['box', 'Box']], d.numStyle)}
           <div class="lbl">Aufkleber</div>${optBtns('dset', 'sticker', Object.entries(STICKERS).map(([k, p]) => [k, p.name]), d.sticker)}
           <div class="lbl">Eigener Aufkleber (Pixel-Editor)</div><div class="opts"><button class="btn sm yellow" data-act="decalEdit">${ico('star')} ${decalOf(d) ? 'Aufkleber bearbeiten' : 'Aufkleber malen'}</button>${decalOf(d) ? '<button class="btn sm gray" data-act="decRemove">Entfernen</button>' : ''}</div>
+        </div>
   ` : ''}
       </div>
-    </div>${tryBarHTML()}`;
+    </div>`;
   },
-  tick(dt, t) { const cv = $('#garagecv'); if (cv && every('garage', REV.on ? 60 : 30)) drawGarage(hdCtx(cv, 3), DTRY ? tryDesign() : revShownDesign('design'), t, S.company); }
+  tick(dt, t) { const cv = $('#garagecv'); if (cv && every('garage', REV.on ? 60 : 30)) drawGarage(hdCtx(cv, 3), S.draft, t, S.company); }
 };
 
 // ---------- INTERIEUR ----------
@@ -5038,12 +5184,15 @@ ACTIONS.itier = d => {
   I.dash = P.dash.find(s => has(DASHES[s].tech));
   I.ambient = has('int_ambient') ? P.ambient : 'none';
   I.cage = P.cage && has('int_rollcage');
-  rerender();
+  draftSync(); rerender();
 };
 TABS.interior = {
   title: 'Interieur', icon: 'seat',
   render(el) {
+    if (GMODE === 'pick') { el.innerHTML = garagePickHTML('interior'); return; }
+    draftRefresh();
     const d = S.draft, I = d.interior = Object.assign(defaultInterior(), d.interior || {});
+    draftSync();
     const car = computeCar(d);
     const tier = INT_TIERS[I.tier];
     const icost = tier.cost + SEATS[I.seats].cost + STEER[I.steer].cost + DASHES[I.dash].cost + (I.cage ? 2500 : 0) + (I.ambient !== 'none' ? 400 : 0);
@@ -5061,8 +5210,9 @@ TABS.interior = {
           <div class="lbl">Wirkung auf Kunden</div>
           ${Object.entries(SEGMENTS).map(([k, g]) => `<div class="stat"><span>${g.name}</span>${barHTML(car.score[k], 100, 'var(--sky)')}<span>${car.score[k]} Pkt</span></div>`).join('')}
           <div class="hint">${tier.desc} Luxus lockt Familien und Hypercar-Käufer, Race-Interieur spart Gewicht und begeistert Sportfahrer.</div>
-          <div class="flex"><button class="btn" data-act="goto" data-v="design">${ico('car')} Zurück zum Auto-Designer</button>
-          ${d.id && modelById(d.id) ? `<button class="btn green" data-act="dsave" data-v="upd">Modell aktualisieren</button>` : `<button class="btn green" data-act="dsave" data-v="new">Modell entwickeln</button>`}</div>
+          <div class="flex"><button class="btn gray sm" data-act="gpick">← Alle Autos</button><button class="btn" data-act="goto" data-v="design">${ico('car')} Zurück zum Auto-Designer</button>
+          ${editModel() ? '' : `<button class="btn green" data-act="dsave" data-v="new">Modell entwickeln (${fmtMoney(devCost(car))})</button>`}</div>
+          ${editModel() ? `<div class="gstate good">${ico('check')} Wird automatisch gespeichert.</div>` : `<div class="gstate warn">Neues Auto – noch nicht entwickelt.</div>`}
         </div>
       </div>
       <div class="col" style="flex:1 1 340px">
@@ -5541,7 +5691,7 @@ function cratePanelHTML() {
    ============================================================================= */
 
 // ---------- MODELLE ----------
-ACTIONS.medit = d => { const m = modelById(d.v); if (!m) return; S.draft = clone(m); delete S.draft.stat; setTab('design'); };
+ACTIONS.medit = d => { const m = modelById(d.v); if (!m) return; loadModelDraft(m); gbegin(); GKEEP = true; setTab('design'); };
 ACTIONS.m3d = d => { const m = modelById(d.v); if (m) open3D(m); };
 ACTIONS.mprod = d => {
   const L = S.factory.lines.find(l => !l.active) || S.factory.lines[0];
@@ -5607,7 +5757,7 @@ TABS.models = {
     }).join('')}</div>`;
   }
 };
-ACTIONS.dreset2 = () => { ACTIONS.dreset(); setTab('design'); };
+ACTIONS.dreset2 = () => { GKEEP = true; ACTIONS.gnew(); setTab('design'); };
 
 // ---------- FABRIK ----------
 ACTIONS.fstage = () => { if (buyStage()) rerender(); else { const i = nextStageInfo(); if (i) toast(i.why || 'Nicht möglich', 'bad'); } };
@@ -13588,7 +13738,7 @@ const REV = { on: false, state: 'off', rpm: 0, thr: 0, key: '', V: null, E: null
 /** welcher Motor gehört zum aktuellen Bildschirm? */
 const REVSEL = { design: 'draft', engine: 'draft' };           // welches Auto wird hochgedreht?
 function revCarEntry(mode) {
-  const id = mode === 'race' ? RSEL.modelId : REVSEL[mode];
+  const id = mode === 'race' ? RSEL.modelId : mode === 'design' ? null : REVSEL[mode];   // Garage: immer das Auto, das du gerade bearbeitest
   if (!id || id === 'draft') return null;
   const r = raceEntry(id); if (!r) { REVSEL[mode] = 'draft'; return null; }
   return r;
@@ -13606,7 +13756,7 @@ function revPanelHTML(mode) {
   const eng = revSource(mode); if (!eng) return '';
   const c = computeEngine(eng);
   const on = REV.on && REV.mode === mode;
-  const pick = mode === 'race' ? '' : `<div class="flex" style="margin-bottom:4px"><span class="lbl" style="margin:0">Auto</span>
+  const pick = mode === 'race' || mode === 'design' ? '' : `<div class="flex" style="margin-bottom:4px"><span class="lbl" style="margin:0">Auto</span>
       <select data-inp="revcar" data-mode="${mode}" style="flex:1;min-width:160px"><option value="draft" ${REVSEL[mode] === 'draft' ? 'selected' : ''}>${mode === 'engine' ? 'Motor-Entwurf (hier im Designer)' : 'Aktueller Entwurf'}</option>${raceOptions(REVSEL[mode])}</select></div>`;
   return `<div class="panel revbox" id="revbox" data-mode="${mode}">${pick}
     <div class="flex">
@@ -14157,7 +14307,7 @@ const TOUR_STEPS = [
   { sel: '#topbar .chip[title="Level & Erfahrung"]', t: 'Level & Erfahrung', x: 'Fast alles gibt Erfahrung (XP). Mit jedem Level schaltest du Neues frei: Bereiche wie Schrottplatz oder Liga, stärkere Gegner und neue Strecken.' },
   { sel: '#topbar .chip[title="Forschungspunkte"]', t: 'Forschungspunkte (FP)', x: 'Pro Level bekommst du FP. Damit erforschst du unter <b>Firma → Forschung</b> neue Karosserien, Motoren, Turbos, Lacke und Fabrik-Technik.' },
   { sel: '#topbar .chip.spd', t: 'Die Zeit läuft', x: 'Hier steuerst du das Spieltempo: Pause, 1x, 2x oder 5x. Mit jedem Tag baut die Fabrik Autos und Kunden kaufen sie. Tipp: Leertaste = Pause.' },
-  { sel: '#nav [data-v="garage"]', t: 'Garage', x: 'Hier baust du Autos. Oben wählst du <b>Karosserie, Innenraum, Motor oder Tuning</b>. Im Designer sortieren Reiter alles: Form, Lack, Räder, Aero & Kit, Extras. Teile tippst du erst zur <b>Anprobe</b> an – unten siehst du die Wirkung und tippst „Übernehmen“. Mit „Modell entwickeln“ wird daraus ein Modell für die Fabrik.' },
+  { sel: '#nav [data-v="garage"]', t: 'Garage', x: 'Hier baust du Autos. Zuerst wählst du ein Auto aus deiner Garage – oder „Neues Auto“. Dann tippst du Teile, Lack und Felgen an: Sie sind <b>sofort</b> am Auto, bestehende Modelle werden automatisch gespeichert. Ein neues Auto wird mit „Modell entwickeln“ fertig für die Fabrik.' },
   { sel: '#nav [data-v="company"]', t: 'Firma', x: 'In der Fabrik startest du die Produktion deiner Modelle – jede Linie baut ein Modell. Unter „Modelle & Preise“ legst du den Verkaufspreis fest („Bester Preis“ hilft dir), unter „Verkauf & Werbung“ siehst du deine Finanzen und startest Werbung.' },
   { sel: '#nav [data-v="research"]', t: 'Forschung', x: 'Gib deine FP für neue Technik aus. Ein rotes „!“ zeigt, dass du etwas erforschen kannst.' },
   { sel: '#nav [data-v="racing"]', t: 'Rennen', x: 'Drag Race: Burnout für warme Reifen → Stage → Kupplung halten und Gas geben → bei GRÜN Kupplung loslassen → schalten, wenn die Lichter grün/blau leuchten. In der <b>Karriere</b> schlägst du Bosse, in der <b>Liga</b> fährst du um Pokale.' },
@@ -14477,9 +14627,12 @@ function mainLoop(now) {
     // Spielzeit läuft nur ausserhalb von Rennen
     if (!RACE && !ROAM && S.speed > 0) {
       const days = dt * S.speed / DAY_SEC;
-      tickProduction(days);
-      _dayAcc += days;
-      while (_dayAcc >= 1) { _dayAcc -= 1; dayTick(); }
+      _toastBg = true;
+      try {
+        tickProduction(days);
+        _dayAcc += days;
+        while (_dayAcc >= 1) { _dayAcc -= 1; dayTick(); }
+      } finally { _toastBg = false; }
     }
     updateTopbar(false);
     const tab = TABS[curTab];
