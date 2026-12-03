@@ -4957,7 +4957,8 @@ function draftSync() {
   if (validateDesign(S.draft)) return false;
   let ch = false;
   for (const k of new Set([...Object.keys(S.draft), ...Object.keys(m)])) {
-    if (DSYNC_SKIP.has(k) || !(k in S.draft)) continue;
+    if (DSYNC_SKIP.has(k)) continue;
+    if (!(k in S.draft)) { delete m[k]; ch = true; continue; }        // z. B. nach „Rückgängig“ wieder ohne dieses Teil
     if (JSON.stringify(S.draft[k]) !== JSON.stringify(m[k])) { m[k] = clone(S.draft[k]); ch = true; }
   }
   if (ch) { m.updDay = S.day; _carCache.delete(m.id); GSAVED = performance.now(); }
@@ -4990,6 +4991,7 @@ ACTIONS.dtryOk = () => { };
 ACTIONS.dtryNo = () => { };
 ACTIONS.dset = d => {
   const v = conv(d.v, d.t);
+  if (getPath(S.draft, d.k) === undefined) { const dv = getPath(defaultDesign(), d.k) ?? { tireType: 'street', kit: 'none', glow: 'none' }[d.k]; if (dv !== undefined) setPath(S.draft, d.k, dv); }   // alte Autos: fehlendes Feld = Standard (damit „Rückgängig“ klappt)
   if (String(getPath(S.draft, d.k)) === String(v)) return;
   const snap = clone(S.draft), c0 = computeCar(S.draft);
   setPath(S.draft, d.k, v);
