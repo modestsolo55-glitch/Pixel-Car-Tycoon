@@ -242,10 +242,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 12;
+const NEWS_VER = 13;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Großaufträge', 'Taxi-Firmen, Polizei, Vermietungen, Filmstudios und Scheichs bestellen viele Autos auf einmal – mit Anforderungen und Liefertermin. Firma → Verkauf & Werbung.')}
+    ${li('Weltmärkte & Börse', 'Neue Seiten unter Firma: Händlernetze in Japan, USA, Schweiz und Dubai (jeder Markt mag andere Autos) und der Börsengang mit Aktienkurs und Quartalszahlen.')}
+    ${li('Geister-Duell gegen Freunde', 'Nach jedem Rennen: „Als Geister-Duell teilen“. Dein Freund fügt den Code ein und fährt gegen deine echte Fahrt.')}
+    ${li('Alle Modi & Wetterwechsel', 'Rennen → Alle Modi zeigt jeden Spielmodus mit Fortschritt. Auf langen Distanzen kann es mitten im Rennen zu regnen beginnen.')}
     ${li('Kundenbewertungen', 'Käufer bewerten deine Autos mit 1–5 Sternen (Preis, Qualität, Komfort, Sicherheit, Stil, Leistung). Gute Bewertungen = mehr Nachfrage. Siehe Modelle und Verkauf & Werbung.')}
     ${li('Qualitätsprobleme', 'Wenig zuverlässige Autos bekommen Defekte. Du entscheidest: Rückruf, Kulanz oder ignorieren – mit Folgen für Geld, Ruf und Bewertungen.')}
     ${li('Automesse', 'Alle 120 Tage: Stand buchen, Modell zeigen, Presse-Urteile – und vielleicht „Auto der Messe“ (+80 % Nachfrage). Neue Modelle begeistern am meisten.')}

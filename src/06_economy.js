@@ -42,7 +42,7 @@ function bestPrice(m) {
   return best;
 }
 function staffCount() { return STAGES[S.factory.stage].staff + (S.factory.lines.length - 1) * 3; }
-function monthlyCost() { return STAGES[S.factory.stage].rent + staffCount() * WAGE + S.factory.lines.length * 300; }
+function monthlyCost() { return STAGES[S.factory.stage].rent + staffCount() * WAGE + S.factory.lines.length * 300 + (typeof marketsMonthly === 'function' ? marketsMonthly() : 0); }
 
 // ---------- Produktion (läuft kontinuierlich in Spieltagen) ----------
 function tickProduction(dtDays) {
@@ -96,7 +96,7 @@ function demandBreakdown(m) {
   const same = S.models.filter(x => x.id !== m.id && BODIES[x.body].cls === car.cls && (S.stock[x.id] || 0) > 0).length;
   const comp = 1 / Math.sqrt(1 + same);
   const rivF = rivalFactor(car);            // Vergleich mit der Konkurrenz
-  const revF = typeof reviewMul === 'function' ? reviewMul(m) : 1;   // Kundenbewertungen
+  const revF = (typeof reviewMul === 'function' ? reviewMul(m) : 1) * (typeof marketMul === 'function' ? marketMul(m) : 1);   // Kundenbewertungen, Weltmärkte
   const evF = (car.isEV || car.E.type === 'hybrid') ? 1 + modSum('ev') : 1;
   let mBoost = 1;
   for (const md of S.mods) if (md.until > S.day && md.modelId === m.id) mBoost += md.mult;
@@ -117,6 +117,7 @@ function demandBreakdown(m) {
 function dayTick() {
   S.day++;
   awareStep();
+  if (typeof ordersDeliver === 'function') ordersDeliver();   // Großauftrag bekommt fertige Autos zuerst
   // Verkäufe
   let soldToday = 0, revToday = 0;
   for (const m of S.models) {
@@ -165,6 +166,8 @@ function dayTick() {
   showDay();
   rivalsDay();
   if (typeof companyDay === 'function') companyDay();
+  if (typeof ordersDay === 'function') ordersDay();
+  if (typeof stockDay === 'function') stockDay();
   // Statistik
   S.hist.push(Math.round(S.money)); if (S.hist.length > 120) S.hist.shift();
   finCloseDay();
@@ -368,7 +371,7 @@ function checkAchievements() {
     shiftall: !!st.perfAll, shift100: (st.perfShifts || 0) >= 100, q9: st.best14 > 0 && st.best14 < 9,
     kmh400: S.models.some(m => carOf(m).top >= 400), kmh500: S.models.some(m => carOf(m).top >= 500),
     v16: S.engines.some(e => e.type === 'v16'), hyhyper: S.engines.some(e => e.hyb === 'hyper'), ev6: S.engines.some(e => e.type === 'ev' && (e.motors | 0) >= 6),
-    dirt1: !!(S.dirt && S.dirt.wins >= 1), dirt5: !!(S.dirt && S.dirt.wins >= 5), counter5: (st.counters || 0) >= 5, fair1: (st.fairWins || 0) >= 1, recall1: (st.recalls || 0) >= 1, stars45: S.models.some(m => m.rev && m.rev.n >= 15 && m.rev.sum / m.rev.n >= 4.5), wm: !!(S.career && S.career.wm), test3: (st.tests || 0) >= 3
+    dirt1: !!(S.dirt && S.dirt.wins >= 1), dirt5: !!(S.dirt && S.dirt.wins >= 5), counter5: (st.counters || 0) >= 5, fair1: (st.fairWins || 0) >= 1, orders5: (st.orders || 0) >= 5, world4: !!(S.markets && Object.keys(S.markets).length >= 4), ipo: !!S.stock2, recall1: (st.recalls || 0) >= 1, stars45: S.models.some(m => m.rev && m.rev.n >= 15 && m.rev.sum / m.rev.n >= 4.5), wm: !!(S.career && S.career.wm), test3: (st.tests || 0) >= 3
   };
   for (const a of ACHIEVEMENTS) {
     if (S.ach.includes(a.id) || !cond[a.id]) continue;

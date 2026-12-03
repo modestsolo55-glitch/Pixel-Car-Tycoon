@@ -185,6 +185,7 @@ TABS.market = {
         </div>
       </div>
     </div>
+    ${typeof ordersPanelHTML === 'function' ? ordersPanelHTML() : ''}
     <div class="row"><div class="col">${typeof fairPanelHTML === 'function' ? fairPanelHTML() : ''}</div><div class="col">${typeof reviewsPanelHTML === 'function' ? reviewsPanelHTML() : ''}</div></div>
     ${rivalNewsHTML()}
     ${rivalsPanelHTML()}
@@ -339,6 +340,7 @@ TABS.race = {
       </div>
       <div class="col">
         ${typeof weeklyPanelHTML === 'function' ? weeklyPanelHTML() : ''}
+        ${typeof gduelPanelHTML === 'function' ? gduelPanelHTML() : ''}
         <div class="panel"><h3>${ico('trophy')}Gegner</h3>
           <div class="hint" style="margin-top:0">Gegner, die du oft schlägst, rüsten auf: nach je 3 Siegen eine Stufe ★ stärker – mit mehr Preisgeld.</div>
           ${OPPONENTS.map(o0 => { const o = typeof oppLive === 'function' ? oppLive(o0) : o0;

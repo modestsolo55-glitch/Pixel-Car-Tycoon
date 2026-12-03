@@ -50,7 +50,7 @@ function drawWetRoad(ctx, W, camX) {
 
 // ---------- Gischt / Pulverschnee hinter den Hinterrädern ----------
 function sprayEmit(R, who, v, s, x0, y0) {
-  const T = _raceBG.T; if (!(T.wet || T.snow || (R.cruise && R.rainK > 0.4)) || v.v < 2) return;
+  const T = _raceBG.T; if (!(T.wet || T.snow || R.rainK > 0.4) || v.v < 2) return;
   R.spray = R.spray || [];
   const rw = s.wheels[0], wx = x0 + rw.x - rw.r * 0.6, wy = y0 + rw.y + rw.r - 1;
   const n = Math.min(6, Math.floor(v.v / 9) + (Math.random() < (v.v % 9) / 9 ? 1 : 0)) + (v.slip > 0.2 ? 3 : 0);
@@ -72,7 +72,7 @@ function drawSpray(ctx) {
 
 // ---------- nach der Szene: Regen, Blitze, Linsentropfen ----------
 function drawRain(ctx, camX) {
-  const R = RACE, t = R.t, K = R.cruise && _raceBG.T.weather !== 'rain' ? (R.rainK || 0) : 1;
+  const R = RACE, t = R.t, K = _raceBG.T.weather !== 'rain' ? (R.rainK || 0) : 1;
   // Wolkenbänder, die über den Himmel ziehen
   for (let i = 0; i < 7; i++) {
     const x = ((hash2(i, 31) * (RW_ + 120) - t * (4 + i) - camX * PPM * 0.03) % (RW_ + 120) + RW_ + 120) % (RW_ + 120) - 60;

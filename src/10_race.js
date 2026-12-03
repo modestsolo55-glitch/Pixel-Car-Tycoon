@@ -118,7 +118,7 @@ function drawWeather(ctx, camX) {
     ctx.globalAlpha = 1;
     drawEruption(ctx, camX);
   }
-  if (T.weather === 'rain' || (RACE.cruise && RACE.rainK > 0.02)) {
+  if (T.weather === 'rain' || RACE.rainK > 0.02) {
     drawRain(ctx, camX);
   } else if (T.weather === 'snow') {
     drawSnowGusts(ctx, camX);
@@ -226,8 +226,9 @@ function startRace(cfg) {
   };
   wearApply(R);
   R.cruise = !!cfg.cruise;
-  R.ghost = !cfg.cruise && !cfg.duel && ghostOn() ? ghostOf(cfg) : null;
+  R.ghost = !cfg.cruise && !cfg.duel && !cfg.gduel && ghostOn() ? ghostOf(cfg) : null;
   R.pv.x = -4; R.ov.x = -4; R.pv.heat = R.ov.heat = TT.hot ? 0.75 : 0.35;
+  if (typeof raceRainSetup === 'function') raceRainSetup(R);
   buildRaceDOM();
   audioStart();
   preloadRace(R);
@@ -469,6 +470,8 @@ function raceStep(dt) {
     }
     tireSmokeStep('o', ov, dt);
   }
+  if (R.cfg.gduel && typeof gduelStep === 'function') gduelStep(R, dt);
+  if (typeof raceRainStep === 'function') raceRainStep(R, dt);   // Freundes-Geist fährt seine aufgezeichnete Fahrt
   ghostRecord(R);
   suspStep(pv, dt, { idle: !pv.launched && pv.rpm > pv.c.E.red * 0.5 ? pv.rpm / pv.c.E.red : 0 }); suspStep(ov, dt, { idle: !ov.launched && ov.rpm > ov.c.E.red * 0.5 ? 0.6 : 0 });
   for (const who of ['p', 'o']) {                                  // Gummi auf der Bahn, wo die Reifen durchdrehen
@@ -611,7 +614,7 @@ function drawRace() {
     }
     ctx.restore();
   }
-  if (_raceBG.T.wet) drawWetRoad(ctx, W, camX);
+  if (_raceBG.T.wet || (!R.cruise && (R.rainK || 0) > 0.3)) drawWetRoad(ctx, W, camX);
   if (R.cruise) drawCruiseWet(ctx, W, camX);
   { const TH = THEMES[_raceBG.T.scene]; if (TH && TH.front) { ctx.save(); ctx.translate(0, bgDy); if (NIGHT) ctx.filter = 'brightness(0.55) saturate(0.85)'; TH.front(ctx, W, camX, R.t); ctx.filter = 'none'; ctx.restore(); } }
   if (!R.cruise) { drawRubber(ctx, W, camX); drawScoreboard(ctx, W(R.D + 70)); } else cruiseDrawScenery(ctx, W);
@@ -978,6 +981,7 @@ function showRaceResult() {
     ${cfg.oppId && OPP_INFO[cfg.oppId] ? `<div class="flex rr-quote">${faceImg(cfg.oppId, 34)}<i>„${esc(oppQuote(cfg.oppId, win ? 'lose' : 'win'))}“</i></div>` : ''}
     <div class="rr-extra">${ghostTxt}${wearTxt}</div>${leagueTxt}${careerTxt}
     <details class="rr-slip"><summary>Zeitzettel anzeigen</summary>${timeslipHTML(R, win, mg)}</details>
+    ${(R.shareCode = typeof gduelCode === 'function' ? gduelCode(R) : null) ? `<div class="flex" style="justify-content:center;margin:4px 0"><button class="btn yellow" data-act="gduelShare">${ico('race')} Als Geister-Duell teilen</button></div>` : ''}
     <div class="flex rr-btns"><button class="btn green big ${cfg.league ? 'hidden' : ''}" id="rr-again">Nochmal${cfg.fee ? ' (' + fmtMoney(cfg.fee) + ')' : ''}</button><span class="sp"></span><button class="btn gray big" id="rr-back">Weiter</button></div></div>`;
   $('#race').appendChild(box);
   $('#rr-back').onclick = () => endRace(false);

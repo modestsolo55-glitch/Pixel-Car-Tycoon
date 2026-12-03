@@ -36,6 +36,7 @@ function prepOpen(oppId) {
   else tips.push(`${ico('fire')}<span><b>Burnout</b> vor dem Staging wärmt die Reifen: deutlich mehr Grip am Start (Reifen-Anzeige grün).</span>`);
   if (!E.isEV) tips.push(`${ico('race')}<span><b>Start</b> bei ca. ${rpm(lz.c * E.red)} U/min (grüner Bereich am Drehzahlmesser) · <b>Schalten</b> ab ${rpm(SHIFT_PERFECT * E.red)} U/min – wenn alle Lichter blau sind.</span>`);
   else tips.push(`${ico('race')}<span><b>E-Auto</b>: kein Schalten – bei Grün einfach voll Gas.</span>`);
+  if (!T.weather && !T.grip && ['half', 'mile', 'twomile'].includes(dist)) tips.push(`${ico('nos')}<span><b>Wetter</b>: Auf dieser langen Distanz kann es unterwegs zu regnen beginnen (etwa jedes 4. Rennen). Drag-Slicks werden dann rutschig.</span>`);
   if (night) tips.push(`${ico('star')}<span><b>Nacht</b>: Augen auf die Ampel, die Reaktionszeit zählt mit.</span>`);
   if (o.nos || (o.engine && o.engine.nos && o.engine.nos !== 'none')) tips.push(`${ico('nos')}<span>Der Gegner hat <b>NOS</b>.</span>`);
   const tireRows = tires.map(x => {

@@ -10,14 +10,14 @@ ICONS.menu = ['........', 'kkkkkkkk', 'wwwwwwww', '........', 'kkkkkkkk', 'wwwww
 
 const NAV = [
   { id: 'home',     title: 'Zentrale',     icon: 'home',     tabs: ['home'], desc: 'Übersicht & Ziele' },
-  { id: 'racing',   title: 'Rennen',       icon: 'race',     tabs: ['race', 'career', 'league'], sub: ['Drag Race', 'Karriere', 'Liga'], sec: 'Spielen', desc: 'Drag Race, Karriere, Liga' },
+  { id: 'racing',   title: 'Rennen',       icon: 'race',     tabs: ['play', 'race', 'career', 'league'], sub: ['Alle Modi', 'Drag Race', 'Karriere', 'Liga'], sec: 'Spielen', desc: 'Alle Modi, Drag Race, Karriere, Liga' },
   { id: 'cruise',   title: 'Cruisen',      icon: 'car',      tabs: [], act: 'qcruise', sec: 'Spielen', desc: 'Frei fahren mit Verkehr' },
   { id: 'duel',     title: 'Duell-Arena',  icon: 'duel',     tabs: [], act: 'duelOpen', sec: 'Spielen', desc: 'Zufalls-Duell · Best of 3' },
   { id: 'dirt',     title: 'Dirt-Track',   icon: 'fire',     tabs: [], act: 'dirtOpen', sec: 'Spielen', desc: 'Hügel – nicht umkippen!' },
   { id: 'garage',   title: 'Garage',       icon: 'wrench',   tabs: ['design', 'interior', 'engine', 'tuning'], sub: ['Karosserie', 'Innenraum', 'Motor', 'Tuning'], sec: 'Autos', desc: 'Autos bauen & tunen' },
   { id: 'show',     title: 'Autoshow',     icon: 'star',     tabs: ['show'], sec: 'Autos', desc: 'Ausstellen & Preise holen' },
   { id: 'salvage',  title: 'Schrottplatz', icon: 'magnet',   tabs: ['salvage'], sec: 'Autos', desc: 'Gebrauchtwagen & Funde' },
-  { id: 'company',  title: 'Firma',        icon: 'factory',  tabs: ['factory', 'models', 'market'], sub: ['Fabrik', 'Modelle & Preise', 'Verkauf & Werbung'], sec: 'Firma', desc: 'Fabrik, Preise, Werbung' },
+  { id: 'company',  title: 'Firma',        icon: 'factory',  tabs: ['factory', 'models', 'market', 'markets', 'stock'], sub: ['Fabrik', 'Modelle & Preise', 'Verkauf & Werbung', 'Weltmärkte', 'Börse'], sec: 'Firma', desc: 'Fabrik, Preise, Werbung, Börse' },
   { id: 'research', title: 'Forschung',    icon: 'research', tabs: ['research'], sec: 'Firma', desc: 'Neue Technik' },
   { id: 'goals',    title: 'Ziele',        icon: 'trophy',   tabs: ['ach'], sec: 'Mehr', desc: 'Aufgaben & Erfolge' },
   { id: 'shop',     title: 'Shop',         icon: 'gem',      tabs: ['shop'], sec: 'Mehr', desc: 'Diamanten & Extras' },
@@ -25,6 +25,9 @@ const NAV = [
 ];
 /** ein Satz pro Seite: wo bin ich, was mache ich hier */
 const PAGE_DESC = {
+  play: 'Alle Spielmodi auf einen Blick – mit deinem Fortschritt. Tippe auf eine Kachel, um loszulegen.',
+  markets: 'Eröffne Händlernetze im Ausland. Jeder Markt mag andere Autos – passende Modelle verkaufen sich dort zusätzlich.',
+  stock: 'Bring deine Firma an die Börse, beobachte den Aktienkurs und überzeuge die Aktionäre jedes Quartal mit Wachstum.',
   race: 'Fordere Gegner im Drag Race heraus. Weiter unten kannst du auch frei cruisen oder eigene Autos gegeneinander fahren lassen.',
   career: 'Schlag acht Boss-Rivalen nacheinander. Wer Champion wird, schaltet die stärkere Elite-Runde frei.',
   league: 'Eine ganze Saison gegen mehrere Fahrer mit Punkten. Am Ende gibt es Pokale.',
@@ -43,8 +46,8 @@ const PAGE_DESC = {
   admin: 'Admin-Werkzeuge zum Testen.'
 };
 /** Ab welchem Level ein Bereich freigeschaltet ist (macht den Anfang übersichtlicher) */
-const TAB_LVL = { salvage: 2, tuning: 3, league: 3 };
-const TAB_NAME = { salvage: 'Schrottplatz', tuning: 'Tuning-Werkstatt', league: 'Drag-Liga' };
+const TAB_LVL = { salvage: 2, tuning: 3, league: 3, markets: 8, stock: 15 };
+const TAB_NAME = { salvage: 'Schrottplatz', tuning: 'Tuning-Werkstatt', league: 'Drag-Liga', markets: 'Weltmärkte', stock: 'Börse' };
 const tabLocked = id => !!(S && TAB_LVL[id] && S.level < TAB_LVL[id]);
 const navOf = tab => NAV.find(n => n.tabs.includes(tab));
 const _navMem = {};                                      // zuletzt besuchter Unter-Tab je Gruppe

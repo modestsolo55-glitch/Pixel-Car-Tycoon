@@ -1291,6 +1291,9 @@ const ACHIEVEMENTS = [
   { id: 'dirt5',    name: 'Staubfresser',       desc: 'Gewinne 5 Dirt-Track-Rennen.', reward: 60000 },
   { id: 'counter5', name: 'Gegenschlag',        desc: 'Kontere 5 Aktionen der Konkurrenz.', reward: 50000 },
   { id: 'wm',       name: 'Weltmeister',        desc: 'Gewinne die Hypercar-WM in der Karriere.', reward: 2000000 },
+  { id: 'orders5',  name: 'Lieferant',          desc: 'Erfülle 5 Großaufträge von Firmenkunden.', reward: 70000 },
+  { id: 'world4',   name: 'Weltkonzern',        desc: 'Eröffne Händlernetze in allen 4 Weltmärkten.', reward: 300000 },
+  { id: 'ipo',      name: 'Börsengang',         desc: 'Bring deine Firma an die Börse.', reward: 250000 },
   { id: 'fair1',    name: 'Auto der Messe',     desc: 'Gewinne den Preis „Auto der Messe“ auf einer Automesse.', reward: 80000 },
   { id: 'stars45',  name: 'Kundenliebling',     desc: 'Ein Modell mit mindestens 4,5 Sternen aus 15 Bewertungen.', reward: 60000 },
   { id: 'recall1',  name: 'Verantwortung',      desc: 'Starte einen freiwilligen Rückruf statt einen Defekt zu verschweigen.', reward: 20000 },
@@ -2089,7 +2092,8 @@ function topSpeed(car) {
 const _carCache = new Map();
 function carOf(m) {
   const eng = getEngine(m.engineId);
-  const key = JSON.stringify([m, eng, S.techs.length, S.factory.qc, S.mods.filter(x => x.until > S.day && (x.cost || x.fuel)).length]);
+  // Verkaufszahlen, Bewertungen und Qualitätsakten ändern das Auto nicht – nicht in den Cache-Schlüssel
+  const key = JSON.stringify([m, eng, S.techs.length, S.factory.qc, S.mods.filter(x => x.until > S.day && (x.cost || x.fuel)).length], (k, v) => (k === 'stat' || k === 'rev' || k === 'qual' ? undefined : v));
   let c = _carCache.get(m.id);
   if (c && c.key === key) return c.car;
   const car = computeCar(m);
@@ -4111,7 +4115,7 @@ function bestPrice(m) {
   return best;
 }
 function staffCount() { return STAGES[S.factory.stage].staff + (S.factory.lines.length - 1) * 3; }
-function monthlyCost() { return STAGES[S.factory.stage].rent + staffCount() * WAGE + S.factory.lines.length * 300; }
+function monthlyCost() { return STAGES[S.factory.stage].rent + staffCount() * WAGE + S.factory.lines.length * 300 + (typeof marketsMonthly === 'function' ? marketsMonthly() : 0); }
 
 // ---------- Produktion (läuft kontinuierlich in Spieltagen) ----------
 function tickProduction(dtDays) {
@@ -4165,7 +4169,7 @@ function demandBreakdown(m) {
   const same = S.models.filter(x => x.id !== m.id && BODIES[x.body].cls === car.cls && (S.stock[x.id] || 0) > 0).length;
   const comp = 1 / Math.sqrt(1 + same);
   const rivF = rivalFactor(car);            // Vergleich mit der Konkurrenz
-  const revF = typeof reviewMul === 'function' ? reviewMul(m) : 1;   // Kundenbewertungen
+  const revF = (typeof reviewMul === 'function' ? reviewMul(m) : 1) * (typeof marketMul === 'function' ? marketMul(m) : 1);   // Kundenbewertungen, Weltmärkte
   const evF = (car.isEV || car.E.type === 'hybrid') ? 1 + modSum('ev') : 1;
   let mBoost = 1;
   for (const md of S.mods) if (md.until > S.day && md.modelId === m.id) mBoost += md.mult;
@@ -4186,6 +4190,7 @@ function demandBreakdown(m) {
 function dayTick() {
   S.day++;
   awareStep();
+  if (typeof ordersDeliver === 'function') ordersDeliver();   // Großauftrag bekommt fertige Autos zuerst
   // Verkäufe
   let soldToday = 0, revToday = 0;
   for (const m of S.models) {
@@ -4234,6 +4239,8 @@ function dayTick() {
   showDay();
   rivalsDay();
   if (typeof companyDay === 'function') companyDay();
+  if (typeof ordersDay === 'function') ordersDay();
+  if (typeof stockDay === 'function') stockDay();
   // Statistik
   S.hist.push(Math.round(S.money)); if (S.hist.length > 120) S.hist.shift();
   finCloseDay();
@@ -4437,7 +4444,7 @@ function checkAchievements() {
     shiftall: !!st.perfAll, shift100: (st.perfShifts || 0) >= 100, q9: st.best14 > 0 && st.best14 < 9,
     kmh400: S.models.some(m => carOf(m).top >= 400), kmh500: S.models.some(m => carOf(m).top >= 500),
     v16: S.engines.some(e => e.type === 'v16'), hyhyper: S.engines.some(e => e.hyb === 'hyper'), ev6: S.engines.some(e => e.type === 'ev' && (e.motors | 0) >= 6),
-    dirt1: !!(S.dirt && S.dirt.wins >= 1), dirt5: !!(S.dirt && S.dirt.wins >= 5), counter5: (st.counters || 0) >= 5, fair1: (st.fairWins || 0) >= 1, recall1: (st.recalls || 0) >= 1, stars45: S.models.some(m => m.rev && m.rev.n >= 15 && m.rev.sum / m.rev.n >= 4.5), wm: !!(S.career && S.career.wm), test3: (st.tests || 0) >= 3
+    dirt1: !!(S.dirt && S.dirt.wins >= 1), dirt5: !!(S.dirt && S.dirt.wins >= 5), counter5: (st.counters || 0) >= 5, fair1: (st.fairWins || 0) >= 1, orders5: (st.orders || 0) >= 5, world4: !!(S.markets && Object.keys(S.markets).length >= 4), ipo: !!S.stock2, recall1: (st.recalls || 0) >= 1, stars45: S.models.some(m => m.rev && m.rev.n >= 15 && m.rev.sum / m.rev.n >= 4.5), wm: !!(S.career && S.career.wm), test3: (st.tests || 0) >= 3
   };
   for (const a of ACHIEVEMENTS) {
     if (S.ach.includes(a.id) || !cond[a.id]) continue;
@@ -5715,6 +5722,7 @@ TABS.market = {
         </div>
       </div>
     </div>
+    ${typeof ordersPanelHTML === 'function' ? ordersPanelHTML() : ''}
     <div class="row"><div class="col">${typeof fairPanelHTML === 'function' ? fairPanelHTML() : ''}</div><div class="col">${typeof reviewsPanelHTML === 'function' ? reviewsPanelHTML() : ''}</div></div>
     ${rivalNewsHTML()}
     ${rivalsPanelHTML()}
@@ -5869,6 +5877,7 @@ TABS.race = {
       </div>
       <div class="col">
         ${typeof weeklyPanelHTML === 'function' ? weeklyPanelHTML() : ''}
+        ${typeof gduelPanelHTML === 'function' ? gduelPanelHTML() : ''}
         <div class="panel"><h3>${ico('trophy')}Gegner</h3>
           <div class="hint" style="margin-top:0">Gegner, die du oft schlägst, rüsten auf: nach je 3 Siegen eine Stufe ★ stärker – mit mehr Preisgeld.</div>
           ${OPPONENTS.map(o0 => { const o = typeof oppLive === 'function' ? oppLive(o0) : o0;
@@ -6803,6 +6812,268 @@ function reviewsPanelHTML() {
     <div class="hint">Gute Bewertungen bringen bis zu +18 % Nachfrage, schlechte kosten bis zu -20 %. Wichtig: fairer Preis, Zuverlässigkeit, Komfort, Sicherheit, Stil (bei Sportwagen auch Leistung).</div></div>`;
 }
 /* =============================================================================
+   Teil 9r: Großaufträge von Firmenkunden
+   Alle 25–45 Tage fragt ein Kunde an (Taxi-Firma, Polizei, Autovermietung,
+   Fahrschule, Filmstudio, Scheich …) – mit Anforderungen, Stückzahl,
+   Festpreis pro Auto und Liefertermin. Du wählst ein passendes Modell; die
+   Fabrik liefert fertige Autos zuerst an den Auftrag. Pünktlich = Geld + Ruf,
+   zu spät = Strafe. Pro Zeit höchstens ein laufender Auftrag.
+   ============================================================================= */
+const ORDER_CLIENTS = [
+  { id: 'taxi', name: 'Blitz-Taxi AG', icon: 'car', cls: ['family', 'small'], n: [10, 24], pay: 0.95, lvl: 3,
+    req: [['cons', 'max', 8.5, 6.5], ['rel', 'min', 70, 82], ['comfort', 'min', 45, 60]], text: 'Wir erneuern unsere Taxi-Flotte. Sparsam und zuverlässig muss es sein.' },
+  { id: 'police', name: 'Stadtpolizei', icon: 'fire', cls: ['family', 'sport', 'suv'], n: [6, 14], pay: 1.15, lvl: 8,
+    req: [['t100', 'max', 8, 5.5], ['safety', 'min', 60, 75], ['rel', 'min', 68, 80]], text: 'Für die Autobahnpolizei: schnell, sicher und robust.' },
+  { id: 'rent', name: 'Rollmobil Vermietung', icon: 'list', cls: ['small', 'family', 'suv'], n: [16, 36], pay: 0.88, lvl: 5,
+    req: [['rel', 'min', 74, 86], ['comfort', 'min', 50, 65]], text: 'Viele Autos, wenig Werkstatt: Zuverlässigkeit vor allem.' },
+  { id: 'school', name: 'Fahrschule Kupplung', icon: 'check', cls: ['small'], n: [6, 12], pay: 1.0, lvl: 2,
+    req: [['safety', 'min', 55, 70], ['cons', 'max', 7, 5.5]], text: 'Sicher und sparsam für unsere Fahrschüler.' },
+  { id: 'film', name: 'Pixel Pictures Filmstudio', icon: 'star', cls: ['sport', 'super', 'family', 'suv'], n: [3, 6], pay: 1.6, lvl: 10,
+    req: [['style', 'min', 72, 88]], text: 'Für unseren nächsten Actionfilm brauchen wir richtige Hingucker.' },
+  { id: 'sheikh', name: 'Scheich Al-Turbo', icon: 'gem', cls: ['super', 'hyper'], n: [1, 2], pay: 1.8, lvl: 18,
+    req: [['top', 'min', 330, 420], ['style', 'min', 75, 90]], text: 'Ich möchte das Schnellste, was du bauen kannst. Geld spielt keine Rolle.' },
+  { id: 'rally', name: 'Schotter-Rallye-Team', icon: 'race', cls: ['small', 'family'], n: [3, 6], pay: 1.4, lvl: 12,
+    req: [['t100', 'max', 6.5, 4.5], ['rel', 'min', 70, 80]], text: 'Rallye-Saison steht an: schnelle, robuste Kompaktwagen gesucht.' }
+];
+const ORDER_REQ = { cons: ['Verbrauch', ' l/100 km', 1], rel: ['Zuverlässigkeit', '', 0], comfort: ['Komfort', '', 0], safety: ['Sicherheit', '', 0], style: ['Stil', '', 0], t100: ['0–100 km/h', ' s', 1], top: ['Spitze', ' km/h', 0] };
+const CLASS_REF_PRICE = { small: 14000, family: 24000, suv: 32000, sport: 60000, super: 220000, hyper: 1500000 };
+const ordersSt = () => (S.orders = S.orders || { next: 30, offer: null, active: null, done: 0, failed: 0 });
+const reqVal = (car, k) => (k === 'cons' ? car.cons : car[k]);
+function reqOK(car, r) { const v = reqVal(car, r.k); return r.op === 'max' ? v <= r.v : v >= r.v; }
+function orderFits(O, m) { const c = carOf(m); return O.cls.includes(c.cls) && O.req.every(r => reqOK(c, r)); }
+function makeOffer() {
+  const pool = ORDER_CLIENTS.filter(C => S.level >= C.lvl && C.cls.some(k => !CLASSES[k].tech || has(CLASSES[k].tech)));
+  if (!pool.length) return null;
+  const C = pick(pool), hard = clamp((S.level - C.lvl) / 25, 0, 1);
+  const cls = C.cls.filter(k => !CLASSES[k].tech || has(CLASSES[k].tech));
+  const n = randi(C.n[0], C.n[1]);
+  const req = C.req.map(([k, op, easy, tough]) => { const v = easy + (tough - easy) * hard * rand(0.7, 1.1); return { k, op, v: ORDER_REQ[k][2] ? Math.round(v * 10) / 10 : Math.round(v) }; });
+  const ref = Math.max(...cls.map(k => CLASS_REF_PRICE[k]));
+  const unit = Math.round(ref * C.pay * (1 + Math.min(30, S.level) * 0.01) * rand(0.95, 1.1) / 100) * 100;
+  const days = Math.round(n * 2.2 + 14 + rand(0, 10));
+  return { id: 'o' + S.day, client: C.id, name: C.name, icon: C.icon, text: C.text, cls, n, unit, days, req, expires: S.day + 12 };
+}
+function ordersDay() {
+  const O = ordersSt();
+  if (O.offer && S.day > O.offer.expires) { O.offer = null; }
+  if (!O.offer && !O.active && S.day >= O.next) {
+    O.offer = makeOffer(); O.next = S.day + randi(25, 45);
+    if (O.offer) toast(`<div>${ico(O.offer.icon, 'big')}</div><div><b>Großauftrag-Anfrage!</b><br>${esc(O.offer.name)}: ${O.offer.n} Autos à ${fmtMoney(O.offer.unit)}. Firma → Verkauf & Werbung.</div>`, 'good', 8000);
+  }
+  const A = O.active; if (!A) return;
+  if (A.got >= A.n) return;
+  if (S.day > A.due) {
+    const pen = Math.round(A.unit * A.n * 0.15);
+    S.money -= pen; finAdd('other', pen); addRep(-5); O.failed++;
+    const text = `Auftrag von <b>${esc(A.name)}</b> nicht rechtzeitig geliefert (${A.got}/${A.n}). Vertragsstrafe <b class="bad">-${fmtMoney(pen)}</b>, -5 Ruf. Bereits gelieferte Autos wurden bezahlt.`;
+    S.log.unshift({ day: S.day, title: 'Auftrag geplatzt', text }); if (S.log.length > 30) S.log.pop();
+    toast(`${ico('fire')} ${text}`, 'bad', 8000); O.active = null;
+  }
+}
+/** vor den Verkäufen: fertige Autos des Auftragsmodells gehen zuerst an den Kunden */
+function ordersDeliver() {
+  const O = ordersSt(), A = O.active; if (!A || A.got >= A.n) return;
+  const m = modelById(A.model); if (!m) { O.active = null; return; }
+  const k = Math.min(S.stock[m.id] || 0, A.n - A.got); if (!k) return;
+  S.stock[m.id] -= k; A.got += k;
+  const pay = k * A.unit; S.money += pay; m.stat.sold += k; m.stat.rev += pay; S.stats.sold += k; finAdd('rev', pay);
+  if (A.got >= A.n) {
+    const early = A.due - S.day, bonus = early >= 7 ? Math.round(A.unit * A.n * 0.1) : 0;
+    S.money += bonus; addRep(early >= 0 ? 4 : 2); addXP(200 + A.n * 15); O.done++; S.stats.orders = (S.stats.orders || 0) + 1;
+    const text = `Auftrag erfüllt: ${A.n}× „${esc(m.name)}“ an <b>${esc(A.name)}</b> geliefert. ${bonus ? `Früh geliefert – Bonus <b>+${fmtMoney(bonus)}</b>! ` : ''}+4 Ruf.`;
+    S.log.unshift({ day: S.day, title: 'Großauftrag erfüllt', text }); if (S.log.length > 30) S.log.pop();
+    toast(`<div>${ico('trophy', 'big')}</div><div><b>Großauftrag erfüllt!</b><br>${text}</div>`, 'good', 7000);
+    O.active = null; checkAchievements();
+  }
+}
+let ORDSEL = null;
+ACTIONS.orderPick = d => { ORDSEL = d.v; rerender(); };
+ACTIONS.orderAccept = () => {
+  const O = ordersSt(), F = O.offer, m = ORDSEL && modelById(ORDSEL);
+  if (!F || !m) return;
+  if (!orderFits(F, m)) { toast('Dieses Modell erfüllt nicht alle Anforderungen.', 'bad'); return; }
+  O.active = Object.assign({}, F, { model: m.id, got: 0, due: S.day + F.days }); O.offer = null;
+  if (!S.factory.lines.some(l => l.active && l.modelId === m.id)) toast(`Tipp: Stell eine Fabrik-Linie auf den „${esc(m.name)}“ um, sonst wird nichts gebaut!`, 'bad', 7000);
+  toast(`${ico('check')} Auftrag angenommen: ${F.n}× „${esc(m.name)}“ bis Tag ${O.active.due}.`, 'good', 5000);
+  rerender();
+};
+ACTIONS.orderDecline = () => { ordersSt().offer = null; toast('Anfrage abgelehnt.'); rerender(); };
+function ordersPanelHTML() {
+  const O = ordersSt(), F = O.offer, A = O.active;
+  const reqTxt = r => `${ORDER_REQ[r.k][0]} ${r.op === 'max' ? '≤' : '≥'} ${r.v}${ORDER_REQ[r.k][1]}`;
+  let body = '';
+  if (A) {
+    const m = modelById(A.model), left = A.due - S.day;
+    body = `<div class="card" style="box-shadow:0 0 0 2px var(--yellow)"><div class="flex">${ico(A.icon)}<b>${esc(A.name)}</b><span class="sp"></span><span class="tag ${left < 5 ? 'r' : 'y'}">noch ${left} Tage</span></div>
+      <div class="hint" style="margin:2px 0">${A.n}× „${esc(m ? m.name : '?')}“ à ${fmtMoney(A.unit)} · Gesamt ${fmtMoney(A.unit * A.n)}</div>
+      <div class="pbar"><i style="width:${A.got / A.n * 100}%"></i><em>${A.got} / ${A.n} geliefert</em></div>
+      ${m && !S.factory.lines.some(l => l.active && l.modelId === m.id) ? '<div class="bad" style="margin-top:4px">Keine Fabrik-Linie baut dieses Modell!</div>' : ''}</div>`;
+  } else if (F) {
+    if (!ORDSEL || !modelById(ORDSEL)) ORDSEL = (S.models.find(m => orderFits(F, m)) || S.models[0] || {}).id;
+    const m = ORDSEL && modelById(ORDSEL), c = m && carOf(m);
+    const margin = c ? F.unit - c.prodCost : 0;
+    body = `<div class="card"><div class="flex">${ico(F.icon, 'big')}<div style="flex:1"><b>${esc(F.name)}</b><div class="hint" style="margin:0;color:var(--text)"><i>„${esc(F.text)}“</i></div></div><span class="tag">gilt noch ${F.expires - S.day} T.</span></div>
+      <div class="flex" style="flex-wrap:wrap;margin:4px 0"><span class="tag y">${F.n} Autos</span><span class="tag g">${fmtMoney(F.unit)} pro Auto</span><span class="tag">Lieferung in ${F.days} Tagen</span><span class="tag">Klasse: ${F.cls.map(k => CLASSES[k].name).join(' / ')}</span></div>
+      <div class="lbl">Dein Modell</div>${S.models.length ? optBtns('orderPick', 'm', S.models.map(x => [x.id, (orderFits(F, x) ? '✓ ' : '') + esc(x.name)]), ORDSEL) : '<div class="muted">Kein Modell vorhanden.</div>'}
+      ${c ? `<div style="margin:4px 0">${[`<div class="${F.cls.includes(c.cls) ? 'good' : 'bad'}">${F.cls.includes(c.cls) ? '✓' : '✗'} Klasse ${CLASSES[c.cls].name}</div>`].concat(F.req.map(r => `<div class="${reqOK(c, r) ? 'good' : 'bad'}">${reqOK(c, r) ? '✓' : '✗'} ${reqTxt(r)} <span class="muted">(dein Auto: ${ORDER_REQ[r.k][2] ? reqVal(c, r.k).toFixed(1) : Math.round(reqVal(c, r.k))}${ORDER_REQ[r.k][1]})</span></div>`)).join('')}</div>
+        <div class="hint">Gewinn pro Auto: <b class="${margin > 0 ? 'good' : 'bad'}">${fmtMoney(margin)}</b> · gesamt ca. <b class="${margin > 0 ? 'good' : 'bad'}">${fmtMoney(margin * F.n)}</b> (Bonus +10 %, wenn 7 Tage früher fertig)</div>` : ''}
+      <div class="flex"><button class="btn gray" data-act="orderDecline">Ablehnen</button><span class="sp"></span><button class="btn ${m && orderFits(F, m) ? 'green' : 'lock'}" data-act="orderAccept" data-why="Modell erfüllt nicht alle Anforderungen">Auftrag annehmen</button></div></div>`;
+  } else body = `<div class="muted">Gerade keine Anfrage. Die nächste kommt in etwa ${Math.max(1, O.next - S.day)} Tagen.</div>`;
+  return `<div class="panel"><h3>${ico('box')}Großaufträge</h3>${body}
+    <div class="hint">Firmenkunden bestellen viele Autos auf einmal zum Festpreis. Erfüllt: ${O.done} · geplatzt: ${O.failed}. Zu spät = 15 % Vertragsstrafe und -5 Ruf.</div></div>`;
+}
+/* =============================================================================
+   Teil 9s: Weltmärkte und Börse
+   WELTMÄRKTE: Händlernetz in Japan, USA, Schweiz und Dubai eröffnen. Jeder
+   Markt mag andere Autos (Passung 0–100 %) und bringt dafür zusätzliche Käufer;
+   dafür kosten Eröffnung und monatlicher Unterhalt.
+   BÖRSE: ab Level 18 und genug Firmenwert an die Börse gehen (30 % Aktien
+   verkaufen = viel Geld). Der Kurs folgt Gewinn, Ruf, Bewertungen, Messen,
+   Rückrufen; jedes Quartal wollen die Aktionäre Wachstum sehen. Später kann
+   man Aktien zurückkaufen.
+   ============================================================================= */
+const MARKETS = {
+  jp: { name: 'Japan',   flag: '🇯🇵', lvl: 8,  open: 60000,  month: 3000,  size: 0.22, likes: 'kleine, sparsame, stilvolle Autos',
+    fit: c => ({ small: 1, family: 0.8, suv: 0.4, sport: 0.9, super: 0.5, hyper: 0.4 }[c.cls]) * (0.6 + clamp((9 - c.cons) / 6, 0, 0.6)) * (0.8 + c.style / 250) },
+  us: { name: 'USA',     flag: '🇺🇸', lvl: 12, open: 180000, month: 8000,  size: 0.26, likes: 'grosse SUVs, PS und Komfort',
+    fit: c => ({ small: 0.3, family: 0.7, suv: 1.1, sport: 1, super: 0.8, hyper: 0.6 }[c.cls]) * (0.7 + clamp(c.ps / 600, 0, 0.6)) * (0.8 + c.comfort / 250) },
+  ch: { name: 'Schweiz', flag: '🇨🇭', lvl: 16, open: 320000, month: 12000, size: 0.18, likes: 'Allrad, Sicherheit, Qualität',
+    fit: c => ({ small: 0.7, family: 0.9, suv: 1.1, sport: 0.8, super: 0.8, hyper: 0.7 }[c.cls]) * (c.drive === 'AWD' ? 1.25 : 0.8) * (0.6 + (c.safety + c.rel) / 400) },
+  ae: { name: 'Dubai',   flag: '🇦🇪', lvl: 22, open: 900000, month: 30000, size: 0.24, likes: 'Supersportwagen und Hypercars, Stil und Luxus',
+    fit: c => ({ small: 0.1, family: 0.2, suv: 0.7, sport: 0.8, super: 1.2, hyper: 1.4 }[c.cls]) * (0.7 + c.style / 200) }
+};
+const mkSt = () => (S.markets = S.markets || {});
+const marketFit = (k, car) => clamp(MARKETS[k].fit(car), 0, 1.5);
+/** Zusatz-Nachfrage aus allen eröffneten Märkten */
+function marketMul(m) {
+  const M = mkSt(); let add = 0;
+  for (const k in MARKETS) if (M[k]) add += MARKETS[k].size * marketFit(k, carOf(m));
+  return 1 + add;
+}
+ACTIONS.mkOpen = d => {
+  const K = MARKETS[d.v]; if (!K || mkSt()[d.v]) return;
+  if (S.level < K.lvl) { toast(`Ab Level ${K.lvl}.`, 'bad'); return; }
+  if (S.money < K.open) { toast('Zu wenig Geld für das Händlernetz.', 'bad'); return; }
+  confirmBox(`Händlernetz in <b>${K.name}</b> eröffnen? Kostet <b>${fmtMoney(K.open)}</b> und danach <b>${fmtMoney(K.month)}</b> pro Monat.`, () => {
+    S.money -= K.open; finAdd('inv', K.open); mkSt()[d.v] = { since: S.day };
+    addRep(2); addXP(300); toast(`${K.flag} Händlernetz in <b>${K.name}</b> eröffnet!`, 'good', 5000); checkAchievements(); rerender();
+  }, 'Eröffnen');
+};
+ACTIONS.mkClose = d => { const K = MARKETS[d.v]; if (!K || !mkSt()[d.v]) return; confirmBox(`Händlernetz in ${K.name} schliessen? Die Eröffnungskosten sind dann verloren.`, () => { delete mkSt()[d.v]; rerender(); }, 'Schliessen'); };
+const marketsMonthly = () => Object.keys(mkSt()).reduce((a, k) => a + (MARKETS[k] ? MARKETS[k].month : 0), 0);
+TABS.markets = {
+  title: 'Weltmärkte', icon: 'market',
+  render(el) {
+    const M = mkSt();
+    el.innerHTML = `<h2 class="title">${ico('market', 'big')} Weltmärkte</h2>
+    <div class="hint" style="margin:0 4px 8px;color:var(--text)">Verkaufe auch im Ausland: Jeder Markt bringt zusätzliche Käufer – aber nur für Autos, die dort gefallen. Die Prozente zeigen, wie gut deine Modelle passen.</div>
+    <div class="cards">${Object.entries(MARKETS).map(([k, K]) => { const open = !!M[k], lock = S.level < K.lvl;
+      return `<div class="card ${lock ? 'locked' : ''}" ${open ? 'style="box-shadow:0 0 0 3px var(--lime)"' : ''}><div class="flex"><span style="font-size:22px">${K.flag}</span><b style="font-size:17px">${K.name}</b><span class="sp"></span>${open ? '<span class="tag g">GEÖFFNET</span>' : lock ? `<span class="tag r">AB LEVEL ${K.lvl}</span>` : ''}</div>
+        <div class="hint" style="margin:2px 0">Mag: ${K.likes} · Marktgrösse bis +${Math.round(K.size * 150)} % Käufer</div>
+        ${S.models.map(m => { const f = marketFit(k, carOf(m)); return `<div class="flex" style="gap:6px;font-size:12px"><span style="flex:1">${esc(m.name)}</span><div class="bar" style="width:80px;display:inline-block"><i style="width:${Math.min(100, f / 1.5 * 100)}%;background:${f > 0.9 ? 'var(--lime)' : f > 0.5 ? 'var(--yellow)' : '#ff7b8a'}"></i></div><span>${Math.round(f / 1.5 * 100)} %</span><span class="muted">+${Math.round(K.size * f * 100)} %</span></div>`; }).join('')}
+        <div class="flex" style="margin-top:6px"><span class="tag">Eröffnung ${fmtMoney(K.open)}</span><span class="tag r">${fmtMoney(K.month)}/Monat</span><span class="sp"></span>
+          ${open ? `<button class="btn sm gray" data-act="mkClose" data-v="${k}">Schliessen</button>` : `<button class="btn ${lock ? 'lock' : 'green'}" data-act="mkOpen" data-v="${k}" data-why="Ab Level ${K.lvl}">Eröffnen</button>`}</div></div>`; }).join('')}</div>
+    <div class="hint">Monatliche Kosten aller Märkte: <b>${fmtMoney(marketsMonthly())}</b> (werden mit den Monatskosten abgebucht).</div>`;
+  }
+};
+
+// ---------- Börse ----------
+const stockSt = () => S.stock2 || null;
+/** Firmenwert: Gewinn der letzten 90 Tage hochgerechnet × KGV (Ruf, Bewertungen) + Fabrik + Geld */
+function companyValue() {
+  const days = (S.fin && S.fin.days || []).slice(-90);
+  const profit90 = days.reduce((a, d) => a + (d.rev || 0) - (d.prod || 0) - (d.ads || 0) - (d.fixed || 0) - (d.other || 0), 0);
+  const yearly = Math.max(0, profit90) * 365 / Math.max(30, days.length);
+  const revAvgAll = S.models.filter(m => m.rev && m.rev.n >= 4); const stars = revAvgAll.length ? revAvgAll.reduce((a, m) => a + m.rev.sum / m.rev.n, 0) / revAvgAll.length : 3;
+  const pe = clamp(4 + S.rep / 100 * 3 + (stars - 3) * 1.5, 3, 9);   // Kurs-Gewinn-Verhältnis: Ruf und Bewertungen
+  const factory = 150000 * Math.pow(2.2, S.factory.stage) + S.factory.lines.length * 60000;
+  return Math.round(yearly * pe + factory + Math.max(0, S.money) * 0.5 + Object.keys(mkSt()).length * 200000);
+}
+const SHARES = 1000000;
+const ipoReady = () => S.level >= 18 && companyValue() >= 8e6 && !stockSt();
+ACTIONS.ipoGo = () => {
+  if (!ipoReady()) { toast('Für den Börsengang brauchst du Level 18 und einen Firmenwert von 8 Mio.', 'bad'); return; }
+  const val = companyValue(), price = Math.round(val / SHARES * 100) / 100, sell = 0.3, cash = Math.round(val * sell * 0.95);
+  confirmBox(`<b>${esc(S.company)}</b> an die Börse bringen?<br>Firmenwert ${fmtMoney(val)} · Ausgabekurs <b>$${price.toFixed(2)}</b><br>Du verkaufst 30 % der Aktien und bekommst <b>${fmtMoney(cash)}</b> (nach 5 % Bankgebühr).<br><span class="hint">Danach wollen die Aktionäre jedes Quartal Wachstum sehen.</span>`, () => {
+    S.money += cash; finAdd('rev', 0);
+    S.stock2 = { ipoDay: S.day, price, own: 1 - sell, hist: [price], q0: quarterRevenue(), nextQ: S.day + 90, mood: 0 };
+    addRep(5); addXP(2000); toast(`${ico('trophy')} <b>Börsengang!</b> +${fmtMoney(cash)} – die Aktie startet bei $${price.toFixed(2)}.`, 'good', 7000); checkAchievements(); rerender();
+  }, 'An die Börse');
+};
+function quarterRevenue() { return (S.fin && S.fin.days || []).slice(-90).reduce((a, d) => a + (d.rev || 0), 0); }
+function stockDay() {
+  const T = stockSt(); if (!T) return;
+  const fair = companyValue() / SHARES;
+  // Kurs läuft zum fairen Wert, dazu Stimmung (Quartal) und Rauschen
+  T.price = Math.max(0.5, T.price + (fair * (1 + T.mood) - T.price) * 0.04 + T.price * (Math.random() - 0.5) * 0.03);
+  T.mood *= 0.985;
+  T.hist.push(Math.round(T.price * 100) / 100); if (T.hist.length > 200) T.hist.shift();
+  if (S.day >= T.nextQ) {
+    const q = quarterRevenue(), growth = T.q0 ? (q - T.q0) / T.q0 : 0;
+    T.q0 = q; T.nextQ = S.day + 90;
+    let text;
+    if (growth >= 0.05) { T.mood = Math.min(0.35, T.mood + 0.12); addRep(2); text = `Quartalszahlen stark: Umsatz <b class="good">+${Math.round(growth * 100)} %</b>. Die Aktie steigt, +2 Ruf.`; }
+    else if (growth >= -0.03) { text = `Quartalszahlen: Umsatz ${growth >= 0 ? '+' : ''}${Math.round(growth * 100)} %. Die Aktionäre sind zufrieden, mehr aber nicht.`; }
+    else { T.mood = Math.max(-0.35, T.mood - 0.15); addRep(-3); text = `Quartalszahlen schwach: Umsatz <b class="bad">${Math.round(growth * 100)} %</b>. Die Aktionäre sind sauer – die Aktie fällt, -3 Ruf.`; }
+    S.log.unshift({ day: S.day, title: 'Quartalszahlen', text }); if (S.log.length > 30) S.log.pop();
+    toast(`${ico('market')} ${text}`, growth >= 0.05 ? 'good' : growth < -0.03 ? 'bad' : '', 7000);
+  }
+}
+ACTIONS.stockBuy = d => {
+  const T = stockSt(); if (!T) return; const pct = +d.v / 100;
+  const pctReal = Math.min(pct, 1 - T.own); if (pctReal <= 0) return;
+  const cost = Math.round(pctReal * SHARES * T.price * 1.05);
+  if (S.money < cost) { toast('Zu wenig Geld für den Rückkauf.', 'bad'); return; }
+  S.money -= cost; finAdd('inv', cost); T.own = Math.min(1, T.own + pctReal); T.price *= 1 + pctReal * 0.3;
+  toast(`${ico('check')} ${Math.round(pctReal * 100)} % Aktien zurückgekauft (${fmtMoney(cost)}). Dir gehören jetzt ${Math.round(T.own * 100)} %.`, 'good', 5000); rerender();
+};
+ACTIONS.stockSell = d => {
+  const T = stockSt(); if (!T) return; const pct = Math.min(+d.v / 100, T.own - 0.51);
+  if (pct <= 0) { toast('Du musst mindestens 51 % behalten, sonst verlierst du die Kontrolle.', 'bad'); return; }
+  const cash = Math.round(pct * SHARES * T.price * 0.95);
+  S.money += cash; T.own -= pct; T.price *= 1 - pct * 0.25;
+  toast(`${ico('money')} ${Math.round(pct * 100)} % Aktien verkauft: +${fmtMoney(cash)}. Dir gehören noch ${Math.round(T.own * 100)} %.`, 'good', 5000); rerender();
+};
+function drawStockChart(cv, hist) {
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height; c.clearRect(0, 0, W, H);
+  if (hist.length < 2) return;
+  const lo = Math.min(...hist), hi = Math.max(...hist), y = v => H - 6 - (v - lo) / Math.max(0.01, hi - lo) * (H - 14);
+  c.strokeStyle = 'rgba(148,176,194,0.2)'; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(0, H * i / 4); c.lineTo(W, H * i / 4); c.stroke(); }
+  const up = hist[hist.length - 1] >= hist[0];
+  c.beginPath(); hist.forEach((v, i) => { const x = i / (hist.length - 1) * (W - 2) + 1; i ? c.lineTo(x, y(v)) : c.moveTo(x, y(v)); });
+  c.strokeStyle = up ? '#a7f070' : '#ff7b8a'; c.lineWidth = 2; c.stroke();
+  c.lineTo(W - 1, H); c.lineTo(1, H); c.closePath(); c.fillStyle = up ? 'rgba(167,240,112,0.12)' : 'rgba(255,123,138,0.12)'; c.fill();
+  c.fillStyle = '#ffcd75'; c.beginPath(); c.arc(W - 2, y(hist[hist.length - 1]), 3, 0, Math.PI * 2); c.fill();
+}
+TABS.stock = {
+  title: 'Börse', icon: 'market',
+  render(el) {
+    const T = stockSt(), val = companyValue();
+    if (!T) {
+      el.innerHTML = `<h2 class="title">${ico('market', 'big')} Börse</h2>
+      <div class="panel"><h3>${ico('trophy')}Börsengang</h3>
+        <div class="hint" style="color:var(--text)">Bring ${esc(S.company)} an die Börse: Du verkaufst 30 % der Aktien und bekommst auf einen Schlag viel Geld. Danach bewerten die Aktionäre jedes Quartal deinen Umsatz – Wachstum lässt die Aktie steigen, Rückgang macht sie sauer.</div>
+        <div class="grid2" style="margin:6px 0"><div>Firmenwert heute</div><div><b>${fmtMoney(val)}</b></div><div>Voraussetzung</div><div>Level 18 und Firmenwert 8 Mio.</div><div>Dein Stand</div><div>Level ${S.level} · ${Math.round(Math.min(1, val / 8e6) * 100)} % des nötigen Werts</div><div>Erlös (30 %)</div><div>ca. ${fmtMoney(Math.round(val * 0.3 * 0.95))}</div></div>
+        <div class="pbar"><i style="width:${Math.min(100, val / 8e6 * 100)}%"></i><em>${ipoReady() ? 'Bereit für den Börsengang!' : 'Noch nicht bereit'}</em></div>
+        <div class="flex" style="margin-top:6px"><span class="sp"></span><button class="btn ${ipoReady() ? 'green' : 'lock'}" data-act="ipoGo" data-why="Level 18 und 8 Mio. Firmenwert nötig">An die Börse gehen</button></div>
+        <div class="hint">Der Firmenwert steigt mit Gewinn, Ruf, guten Bewertungen, Fabrikgrösse und Weltmärkten.</div></div>`;
+      return;
+    }
+    const first = T.hist[0], last = T.price, ch = (last - first) / first;
+    el.innerHTML = `<h2 class="title">${ico('market', 'big')} Börse · ${esc(S.company)}</h2>
+    <div class="row"><div class="col"><div class="panel"><h3>${ico('market')}Aktienkurs</h3>
+      <div class="flex"><b style="font-size:26px">$${last.toFixed(2)}</b><span class="${ch >= 0 ? 'good' : 'bad'}">${ch >= 0 ? '▲' : '▼'} ${Math.round(ch * 100)} % seit Börsengang</span></div>
+      <canvas id="stockcv" width="300" height="90" class="cv" style="width:100%;height:auto"></canvas>
+      <div class="grid2"><div>Börsenwert</div><div>${fmtMoney(Math.round(last * SHARES))}</div><div>Dein Anteil</div><div>${Math.round(T.own * 100)} % = <b>${fmtMoney(Math.round(last * SHARES * T.own))}</b></div><div>Nächste Quartalszahlen</div><div>in ${T.nextQ - S.day} Tagen</div><div>Umsatz letztes Quartal</div><div>${fmtMoney(T.q0)}</div><div>Stimmung</div><div class="${T.mood >= 0 ? 'good' : 'bad'}">${T.mood > 0.1 ? 'begeistert' : T.mood > -0.1 ? 'neutral' : 'verärgert'}</div></div></div></div>
+    <div class="col"><div class="panel"><h3>${ico('money')}Aktien handeln</h3>
+      <div class="hint">Zurückkaufen macht dich unabhängiger (der Kurs steigt etwas). Verkaufen bringt Geld, aber mindestens 51 % musst du behalten.</div>
+      <div class="flex" style="flex-wrap:wrap;gap:6px">${[5, 10, 20].map(p => `<button class="btn sm ${T.own < 1 ? 'green' : 'lock'}" data-act="stockBuy" data-v="${p}">${p} % zurückkaufen (${fmtMoney(Math.round(Math.min(p / 100, 1 - T.own) * SHARES * T.price * 1.05))})</button>`).join('')}</div>
+      <div class="flex" style="flex-wrap:wrap;gap:6px;margin-top:6px">${[5, 10].map(p => `<button class="btn sm yellow" data-act="stockSell" data-v="${p}">${p} % verkaufen (+${fmtMoney(Math.round(p / 100 * SHARES * T.price * 0.95))})</button>`).join('')}</div>
+      <div class="hint">Tipp: Kurz vor guten Quartalszahlen steigt der Kurs, nach Rückrufen fällt er.</div></div></div></div>`;
+    const cv = $('#stockcv'); if (cv) drawStockChart(cv, T.hist);
+  }
+};
+/* =============================================================================
    Teil 9e: Drag-Liga – Saisons mit 6 Rennen, Punktetabelle, Pokale, Sponsoren
    Jede Woche ein Ligarennen. Gewertet wird deine Gesamtzeit (Reaktion + Fahrzeit)
    gegen alle Fahrer der Liga. Top 2 steigen auf, Top 3 bekommen Pokal & Sponsor.
@@ -7684,14 +7955,14 @@ ICONS.menu = ['........', 'kkkkkkkk', 'wwwwwwww', '........', 'kkkkkkkk', 'wwwww
 
 const NAV = [
   { id: 'home',     title: 'Zentrale',     icon: 'home',     tabs: ['home'], desc: 'Übersicht & Ziele' },
-  { id: 'racing',   title: 'Rennen',       icon: 'race',     tabs: ['race', 'career', 'league'], sub: ['Drag Race', 'Karriere', 'Liga'], sec: 'Spielen', desc: 'Drag Race, Karriere, Liga' },
+  { id: 'racing',   title: 'Rennen',       icon: 'race',     tabs: ['play', 'race', 'career', 'league'], sub: ['Alle Modi', 'Drag Race', 'Karriere', 'Liga'], sec: 'Spielen', desc: 'Alle Modi, Drag Race, Karriere, Liga' },
   { id: 'cruise',   title: 'Cruisen',      icon: 'car',      tabs: [], act: 'qcruise', sec: 'Spielen', desc: 'Frei fahren mit Verkehr' },
   { id: 'duel',     title: 'Duell-Arena',  icon: 'duel',     tabs: [], act: 'duelOpen', sec: 'Spielen', desc: 'Zufalls-Duell · Best of 3' },
   { id: 'dirt',     title: 'Dirt-Track',   icon: 'fire',     tabs: [], act: 'dirtOpen', sec: 'Spielen', desc: 'Hügel – nicht umkippen!' },
   { id: 'garage',   title: 'Garage',       icon: 'wrench',   tabs: ['design', 'interior', 'engine', 'tuning'], sub: ['Karosserie', 'Innenraum', 'Motor', 'Tuning'], sec: 'Autos', desc: 'Autos bauen & tunen' },
   { id: 'show',     title: 'Autoshow',     icon: 'star',     tabs: ['show'], sec: 'Autos', desc: 'Ausstellen & Preise holen' },
   { id: 'salvage',  title: 'Schrottplatz', icon: 'magnet',   tabs: ['salvage'], sec: 'Autos', desc: 'Gebrauchtwagen & Funde' },
-  { id: 'company',  title: 'Firma',        icon: 'factory',  tabs: ['factory', 'models', 'market'], sub: ['Fabrik', 'Modelle & Preise', 'Verkauf & Werbung'], sec: 'Firma', desc: 'Fabrik, Preise, Werbung' },
+  { id: 'company',  title: 'Firma',        icon: 'factory',  tabs: ['factory', 'models', 'market', 'markets', 'stock'], sub: ['Fabrik', 'Modelle & Preise', 'Verkauf & Werbung', 'Weltmärkte', 'Börse'], sec: 'Firma', desc: 'Fabrik, Preise, Werbung, Börse' },
   { id: 'research', title: 'Forschung',    icon: 'research', tabs: ['research'], sec: 'Firma', desc: 'Neue Technik' },
   { id: 'goals',    title: 'Ziele',        icon: 'trophy',   tabs: ['ach'], sec: 'Mehr', desc: 'Aufgaben & Erfolge' },
   { id: 'shop',     title: 'Shop',         icon: 'gem',      tabs: ['shop'], sec: 'Mehr', desc: 'Diamanten & Extras' },
@@ -7699,6 +7970,9 @@ const NAV = [
 ];
 /** ein Satz pro Seite: wo bin ich, was mache ich hier */
 const PAGE_DESC = {
+  play: 'Alle Spielmodi auf einen Blick – mit deinem Fortschritt. Tippe auf eine Kachel, um loszulegen.',
+  markets: 'Eröffne Händlernetze im Ausland. Jeder Markt mag andere Autos – passende Modelle verkaufen sich dort zusätzlich.',
+  stock: 'Bring deine Firma an die Börse, beobachte den Aktienkurs und überzeuge die Aktionäre jedes Quartal mit Wachstum.',
   race: 'Fordere Gegner im Drag Race heraus. Weiter unten kannst du auch frei cruisen oder eigene Autos gegeneinander fahren lassen.',
   career: 'Schlag acht Boss-Rivalen nacheinander. Wer Champion wird, schaltet die stärkere Elite-Runde frei.',
   league: 'Eine ganze Saison gegen mehrere Fahrer mit Punkten. Am Ende gibt es Pokale.',
@@ -7717,8 +7991,8 @@ const PAGE_DESC = {
   admin: 'Admin-Werkzeuge zum Testen.'
 };
 /** Ab welchem Level ein Bereich freigeschaltet ist (macht den Anfang übersichtlicher) */
-const TAB_LVL = { salvage: 2, tuning: 3, league: 3 };
-const TAB_NAME = { salvage: 'Schrottplatz', tuning: 'Tuning-Werkstatt', league: 'Drag-Liga' };
+const TAB_LVL = { salvage: 2, tuning: 3, league: 3, markets: 8, stock: 15 };
+const TAB_NAME = { salvage: 'Schrottplatz', tuning: 'Tuning-Werkstatt', league: 'Drag-Liga', markets: 'Weltmärkte', stock: 'Börse' };
 const tabLocked = id => !!(S && TAB_LVL[id] && S.level < TAB_LVL[id]);
 const navOf = tab => NAV.find(n => n.tabs.includes(tab));
 const _navMem = {};                                      // zuletzt besuchter Unter-Tab je Gruppe
@@ -8188,7 +8462,7 @@ function drawWeather(ctx, camX) {
     ctx.globalAlpha = 1;
     drawEruption(ctx, camX);
   }
-  if (T.weather === 'rain' || (RACE.cruise && RACE.rainK > 0.02)) {
+  if (T.weather === 'rain' || RACE.rainK > 0.02) {
     drawRain(ctx, camX);
   } else if (T.weather === 'snow') {
     drawSnowGusts(ctx, camX);
@@ -8296,8 +8570,9 @@ function startRace(cfg) {
   };
   wearApply(R);
   R.cruise = !!cfg.cruise;
-  R.ghost = !cfg.cruise && !cfg.duel && ghostOn() ? ghostOf(cfg) : null;
+  R.ghost = !cfg.cruise && !cfg.duel && !cfg.gduel && ghostOn() ? ghostOf(cfg) : null;
   R.pv.x = -4; R.ov.x = -4; R.pv.heat = R.ov.heat = TT.hot ? 0.75 : 0.35;
+  if (typeof raceRainSetup === 'function') raceRainSetup(R);
   buildRaceDOM();
   audioStart();
   preloadRace(R);
@@ -8539,6 +8814,8 @@ function raceStep(dt) {
     }
     tireSmokeStep('o', ov, dt);
   }
+  if (R.cfg.gduel && typeof gduelStep === 'function') gduelStep(R, dt);
+  if (typeof raceRainStep === 'function') raceRainStep(R, dt);   // Freundes-Geist fährt seine aufgezeichnete Fahrt
   ghostRecord(R);
   suspStep(pv, dt, { idle: !pv.launched && pv.rpm > pv.c.E.red * 0.5 ? pv.rpm / pv.c.E.red : 0 }); suspStep(ov, dt, { idle: !ov.launched && ov.rpm > ov.c.E.red * 0.5 ? 0.6 : 0 });
   for (const who of ['p', 'o']) {                                  // Gummi auf der Bahn, wo die Reifen durchdrehen
@@ -8681,7 +8958,7 @@ function drawRace() {
     }
     ctx.restore();
   }
-  if (_raceBG.T.wet) drawWetRoad(ctx, W, camX);
+  if (_raceBG.T.wet || (!R.cruise && (R.rainK || 0) > 0.3)) drawWetRoad(ctx, W, camX);
   if (R.cruise) drawCruiseWet(ctx, W, camX);
   { const TH = THEMES[_raceBG.T.scene]; if (TH && TH.front) { ctx.save(); ctx.translate(0, bgDy); if (NIGHT) ctx.filter = 'brightness(0.55) saturate(0.85)'; TH.front(ctx, W, camX, R.t); ctx.filter = 'none'; ctx.restore(); } }
   if (!R.cruise) { drawRubber(ctx, W, camX); drawScoreboard(ctx, W(R.D + 70)); } else cruiseDrawScenery(ctx, W);
@@ -9048,6 +9325,7 @@ function showRaceResult() {
     ${cfg.oppId && OPP_INFO[cfg.oppId] ? `<div class="flex rr-quote">${faceImg(cfg.oppId, 34)}<i>„${esc(oppQuote(cfg.oppId, win ? 'lose' : 'win'))}“</i></div>` : ''}
     <div class="rr-extra">${ghostTxt}${wearTxt}</div>${leagueTxt}${careerTxt}
     <details class="rr-slip"><summary>Zeitzettel anzeigen</summary>${timeslipHTML(R, win, mg)}</details>
+    ${(R.shareCode = typeof gduelCode === 'function' ? gduelCode(R) : null) ? `<div class="flex" style="justify-content:center;margin:4px 0"><button class="btn yellow" data-act="gduelShare">${ico('race')} Als Geister-Duell teilen</button></div>` : ''}
     <div class="flex rr-btns"><button class="btn green big ${cfg.league ? 'hidden' : ''}" id="rr-again">Nochmal${cfg.fee ? ' (' + fmtMoney(cfg.fee) + ')' : ''}</button><span class="sp"></span><button class="btn gray big" id="rr-back">Weiter</button></div></div>`;
   $('#race').appendChild(box);
   $('#rr-back').onclick = () => endRace(false);
@@ -9500,7 +9778,7 @@ function drawWetRoad(ctx, W, camX) {
 
 // ---------- Gischt / Pulverschnee hinter den Hinterrädern ----------
 function sprayEmit(R, who, v, s, x0, y0) {
-  const T = _raceBG.T; if (!(T.wet || T.snow || (R.cruise && R.rainK > 0.4)) || v.v < 2) return;
+  const T = _raceBG.T; if (!(T.wet || T.snow || R.rainK > 0.4) || v.v < 2) return;
   R.spray = R.spray || [];
   const rw = s.wheels[0], wx = x0 + rw.x - rw.r * 0.6, wy = y0 + rw.y + rw.r - 1;
   const n = Math.min(6, Math.floor(v.v / 9) + (Math.random() < (v.v % 9) / 9 ? 1 : 0)) + (v.slip > 0.2 ? 3 : 0);
@@ -9522,7 +9800,7 @@ function drawSpray(ctx) {
 
 // ---------- nach der Szene: Regen, Blitze, Linsentropfen ----------
 function drawRain(ctx, camX) {
-  const R = RACE, t = R.t, K = R.cruise && _raceBG.T.weather !== 'rain' ? (R.rainK || 0) : 1;
+  const R = RACE, t = R.t, K = _raceBG.T.weather !== 'rain' ? (R.rainK || 0) : 1;
   // Wolkenbänder, die über den Himmel ziehen
   for (let i = 0; i < 7; i++) {
     const x = ((hash2(i, 31) * (RW_ + 120) - t * (4 + i) - camX * PPM * 0.03) % (RW_ + 120) + RW_ + 120) % (RW_ + 120) - 60;
@@ -11550,10 +11828,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 12;
+const NEWS_VER = 13;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Großaufträge', 'Taxi-Firmen, Polizei, Vermietungen, Filmstudios und Scheichs bestellen viele Autos auf einmal – mit Anforderungen und Liefertermin. Firma → Verkauf & Werbung.')}
+    ${li('Weltmärkte & Börse', 'Neue Seiten unter Firma: Händlernetze in Japan, USA, Schweiz und Dubai (jeder Markt mag andere Autos) und der Börsengang mit Aktienkurs und Quartalszahlen.')}
+    ${li('Geister-Duell gegen Freunde', 'Nach jedem Rennen: „Als Geister-Duell teilen“. Dein Freund fügt den Code ein und fährt gegen deine echte Fahrt.')}
+    ${li('Alle Modi & Wetterwechsel', 'Rennen → Alle Modi zeigt jeden Spielmodus mit Fortschritt. Auf langen Distanzen kann es mitten im Rennen zu regnen beginnen.')}
     ${li('Kundenbewertungen', 'Käufer bewerten deine Autos mit 1–5 Sternen (Preis, Qualität, Komfort, Sicherheit, Stil, Leistung). Gute Bewertungen = mehr Nachfrage. Siehe Modelle und Verkauf & Werbung.')}
     ${li('Qualitätsprobleme', 'Wenig zuverlässige Autos bekommen Defekte. Du entscheidest: Rückruf, Kulanz oder ignorieren – mit Folgen für Geld, Ruf und Bewertungen.')}
     ${li('Automesse', 'Alle 120 Tage: Stand buchen, Modell zeigen, Presse-Urteile – und vielleicht „Auto der Messe“ (+80 % Nachfrage). Neue Modelle begeistern am meisten.')}
@@ -12422,6 +12704,7 @@ function prepOpen(oppId) {
   else tips.push(`${ico('fire')}<span><b>Burnout</b> vor dem Staging wärmt die Reifen: deutlich mehr Grip am Start (Reifen-Anzeige grün).</span>`);
   if (!E.isEV) tips.push(`${ico('race')}<span><b>Start</b> bei ca. ${rpm(lz.c * E.red)} U/min (grüner Bereich am Drehzahlmesser) · <b>Schalten</b> ab ${rpm(SHIFT_PERFECT * E.red)} U/min – wenn alle Lichter blau sind.</span>`);
   else tips.push(`${ico('race')}<span><b>E-Auto</b>: kein Schalten – bei Grün einfach voll Gas.</span>`);
+  if (!T.weather && !T.grip && ['half', 'mile', 'twomile'].includes(dist)) tips.push(`${ico('nos')}<span><b>Wetter</b>: Auf dieser langen Distanz kann es unterwegs zu regnen beginnen (etwa jedes 4. Rennen). Drag-Slicks werden dann rutschig.</span>`);
   if (night) tips.push(`${ico('star')}<span><b>Nacht</b>: Augen auf die Ampel, die Reaktionszeit zählt mit.</span>`);
   if (o.nos || (o.engine && o.engine.nos && o.engine.nos !== 'none')) tips.push(`${ico('nos')}<span>Der Gegner hat <b>NOS</b>.</span>`);
   const tireRows = tires.map(x => {
@@ -12707,6 +12990,133 @@ ACTIONS.weeklyGo = () => {
   .panel.weekly{box-shadow:0 0 0 2px var(--yellow) inset}`;
   document.head.appendChild(st);
 })();
+/* =============================================================================
+   Teil 10z: Geister-Duell gegen Freunde + „Alle Modi“-Übersicht
+   GEISTER-DUELL: Nach einem Drag Race lässt sich die eigene Fahrt als Code
+   teilen (Auto, Strecke, Distanz, Reaktion und die Position alle 1/30 s).
+   Ein Freund fügt den Code ein und fährt gegen genau diese Fahrt – danach
+   schickt er seinen eigenen Code zurück. Ohne Server, z. B. per WhatsApp.
+   ============================================================================= */
+const GDUEL_PREFIX = 'ATGHOST1:';
+function b64enc(str) { const by = new TextEncoder().encode(str); let bin = ''; by.forEach(b => { bin += String.fromCharCode(b); }); return btoa(bin); }
+function b64dec(b64) { const bin = atob(b64); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); }
+/** Code einer gerade gefahrenen Strecke (nur gültige Läufe mit Spur) */
+function gduelCode(R) {
+  const p = R.p; if (!p || p.foul || p.blown || !p.et || p.react == null || !R.gtrace || R.gtrace.length < 10 || R.cruise) return null;
+  const xs = R.gtrace.slice(); xs.push(Math.round(R.D * 100) / 100);
+  const d10 = xs.map((x, i) => Math.round((x - (i ? xs[i - 1] : 0)) * 10));   // Abstände in 10-cm-Schritten
+  const data = { v: 1, who: S.company, car: R.cfg.player.name, design: R.cfg.player.design, engine: R.cfg.player.engine, track: R.cfg.track, dist: R.cfg.dist || 'quarter', tod: R.cfg.tod || 'day',
+    react: +p.react.toFixed(3), et: +p.et.toFixed(3), ps: R.pc.ps, d10 };
+  return GDUEL_PREFIX + b64enc(JSON.stringify(data));
+}
+/** Code lesen und prüfen – alles darin ist fremde Eingabe */
+function gduelParse(txt) {
+  const t = String(txt || '').trim(); if (!t.startsWith(GDUEL_PREFIX)) return null;
+  try {
+    const d = JSON.parse(b64dec(t.slice(GDUEL_PREFIX.length)));
+    if (!d || !TRACKS[d.track] || !DISTS[d.dist] || !Array.isArray(d.d10) || d.d10.length > 12000 || !d.design || !BODIES[d.design.body]) return null;
+    let x = 0; const xs = d.d10.map(v => (x += Math.max(0, +v || 0) / 10));
+    const eng = Object.assign(defaultEngine(), d.engine || {}); if (!ENGINE_TYPES[eng.type]) eng.type = 'i4';
+    const des = Object.assign(defaultDesign(), d.design); des.interior = Object.assign(defaultInterior(), d.design.interior || {});
+    return { who: String(d.who || 'Freund').slice(0, 30), car: String(d.car || 'Auto').slice(0, 30), design: des, engine: eng, track: d.track, dist: d.dist, tod: d.tod === 'night' ? 'night' : 'day',
+      react: clamp(+d.react || 0.2, 0, 2), et: clamp(+d.et || 30, 1, 300), ps: Math.round(+d.ps || 0), xs };
+  } catch (e) { return null; }
+}
+let GDUEL = null;                                                 // geladener Freundes-Geist
+ACTIONS.gduelShare = () => {
+  const R = RACE, code = R && R.shareCode; if (!code) return;
+  const done = () => toast(`${ico('check')} Geister-Code kopiert! Schick ihn einem Freund – er fährt dann gegen deine Fahrt.`, 'good', 6000);
+  if (navigator.share && /Mobi|iPhone|iPad|Android/i.test(navigator.userAgent)) { navigator.share({ title: 'AutoTycoon Geister-Duell', text: code }).catch(() => {}); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done).catch(() => gduelCodeBox(code)); else gduelCodeBox(code);
+};
+function gduelCodeBox(code) {
+  const box = document.createElement('div'); box.className = 'ov'; box.style.position = 'absolute';
+  box.innerHTML = `<div class="mbox small"><h2 class="title">${ico('race', 'big')} Geister-Code</h2><div class="hint">Markieren, kopieren und einem Freund schicken.</div>
+    <textarea readonly style="width:100%;height:110px;font-size:10px" onclick="this.select()">${esc(code)}</textarea><div class="flex"><span class="sp"></span><button class="btn gray">Fertig</button></div></div>`;
+  ($('#race') || document.body).appendChild(box); box.querySelector('button').onclick = () => box.remove();
+}
+ACTIONS.gduelLoad = () => {
+  const G = gduelParse(($('#gduel-code') || {}).value);
+  if (!G) { toast('Das ist kein gültiger Geister-Code (er beginnt mit ATGHOST1:).', 'bad'); return; }
+  GDUEL = G; toast(`${ico('race')} Geist von <b>${esc(G.who)}</b> geladen: ${esc(G.car)}, ${(G.react + G.et).toFixed(3)} s.`, 'good', 5000); rerender();
+};
+ACTIONS.gduelClear = () => { GDUEL = null; rerender(); };
+ACTIONS.gduelGo = () => {
+  const G = GDUEL, m = raceEntry(RSEL.modelId); if (!G || !m) return;
+  startRace({ player: { design: m.design, engine: m.engine, name: m.name, brand: m.brand }, opp: { design: G.design, engine: G.engine, name: G.who + ' (Geist)', brand: G.car, react: [G.react, G.react], skill: 1 },
+    dist: G.dist, prize: 0, xp: 60, rep: 0, fee: 0, track: G.track, tod: G.tod, gduel: G });
+};
+/** im Rennen: Gegner folgt exakt der aufgezeichneten Fahrt */
+function gduelStep(R, dt) {
+  const G = R.cfg.gduel; if (!G || R.greenT == null || R.t < R.greenT) return;
+  const ov = R.ov, f = (R.t - R.greenT) * GHOST_HZ, i = Math.floor(f), xs = G.xs;
+  const x = i >= xs.length - 1 ? xs[xs.length - 1] + (f - (xs.length - 1)) * 2 : xs[i] + (xs[i + 1] - xs[i]) * (f - i);
+  if (R.o.fin) return;
+  ov.v = Math.max(0, (x - ov.x) / Math.max(1e-4, dt)); ov.x = x;
+}
+function gduelPanelHTML() {
+  const G = GDUEL;
+  return `<div class="panel"><h3>${ico('race')}Geister-Duell gegen Freunde</h3>
+    <div class="hint" style="margin-top:0;color:var(--text)">Fahr gegen die echte Fahrt eines Freundes: Er schickt dir seinen <b>Geister-Code</b> (nach jedem Rennen im Ergebnis: „Als Geister-Duell teilen“), du fügst ihn hier ein und fährst gegen ihn – auf seiner Strecke und Distanz.</div>
+    ${G ? `<div class="card"><div class="flex"><img src="${carThumbURL(G.design, G.car)}" style="width:110px;image-rendering:pixelated;background:#22263a"><div style="flex:1"><b>${esc(G.who)}</b><div class="hint" style="margin:0">${esc(G.car)}${G.ps ? ' · ' + G.ps + ' PS' : ''} · ${esc(TRACKS[G.track].name)} · ${DISTS[G.dist].short}${G.tod === 'night' ? ' · Nacht' : ''}</div>
+      <div><span class="tag y">Zeit ${(G.react + G.et).toFixed(3)} s</span><span class="tag">Reaktion ${G.react.toFixed(3)}</span></div></div></div>
+      <div class="flex" style="margin-top:6px"><button class="btn sm gray" data-act="gduelClear">Anderen Code</button><span class="sp"></span><button class="btn green" data-act="gduelGo">Gegen den Geist fahren ›</button></div></div>`
+    : `<textarea id="gduel-code" style="width:100%;height:56px;font-size:10px" placeholder="ATGHOST1:…"></textarea><div class="flex"><span class="sp"></span><button class="btn green" data-act="gduelLoad">Code laden</button></div>`}</div>`;
+}
+
+// ---------- „Alle Modi“: alles zum Spielen auf einen Blick ----------
+function playHubTiles() {
+  const c = S.career || { beat: [] }, n = list => list.filter(b => c.beat.includes(b.id)).length;
+  const W = typeof weeklyNow === 'function' ? weeklyNow() : null, wDone = W && (S.weekly || {})[W.week];
+  const D = S.duel, rk = D && typeof duelRank === 'function' ? duelRank(D.rating) : null;
+  const dirtBest = S.dirt ? Math.max(0, ...Object.values(S.dirt.best || {})) : 0;
+  return [
+    { t: 'Drag Race', ic: 'race', col: '#b13e53', act: 'tab', v: 'race', sub: S.stats.best14 ? 'Bestzeit 1/4: ' + S.stats.best14.toFixed(2) + ' s' : 'Gegner herausfordern', badge: '' },
+    { t: 'Karriere', ic: 'trophy', col: '#d4a640', act: 'tab', v: 'career', sub: `Runde 1: ${n(BOSSES)}/${BOSSES.length}${c.gold ? ` · Elite ${n(ELITE)}/${ELITE.length}` : ''}${c.phantom ? ` · WM ${n(WM)}/${WM.length}` : ''}`, badge: c.wm ? '🏆' : '' },
+    { t: 'Wochen-Event', ic: 'date', col: '#ef7d57', act: 'tab', v: 'race', sub: W ? `${W.name} · ${W.rule}` : '', badge: W && !wDone ? 'NEU' : '✓' },
+    { t: 'Duell-Arena', ic: 'duel', col: '#5d275d', act: 'duelOpen', v: '', sub: rk ? `${rk.name} · ${D.rating} Punkte` : 'Zufalls-Duell · Best of 3', badge: '' },
+    { t: 'Dirt-Track', ic: 'fire', col: '#8a5a3c', act: 'dirtOpen', v: '', sub: dirtBest ? 'Rekord ' + Math.round(dirtBest) + ' m' : 'Hügel – nicht umkippen!', badge: '' },
+    { t: 'Cruisen', ic: 'car', col: '#3b5dc9', act: 'qcruise', v: '', sub: (S.stats.ckm || 0) ? Math.round(S.stats.ckm) + ' km gefahren' : 'Frei fahren mit Verkehr', badge: '' },
+    { t: 'Drag-Liga', ic: 'list', col: '#38b764', act: 'tab', v: 'league', sub: 'Saison mit Punkten', badge: '' },
+    { t: 'Geister-Duell', ic: 'race', col: '#333c57', act: 'tab', v: 'race', sub: GDUEL ? 'Geist von ' + GDUEL.who + ' bereit' : 'Gegen Freunde per Code', badge: GDUEL ? '!' : '' },
+    { t: 'Online-Bestenliste', ic: 'star', col: '#29366f', act: 'tab', v: 'race', sub: 'Zeiten mit Freunden vergleichen', badge: '' }
+  ];
+}
+TABS.play = {
+  title: 'Alle Modi', icon: 'play',
+  render(el) {
+    el.innerHTML = `<h2 class="title">${ico('play', 'big')} Alle Spielmodi</h2>
+    <div class="playhub">${playHubTiles().map(T => `<button class="ph-tile" style="--pc:${T.col}" data-act="${T.act}" data-v="${T.v}">
+      <span class="ph-ic">${ico(T.ic, 'big')}</span><b>${T.t}</b><small>${esc(T.sub)}</small>${T.badge ? `<span class="ph-badge">${T.badge}</span>` : ''}</button>`).join('')}</div>`;
+  }
+};
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `.playhub{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+  .ph-tile{position:relative;display:grid;gap:3px;text-align:left;padding:12px;border:0;cursor:pointer;color:#f4f4f4;font:inherit;background:linear-gradient(135deg,var(--pc),#1a1c2c 140%);box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),0 0 0 2px #0d0f1a;transition:transform .12s}
+  .ph-tile:hover{transform:translateY(-2px)} .ph-tile b{font-size:16px} .ph-tile small{color:#dfe6f0;opacity:.85}
+  .ph-ic{margin-bottom:2px} .ph-badge{position:absolute;top:6px;right:6px;background:#ffcd75;color:#1a1c2c;font-weight:bold;font-size:11px;padding:2px 6px}`;
+  document.head.appendChild(st);
+})();
+
+// ---------- Wetterwechsel im Rennen ----------
+// Auf langen Distanzen (1/2 Meile und mehr) kann es unterwegs zu regnen beginnen (25 %): weniger Grip für beide,
+// Slicks leiden besonders. Nicht in Duellen und Geister-Duellen (die sollen fair bzw. wiederholbar sein).
+const RAIN_DISTS = ['half', 'mile', 'twomile'], RAIN_CHANCE = 0.25;
+function raceRainSetup(R) {
+  const cfg = R.cfg, T = TRACKS[cfg.track] || {};
+  if (cfg.cruise || cfg.duel || cfg.gduel || T.weather || T.grip || !RAIN_DISTS.includes(cfg.dist)) return;
+  if (Math.random() < RAIN_CHANCE) R.rainAt = R.D * rand(0.25, 0.6);
+}
+function raceRainStep(R, dt) {
+  if (R.cruise || !R.rainAt) return;
+  if (!R.raining && R.pv.x >= R.rainAt) { R.raining = true; raceMsg('REGEN SETZT EIN – WENIGER GRIP!', '#73eff7', 2.2); try { thunderSound(0.6); } catch (e) { /* egal */ } }
+  if (!R.raining) return;
+  R.rainK = Math.min(1, (R.rainK || 0) + dt / 2.5);
+  if (R.gripBaseP == null) { R.pc = Object.assign({}, R.pc); R.pv.c = R.pc; R.gripBaseP = R.pc.grip; R.oc = Object.assign({}, R.oc); R.ov.c = R.oc; R.gripBaseO = R.oc.grip; }
+  R.pc.grip = Math.max(0.3, R.gripBaseP * (1 - 0.15 * R.rainK) + (R.pc.tireWet || 0) * R.rainK);
+  R.oc.grip = Math.max(0.3, R.gripBaseO * (1 - 0.15 * R.rainK) + (R.oc.tireWet || 0) * R.rainK);
+}
 /* =============================================================================
    Teil 10q: Musik (selbst erzeugte Chiptune-Musik, 3 Stimmungen) und kräftigerer Motorsound
    - menu:   ruhiger Lo-Fi-Groove (Garage, Firma, Startbildschirm)

@@ -386,7 +386,8 @@ function topSpeed(car) {
 const _carCache = new Map();
 function carOf(m) {
   const eng = getEngine(m.engineId);
-  const key = JSON.stringify([m, eng, S.techs.length, S.factory.qc, S.mods.filter(x => x.until > S.day && (x.cost || x.fuel)).length]);
+  // Verkaufszahlen, Bewertungen und Qualitätsakten ändern das Auto nicht – nicht in den Cache-Schlüssel
+  const key = JSON.stringify([m, eng, S.techs.length, S.factory.qc, S.mods.filter(x => x.until > S.day && (x.cost || x.fuel)).length], (k, v) => (k === 'stat' || k === 'rev' || k === 'qual' ? undefined : v));
   let c = _carCache.get(m.id);
   if (c && c.key === key) return c.car;
   const car = computeCar(m);
