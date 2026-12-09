@@ -222,7 +222,7 @@ function cxTextHD(ctx, s, x, y, color, sc, align, shadow, k) {
     };
     if (shadow) draw(p, p, shadow);
     draw(0, 0, color);
-    if (_txtCache.size > 900) _txtCache.clear();
+    while (_txtCache.size > 900) _txtCache.delete(_txtCache.keys().next().value);   // nur die ältesten raus (alles auf einmal löschen = Ruckler)
     _txtCache.set(key, c);
   }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, X0, Y0); ctx.restore();

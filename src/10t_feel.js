@@ -142,7 +142,7 @@ function drawSpeedFxFront(ctx, W, camX) {
   }
 }
 /** leichtes Rütteln bei hohem Tempo (nur wenn Kamerawackeln an) */
-function speedShake(R) { const kmh = R.pv.v * 3.6; if (SET.shake && kmh > 170) R.shake = Math.max(R.shake, (kmh - 170) / 230); }
+function speedShake(R) { const kmh = R.pv.v * 3.6; if (SET.shake && kmh > 260) R.shake = Math.max(R.shake, (kmh - 260) / 420); }   // erst bei sehr hohem Tempo und sanft (vorher wirkte das Zittern wie Ruckeln)
 
 // ---------- Verkehr: Spurwechsel mit Blinker ----------
 function trafficAI(R, dt) {

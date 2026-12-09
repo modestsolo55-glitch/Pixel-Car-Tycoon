@@ -733,16 +733,11 @@ let _bodyFx = null;
 function drawBodySprung(ctx, s, v, x0, y0, night) {
   const cv = s.bodyCv, Q = s.k, wr = s.wheels[0].x, wf = s.wheels[1].x;
   if (SET.gfx === 'low') { ctx.drawImage(cv, x0, y0 + Math.round(((v.zR || 0) + (v.zF || 0))) / 2, s.W, s.H); return; }   // Grafik niedrig: ohne Spiegelung und Nicken
-  // Spiegelung: heller Streifen gleitet beim Fahren über den Lack (nur auf Karosseriepixeln)
-  if (!_bodyFx) _bodyFx = document.createElement('canvas');
-  const fx = _bodyFx; if (fx.width !== cv.width || fx.height !== cv.height) { fx.width = cv.width; fx.height = cv.height; }
-  const c = fx.getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, fx.width, fx.height); c.drawImage(cv, 0, 0);
-  c.globalCompositeOperation = 'source-atop';
-  const per = fx.width * 1.6, ph = ((-(v.x || 0) * PPM * Q * (night ? 1.4 : 0.8)) % per + per) % per - fx.width * 0.3;
-  const g = c.createLinearGradient(ph, 0, ph + fx.height * 0.9, fx.height);
-  const al = night ? 0.22 : 0.13;
-  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.45, `rgba(255,255,255,${al})`); g.addColorStop(0.55, `rgba(255,255,255,${al})`); g.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = g; c.fillRect(0, 0, fx.width, fx.height);
+  // Spiegelung: heller Streifen gleitet über den Lack. Einmal in 16 Stufen vorbereitet und danach nur kopiert (früher jedes Bild
+  // neu berechnet – kostete viel Zeit). Tempo der Spiegelung begrenzt: bei hoher Geschwindigkeit flackerte sie sonst.
+  const now = performance.now(), fdt = clamp((now - (v._shT || now)) / 1000, 0, 0.05); v._shT = now;
+  v._sh = ((v._sh || 0) + Math.min(v.v || 0, 18) * fdt * PPM * (night ? 1.4 : 0.8)) % 1e6;
+  const fx = bodySheen(s, Math.floor(((v._sh / (s.W * 1.6)) % 1) * 16), night);
   // Karosserie als EIN Stück neigen (Scherung): hinten um zR, vorne um zF verschoben – keine Stufen mehr
   const hq = (z, prev) => { const q = Math.round(z * 3) / 3; return prev != null && Math.abs(z - prev) < 0.25 ? prev : q; };   // feine Stufen + Hysterese gegen Flimmern
   v.qR = hq(v.zR || 0, v.qR); v.qF = hq(v.zF || 0, v.qF);
@@ -750,6 +745,20 @@ function drawBodySprung(ctx, s, v, x0, y0, night) {
   ctx.save(); ctx.translate(x0, y0 + dy0); ctx.transform(1, sl, 0, 1, 0, 0); ctx.drawImage(fx, 0, 0, s.W, s.H); ctx.restore();
 }
 
+const _sheenCache = new Map(); let _sheenUid = 0;
+/** Karosserie mit Spiegelungs-Streifen in Stufe ph (0..15) – zwischengespeichert, höchstens 40 Bilder insgesamt */
+function bodySheen(s, ph, night) {
+  const id = s._uid || (s._uid = ++_sheenUid), key = id + '|' + ph + '|' + (night ? 1 : 0);
+  let fx = _sheenCache.get(key);
+  if (fx) { _sheenCache.delete(key); _sheenCache.set(key, fx); return fx; }
+  const cv = s.bodyCv; fx = document.createElement('canvas'); fx.width = cv.width; fx.height = cv.height;
+  const c = fx.getContext('2d'); c.drawImage(cv, 0, 0); c.globalCompositeOperation = 'source-atop';
+  const per = fx.width * 1.6, x = ph / 16 * per - fx.width * 0.3, g = c.createLinearGradient(x, 0, x + fx.height * 0.9, fx.height), al = night ? 0.22 : 0.13;
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.45, `rgba(255,255,255,${al})`); g.addColorStop(0.55, `rgba(255,255,255,${al})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.fillRect(0, 0, fx.width, fx.height);
+  _sheenCache.set(key, fx); while (_sheenCache.size > 40) _sheenCache.delete(_sheenCache.keys().next().value);
+  return fx;
+}
 /** Lichtkegel (Flutlicht / Scheinwerfer) – einmal gezeichnet, dann nur kopiert */
 const _coneCache = {};
 function lightCone(kind) {
