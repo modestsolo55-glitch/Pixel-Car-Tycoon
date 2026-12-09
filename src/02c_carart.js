@@ -156,8 +156,9 @@ function artRaster(A, Q, by, W, H, ox, gy) {
   const X = x => ox + x * Q, Y = y => gy - (y * Q + by);
   const trace = cmds => { c.beginPath(); for (const cm of cmds) { if (cm[0] === 'M') c.moveTo(X(cm[1]), Y(cm[2])); else if (cm[0] === 'L') c.lineTo(X(cm[1]), Y(cm[2])); else if (cm[0] === 'Q') c.quadraticCurveTo(X(cm[1]), Y(cm[2]), X(cm[3]), Y(cm[4])); } c.closePath(); };
   c.fillStyle = '#fff'; trace(A.body); c.fill(); const body = artGrab(c, W, H, 128);
+  const bodyA = new Uint8Array(W * H); { const d = c.getImageData(0, 0, W, H).data; for (let i = 0; i < W * H; i++) bodyA[i] = d[i * 4 + 3]; }   // Kantenglättung (für den realistischen Stil)
   c.clearRect(0, 0, W, H); trace(A.glass); c.fill(); const glass = artGrab(c, W, H, 128);
-  return { body, glass };
+  return { body, glass, bodyA };
 }
 /** Detail-Polygone (gefüllt) oder Linien (stroke = Linienbreite in Sprite-Pixeln) als Maske */
 function artPolyMask(polys, Q, by, W, H, ox, gy, stroke) {

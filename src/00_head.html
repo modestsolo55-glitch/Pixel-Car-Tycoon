@@ -25,6 +25,9 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Pixelify Sans','Courier New',monospace;font-size:16px;overflow:hidden;-webkit-font-smoothing:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+/* Realistischer Stil: Bilder weich skalieren (keine Treppenkanten beim Vergrössern/Verkleinern) */
+body.real canvas,body.real #ttl-cv,body.real .hero-car .herocv{image-rendering:auto}
+body.real .gcard .gimg img,body.real .cpk img,body.real .lmod img{image-rendering:auto}
 img.ico{image-rendering:pixelated;width:16px;height:16px;vertical-align:middle;display:inline-block}
 img.ico.big{width:24px;height:24px}
 .hf{font-family:'Press Start 2P',monospace}

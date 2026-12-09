@@ -196,7 +196,7 @@ function computeCar(d, engOverride) {
     + (cage ? 2500 : 0) + (I.ambient !== 'none' ? 400 : 0) + (d.stripe !== 'none' ? 250 : 0) + (d.sticker !== 'none' ? 150 : 0) + kit.cost + (glow ? 600 : 0) + (d.banner ? 80 : 0);
   const prodCost = Math.round((B.cost + E.cost + partsCost) * costMul);
   const car = {
-    tc: has('tun_tc2') ? 1.01 : has('tun_tc') ? 1.05 : 0, kgps: E.ps ? weight / E.ps : 99,
+    tc: has('tun_tc2') ? 1.01 : has('tun_tc') ? 1.05 : E.isEV ? 1.04 : 1.15, kgps: E.ps ? weight / E.ps : 99,
     B, E, weight, mass: weight + 75, ps: E.ps, nm: E.nm, cd, area: B.area, cl, grip, drive, wd, comfort, safety, rel, style, cons,
     prac: B.prac, prodCost, cls: B.cls, isEV: E.isEV, interior: I, nos: E.nos, launch: tt.launch, tireWet: tt.wet, tireType: d.tireType || 'street'
   };
@@ -317,7 +317,7 @@ class Vehicle {
       if (this.locked) this.rpm = Math.min(E.red, this.rpm + dt * 2500 * this.slip);
     } else this.slip = Math.max(0, this.slip - dt * 4);
     this.heat = Math.max(0.2, this.heat - dt * 0.012);
-    const Faero = 0.5 * 1.2 * c.cd * c.area * this.v * this.v;
+    const Faero = 0.5 * 1.2 * c.cd * c.area * this.v * this.v * AERO_K;
     const Froll = 0.013 * m * g * (this.v > 0.1 ? 1 : 0);
     const mEff = m * (1.03 + (this.launched && !inp.clutch ? 0.0012 * this.ratio * this.ratio : 0));   // drehende Massen: in kleinen Gängen träger
     const a = this.launched ? (F - Faero - Froll) / mEff : 0;
@@ -376,7 +376,7 @@ function topSpeed(car) {
       if (rpm > E.red) continue;
       fAvail = Math.max(fAvail, E.torque(Math.max(rpm, E.idle)) * r * E.final * 0.88 / RW);
     }
-    const fRes = 0.5 * 1.2 * car.cd * car.area * v * v + 0.013 * m * 9.81 + 0.5 * 1.2 * car.cl * car.area * v * v * 0.08;
+    const fRes = 0.5 * 1.2 * car.cd * car.area * v * v * AERO_K + 0.013 * m * 9.81 + 0.5 * 1.2 * car.cl * car.area * v * v * 0.08;
     if (fAvail >= fRes) top = kmh; else if (top) break;
   }
   return top;

@@ -647,6 +647,7 @@ function drawRace() {
   drawFxLights(ctx, W, camX, R.t);
   drawFxFlare(ctx);
   if (typeof speedLinesFx === 'function' && SET.gfx !== 'low') speedLinesFx(ctx, R);
+  if (typeof raceGrade === 'function' && carStyle() === 'real' && SET.gfx !== 'low') raceGrade(ctx);
   ctx.restore();
   RW_ = RW0;
   if (R.cruise) { cruiseDrawOverlay(ctx); cruiseDrawRadar(ctx, z, camX); }

@@ -242,10 +242,12 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 16;
+const NEWS_VER = 17;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Echte Fahrphysik', 'Gewichte, Höchstgeschwindigkeiten und Beschleunigung wie bei echten Autos: Ein Kompakter mit 125 PS wiegt ~1050 kg und braucht ~9 s auf 100. Ein GTI, eine Supra, ein 911 oder ein Aventador mit echten Daten fahren im Spiel fast exakt ihre echten Viertelmeilen-Zeiten. ESP ist jetzt serienmässig (Forschung macht es besser).')}
+    ${li('Grafikstil „Realistisch“', 'Autos mit weichen Lack-Verläufen statt Pixelstufen, geglätteten Kanten, weichen Schatten und Objektiv-Vignette im Rennen. Der klassische Pixel-Look ist unter Menü → Einstellungen → Grafikstil weiter wählbar.')}
     ${li('Lebendige Zentrale', 'Dein schnellstes Auto fährt jetzt auf der Startseite durch eine echte Rennstrecken-Kulisse – mit drehenden Rädern und Fahrtwind, nachts mit Scheinwerfern.')}
     ${li('Schönere Fabrik & Innenraum', 'Fabrik mit Bergen, Stadt, Sonne, Bäumen und einem Autotransporter, der deine Autos abholt. Im Innenraum: Mittelkonsole mit Schalthebel, Startknopf und Getränkehaltern.')}
     ${li('Fahrtwind im Rennen', 'Ab 150 km/h ziehen helle Windstriche vorbei – je schneller, desto mehr.')}

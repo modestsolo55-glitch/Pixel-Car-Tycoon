@@ -286,3 +286,15 @@ function speedLinesFx(ctx, R) {
   }
   ctx.restore();
 }
+
+// ---------- 13) Realistischer Stil: Kamera-Vignette (Ecken leicht dunkler, wie durch ein Objektiv) ----------
+let _gradeCv = null;
+function raceGrade(ctx) {
+  if (!_gradeCv) {
+    _gradeCv = document.createElement('canvas'); _gradeCv.width = 320; _gradeCv.height = 126;
+    const g = _gradeCv.getContext('2d'), rg = g.createRadialGradient(160, 70, 60, 160, 70, 210);
+    rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(0.7, 'rgba(0,0,0,0.08)'); rg.addColorStop(1, 'rgba(0,0,0,0.38)');
+    g.fillStyle = rg; g.fillRect(0, 0, 320, 126);
+  }
+  ctx.drawImage(_gradeCv, 0, 0, RW_, 126);
+}

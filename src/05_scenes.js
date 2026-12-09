@@ -62,7 +62,9 @@ function drawGarage(ctx, d, t, company) {
   const armY = Math.round(cy + (s.gy - s.bot[Math.floor(s.L / 2)]) * Z) + 1, aw = s.R * 2 * Z + 10;
   ctx.fillStyle = '#3a3e48'; ctx.fillRect(pL + 5, armY, aw, 2); ctx.fillRect(pR - aw, armY, aw, 2);
   ctx.fillStyle = '#ffcd75'; ctx.fillRect(pL + 3 + aw, armY - 1, 3, 1); ctx.fillRect(pR - aw - 1, armY - 1, 3, 1);
+  ctx.imageSmoothingEnabled = carStyle() === 'real' && Z !== 1; ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(s.cv, cx, cy, sW, sH);
+  ctx.imageSmoothingEnabled = false;
   // Motor läuft: Abgas, Fehlzündungs-Flammen, Scheinwerferkegel
   _gSmoke = _gSmoke.filter(p => (p.life -= 1 / 60) > 0);
   if (running) {

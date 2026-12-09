@@ -39,6 +39,8 @@ function profileArr(points, L, sharp) {
   return a;
 }
 
+/** Grafikstil der Autos: 'real' (weiche Verläufe, geglättete Kanten, weiche Schatten) oder 'pixel' */
+const carStyle = () => (typeof SET !== 'undefined' && SET.style === 'pixel') ? 'pixel' : 'real';
 const CAR_SC = 3;                                         // HD: Autos in dreifacher Auflösung (feine Details)
 const _bodyCache = {};
 /** Karosserie-Definition mit Faktor Q skaliert (für HD-Sprites) */
@@ -65,7 +67,7 @@ const _spriteCache = new Map();
 const _layerCache = new Map();
 function carLayers(d, opt = {}) {
   const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
-    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '']);
+    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '', carStyle()]);
   let L = _layerCache.get(key);
   if (L) return L;
   const s = drawCarSprite(d, Object.assign({}, opt, { angle: 0, layers: true }));
@@ -86,7 +88,7 @@ function carWheelLayer(L, k) {
 }
 function renderCar(d, opt = {}) {
   const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
-    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.angle ? Math.round(opt.angle * 8 / Math.PI) : 0, opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '']);
+    d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.angle ? Math.round(opt.angle * 8 / Math.PI) : 0, opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '', carStyle()]);
   if (_spriteCache.has(key)) return _spriteCache.get(key);
   const out = drawCarSprite(d, opt);
   if (_spriteCache.size > 260) _spriteCache.delete(_spriteCache.keys().next().value);
@@ -96,6 +98,7 @@ function renderCar(d, opt = {}) {
 
 function drawCarSprite(d, opt) {
   const Q = opt.sc || CAR_SC;                          // Auflösungsfaktor (2 = HD)
+  const REAL = carStyle() === 'real';
   const B = scaledBody(d.body, Q);
   const L = B.L, ti = clamp(d.tire | 0, 0, 6);
   let R = (B.art ? B.art.R + 0.3 + (ti >= 4 ? 0.2 : 0) + (ti >= 6 ? 0.2 : 0) : CLASSES[B.cls].r + (ti >= 4 ? 0.3 : 0) + (ti >= 6 ? 0.3 : 0)) * Q;
@@ -173,7 +176,7 @@ function drawCarSprite(d, opt) {
   let SIDE = false;
   function sideLight(f) {
     let s = f < 0.12 ? -0.56 + f * 1.4 : f < 0.46 ? -0.4 + (f - 0.12) / 0.34 * 0.38 : f < 0.74 ? -0.02 + (f - 0.46) / 0.28 * 0.14 : f < 0.9 ? 0.12 + (f - 0.74) / 0.16 * 0.12 : 0.32;
-    return Math.round(s / 0.06) * 0.06;
+    return REAL ? s : Math.round(s / 0.06) * 0.06;
   }
   // Lackfarbe mit Schattierung (je nach Lackart)
   function paintCol(rgb, lvl, x, k, f) {
@@ -214,7 +217,8 @@ function drawCarSprite(d, opt) {
       return cc;
     }
     let s = SHADE[lvl];
-    if (B.art && lvl >= 1 && lvl <= 4 && f != null && f < 1) s = f > 0.74 ? 0.14 : f > 0.68 ? 0.02 : f > 0.4 ? -0.08 : f > 0.34 ? -0.2 : -0.28 - (0.34 - f) * 0.5;   // Pixel-Art-Bänder: helle Schulter, Flanke, dunkle Unterseite
+    if (REAL && SIDE && lvl >= 1 && lvl <= 4 && f != null && f < 1) s = sideLight(f);
+    else if (B.art && lvl >= 1 && lvl <= 4 && f != null && f < 1) s = f > 0.74 ? 0.14 : f > 0.68 ? 0.02 : f > 0.4 ? -0.08 : f > 0.34 ? -0.2 : -0.28 - (0.34 - f) * 0.5;   // Pixel-Art-Bänder: helle Schulter, Flanke, dunkle Unterseite
     else if (B.sharp && lvl >= 1 && lvl <= 4 && f != null && f < 1) s = -0.5 + 0.6 * Math.pow(f, 0.8) + (f > 0.42 ? 0.05 : -0.05);
     else if (SIDE && lvl >= 1 && lvl <= 4 && f != null && f < 1) s = sideLight(f);
     if (paint === 'matte') s = Math.min(0.1, s * 0.55 - 0.04);
@@ -233,7 +237,7 @@ function drawCarSprite(d, opt) {
       c = mixRGB(c, shadeRGB(alt, s), clamp(f * 0.8 + Math.sin(x * 0.05) * 0.2, 0, 0.85));
       if (hash2(x * 5 + 1, k * 3) > 0.992) c = shadeRGB(c, 0.5);
     }
-    if (paint === 'metallic') { c = shadeRGB(c, (hash2(x >> 1, k >> 1) - 0.5) * 0.03 + Math.sin(x * 0.09 / (CAR_SC || 1)) * 0.035); if (hash2(x * 3 + 7, k * 5) > (f > 0.5 ? 0.994 : 0.998)) c = shadeRGB(c, 0.24); }
+    if (paint === 'metallic') { c = shadeRGB(c, (hash2(x >> 1, k >> 1) - 0.5) * 0.03 + Math.sin(x * 0.09 / (CAR_SC || 1)) * 0.035); if (hash2(x * 3 + 7, k * 5) > (f > 0.5 ? 0.994 : 0.998)) c = shadeRGB(c, REAL ? 0.12 : 0.24); }
     return c;
   }
 
@@ -258,7 +262,7 @@ function drawCarSprite(d, opt) {
   const doors = B.doors.slice().sort((a, b) => a - b);
   const GLOSSY = ['gloss', 'metallic', 'candy', 'pearl', 'chameleon', 'gold'].includes(paint || 'gloss');
   const flameX0 = B.wf - R - 20 * Q;
-  SIDE = !ART;
+  SIDE = REAL || !ART;
   for (let x = 0; x < L; x++) {
     const refTop = Math.min(beltY, top[x]);
     for (let k = Math.floor(bot[x]); k <= Math.ceil(top[x]); k++) {
@@ -349,7 +353,8 @@ function drawCarSprite(d, opt) {
       if (yc <= beltY && GLOSSY) {                       // Glanzlack: oben spiegelt der Himmel, scharfe Horizontlinie, darunter der Boden
         const hgt = Math.max(1, refTop - bot[x]), hz = 0.47 + 0.035 * Math.sin(x / L * Math.PI * 2 + 0.6), dz = (f - hz) * hgt;
         if (f > hz && f < 0.86) col = mixRGB(col, [214, 230, 255], (ART ? 0.07 : 0.11) * clamp((f - hz) / 0.12, 0, 1));
-        if (dz > -0.5 * Q && dz < 0.5 * Q) col = shadeRGB(col, ART ? -0.13 : -0.2);
+        if (REAL) { const zq = dz / Q; col = shadeRGB(col, -0.2 * Math.exp(-zq * zq * 1.2) + 0.13 * Math.exp(-Math.pow(zq - 1.3, 2) * 0.9)); }
+        else if (dz > -0.5 * Q && dz < 0.5 * Q) col = shadeRGB(col, ART ? -0.13 : -0.2);
         else if (dz >= 0.5 * Q && dz < 1.6 * Q) col = shadeRGB(col, ART ? 0.09 : 0.13);
       }
       put(x, k, Crgb(col), M_BODY);
@@ -435,7 +440,7 @@ function drawCarSprite(d, opt) {
     }
   }
   // ---------- 4) Konturen ----------
-  const outC = Crgb(shadeRGB(c1, -0.8));
+  const outC = Crgb(shadeRGB(c1, REAL ? -0.58 : -0.8));
   const lipC = Crgb(shadeRGB(c1, -0.5));
   const snap = mask.slice();
   for (let sy = 0; sy < H; sy++) for (let sx = 0; sx < W; sx++) {
@@ -443,7 +448,7 @@ function drawCarSprite(d, opt) {
     if (m !== M_BODY && m !== M_GLASS && m !== M_TRIM) continue;
     const nb = (dx, dy) => { const X = sx + dx, Y = sy + dy; return X < 0 || Y < 0 || X >= W || Y >= H ? 0 : snap[Y * W + X]; };
     const n4 = [nb(1, 0), nb(-1, 0), nb(0, 1), nb(0, -1)];
-    const far = Q > 1 && (nb(2, 0) === 0 || nb(-2, 0) === 0 || nb(0, 2) === 0 || nb(0, -2) === 0) && m === M_BODY;
+    const far = !REAL && Q > 1 && (nb(2, 0) === 0 || nb(-2, 0) === 0 || nb(0, 2) === 0 || nb(0, -2) === 0) && m === M_BODY;
     if (n4.some(v => v === 0)) pb.d[sy * W + sx] = m === M_GLASS ? Crgb(shadeRGB(c1, -0.7)) : outC;
     else if (far) pb.d[sy * W + sx] = Crgb(shadeRGB(c1, -0.5));
     else if (n4.some(v => v === M_WELL)) pb.d[sy * W + sx] = lipC;                            // Radlauf-Kante
@@ -961,8 +966,34 @@ function drawCarSprite(d, opt) {
       if (mAt(x, bk) === M_BODY || mAt(x, bk) === M_AERO) { put(x, bk - 1, x % (2 * Q) < Q ? core : Crgb(mixRGB(gl, [255, 255, 255], 0.45))); if (bk - 2 > 0) { const sy = row(bk - 2); pb.blend(ox + x, sy, gc, 0.55 * fe); } }
     }
   }
+  // ---------- 8c) Realistisch: Kanten glätten (Silhouette mit Teil-Deckkraft statt Treppen) ----------
+  if (REAL) {
+    const cover = i => {
+      if (ART) return ART.bodyA[i] / 255;
+      const x = (i % W) - ox, k = gy - 1 - ((i / W) | 0); if (x < 0 || x >= L) return 0;
+      return Math.max(0, Math.min(top[x], k + 1) - Math.max(bot[x], k));
+    };
+    const outRGB = shadeRGB(c1, -0.58), snapM = mask.slice(), snapD = pb.d.slice();
+    const sil = v => v === M_BODY || v === M_GLASS || v === M_TRIM || v === M_LIGHT;
+    for (let sy = 1; sy < H - 1; sy++) for (let sx = 1; sx < W - 1; sx++) {
+      const i = sy * W + sx, m = snapM[i];
+      const n4 = [i - 1, i + 1, i - W, i + W];
+      if (sil(m)) {
+        if (!n4.some(j => snapM[j] === 0 && !snapD[j])) continue;               // nur Aussenkante
+        const cv = cover(i); if (cv >= 0.98) continue;
+        const u = unC(pb.d[i]); pb.d[i] = C(u[0], u[1], u[2], Math.round(255 * clamp(cv, 0.35, 1)));
+      } else if (m === 0 && !snapD[i] && n4.some(j => sil(snapM[j]))) {
+        const cv = cover(i); if (cv > 0.06) pb.d[i] = Crgb(outRGB, Math.round(255 * Math.min(0.6, cv)));
+      }
+    }
+  }
   // ---------- 9) Bodenschatten ----------
-  for (let x = -3 * Q; x < L + 3 * Q; x++) {
+  if (REAL) for (let x = -5 * Q; x < L + 5 * Q; x++) {                  // weicher Schatten: läuft nach unten und zu den Enden sanft aus
+    const nearW = wheels.some(w => Math.abs(x - w.x) < R * 0.9), gf = d.glow && d.glow !== 'none' && !nearW ? 0.3 : 1;
+    const ee = clamp(Math.min(x + 5 * Q, L + 5 * Q - x) / (10 * Q), 0, 1), e = ee * ee * (3 - 2 * ee);
+    for (let t = 0; t < 3 * Q; t++) pb.blend(ox + x, gy + t, Chex('#000000'), (nearW ? 0.66 : 0.46) * Math.exp(-t / (0.9 * Q)) * e * gf);
+  }
+  else for (let x = -3 * Q; x < L + 3 * Q; x++) {
     const nearW = wheels.some(w => Math.abs(x - w.x) < R);
     const gf = d.glow && d.glow !== 'none' && !nearW ? 0.25 : 1;      // Neon überstrahlt den Schatten
     const e = Math.pow(clamp(Math.min(x + 3 * Q, L + 3 * Q - x) / (7 * Q), 0, 1), 0.7);   // läuft zu den Enden weich aus
@@ -1128,7 +1159,7 @@ function miniCar(d) {
 
 /** Vorschau-Bild eines Modells als Data-URL (für Listen) */
 const _thumbCache = new Map();
-const thumbKey = (d, brand) => JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser, d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.wear || 0, brand || '', d.decal || '']);
+const thumbKey = (d, brand) => JSON.stringify([carStyle(), d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser, d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.wear || 0, brand || '', d.decal || '']);
 /** Vorschaubild ohne Wartezeit: fertige Bilder sofort, fehlende werden nach dem Anzeigen der Seite nach und nach gezeichnet (liefert img-Attribute) */
 const _lazyJobs = new Map(); let _lazyN = 0, _lazyTimer = 0;
 function carThumbLazy(d, brand) {
@@ -1147,7 +1178,7 @@ function lazyThumbRun() {
   if (_lazyJobs.size) _lazyTimer = setTimeout(lazyThumbRun, 16);
 }
 function carThumbURL(d, brand) {
-  const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser, d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.wear || 0, brand || '', d.decal || '']);
+  const key = thumbKey(d, brand);
   const hit = _thumbCache.get(key); if (hit) return hit;
   const url = carThumbURLRaw(d, brand);
   if (_thumbCache.size > 300) _thumbCache.delete(_thumbCache.keys().next().value);
