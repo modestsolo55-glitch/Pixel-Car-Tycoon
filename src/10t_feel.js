@@ -242,10 +242,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 18;
+const NEWS_VER = 19;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Neuer Look überall', 'Menüs, Knöpfe, Karten und Fenster im modernen Stil mit klarer Schrift. Im Designer bleibt die linke Seite stehen, nur die Teile-Auswahl scrollt.')}
+    ${li('Rennen: Meldungen & Ergebnis', 'Meldungen wie „PERFEKTER START“ erscheinen als saubere Einblendung. Das Ergebnis zeigt dich und den Gegner Wert für Wert (Reaktion, 1/8, Ziel, Endtempo), Geld und XP zählen hoch.')}
+    ${li('Satterer Motorsound', 'Tiefes Grundbrummen, Getriebe-Heulen, Turbo-„Pssht“ beim Gaswegnehmen und Auspuff-Knallen im Schiebebetrieb.')}
+    ${li('Preise näher an echten Autos', 'Autos, Kundenbudgets, Löhne, Miete, Ausbau, Werbung und Preisgelder sind 1,5-mal so hoch – das Spiel bleibt gleich fair.')}
     ${li('Neues Renn-Cockpit', 'Alles im Bild: Drehzahlmesser und Tacho unten in der Mitte, Kupplung und Bremse unten links, Gas unten rechts, + und − neben den Instrumenten (Seite in den Einstellungen wählbar). STAGE gibt es nur bis zum Staging. Burnout = Bremse halten + Gas. Menü (≡) oben rechts.')}
     ${li('Echte Fahrphysik', 'Gewichte, Höchstgeschwindigkeiten und Beschleunigung wie bei echten Autos: Ein Kompakter mit 125 PS wiegt ~1050 kg und braucht ~9 s auf 100. Ein GTI, eine Supra, ein 911 oder ein Aventador mit echten Daten fahren im Spiel fast exakt ihre echten Viertelmeilen-Zeiten. ESP ist jetzt serienmässig (Forschung macht es besser).')}
     ${li('Grafikstil „Realistisch“', 'Autos mit weichen Lack-Verläufen statt Pixelstufen, geglätteten Kanten, weichen Schatten und Objektiv-Vignette im Rennen.')}

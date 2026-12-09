@@ -26,7 +26,7 @@ function newState(company) {
   const e1 = defaultEngine(); e1.id = 'e1';
   const m1 = defaultDesign(); m1.id = 'm1'; m1.stat = newModelStats(); m1.created = 0;
   const st = {
-    v: 1, company: company || 'Pixel Motors', money: 40000, gems: 50, level: 1, xp: 0, rp: 3, rep: 10, day: 0, speed: 1,
+    v: 1, company: company || 'Pixel Motors', money: 60000, gems: 50, level: 1, xp: 0, rp: 3, rep: 10, day: 0, speed: 1,
     techs: [], engines: [e1], models: [m1],
     draft: null, engDraft: null,
     factory: { stage: 0, lines: [newLine('m1')], speed: 0, wh: 0, qc: 0 },
@@ -146,6 +146,7 @@ function computeEngine(e) {
   // Kosten
   let cost = (T.cost + disp * T.cpl) * (isEV ? 1 : mat.cm) + ind.cost + exh.cost + nos.cost + (isEV ? (motors - 1) * 3500 : gears * 250) + (HK ? HK.cost : 0) + (ER ? ER.cost : 0);
   if (isHy) cost += 2500;
+  cost *= ECON_K;
   const key = engKey(e);
   return {
     key, ps, nm: Math.round(tqPeak), red, idle, weight: Math.round(weight), cons, rel, cost: Math.round(cost), torque, peakU: bestU,
@@ -194,7 +195,7 @@ function computeCar(d, engOverride) {
   const costMul = 1 + bonus('costMul') + modSum('cost');
   const partsCost = sp.cost + lip.cost + sk.cost + df.cost + (rim.cost + tire.cost + tt.cost) * 4 + paint.cost + tier.cost + seat.cost + steer.cost + dash.cost
     + (cage ? 2500 : 0) + (I.ambient !== 'none' ? 400 : 0) + (d.stripe !== 'none' ? 250 : 0) + (d.sticker !== 'none' ? 150 : 0) + kit.cost + (glow ? 600 : 0) + (d.banner ? 80 : 0);
-  const prodCost = Math.round((B.cost + E.cost + partsCost) * costMul);
+  const prodCost = Math.round(((B.cost + partsCost) * ECON_K + E.cost) * costMul);   // E.cost ist schon umgerechnet
   const car = {
     tc: has('tun_tc2') ? 1.01 : has('tun_tc') ? 1.05 : E.isEV ? 1.04 : 1.15, kgps: E.ps ? weight / E.ps : 99,
     B, E, weight, mass: weight + 75, ps: E.ps, nm: E.nm, cd, area: B.area, cl, grip, drive, wd, comfort, safety, rel, style, cons,

@@ -357,9 +357,9 @@ TABS.interior = {
     const iw = tier.w + SEATS[I.seats].w + DASHES[I.dash].w + (I.cage ? 28 : 0);
     el.innerHTML = `
     <h2 class="title">${ico('seat', 'big')} Interieur – ${esc(d.name)}</h2>
-    <div class="row">
-      <div class="col" style="flex:1 1 470px">
-        <div class="panel dark" style="padding:6px"><canvas id="cockpitcv" width="192" height="108" class="cv"></canvas></div>
+    <div class="row gdes">
+      <div class="col gl">
+        <div class="panel dark gprev" style="padding:6px"><canvas id="cockpitcv" width="192" height="108" class="cv"></canvas></div>
         <div class="panel"><h3>${ico('market')}Interieur-Werte</h3>
           <div class="stat"><span>Komfort Auto</span>${barHTML(car.comfort, 100)}<span>${car.comfort}</span></div>
           <div class="stat"><span>Gewicht Interieur</span><span></span><span>${iw >= 0 ? '+' : ''}${iw} kg</span></div>
@@ -373,7 +373,7 @@ TABS.interior = {
           ${editModel() ? `<div class="gstate good">${ico('check')} Wird automatisch gespeichert.</div>` : `<div class="gstate warn">Neues Auto – noch nicht entwickelt.</div>`}
         </div>
       </div>
-      <div class="col" style="flex:1 1 340px">
+      <div class="col gr">
         <div class="panel"><h3>${ico('level')}Interieur-Stufe</h3>
           ${optBtns('itier', 'tier', Object.entries(INT_TIERS).map(([k, t]) => [k, t.name, t.tech]), I.tier)}
           <div class="hint">Die Stufe setzt passende Teile – du kannst sie danach einzeln ändern.</div>

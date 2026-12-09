@@ -341,6 +341,7 @@ function buildRaceDOM() {
   el.innerHTML = `
     <div class="rstage">
       <canvas id="racecv" width="${RW_}" height="${RH_}"></canvas>
+      <div class="rmsg" id="rmsg"></div>
       <button class="rmenu" id="rmenu" title="Menü">≡</button>
       <div class="rpanel hidden" id="rpanel"><div class="hf">${esc(R.cfg.player.name)} vs ${esc(R.cfg.opp.name)} · ${D}</div>
         <button class="btn sm gray" id="rmute">${R.muted ? 'Ton an' : 'Ton aus'}</button><button class="btn sm red" id="rquit">Aufgeben</button></div>
@@ -388,7 +389,17 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { if (RACE && RACE.cruise) { cruiseKey(e, false); return; } if (RACE && RACE_KEYS[e.key]) { RACE.inp[RACE_KEYS[e.key]] = false; e.preventDefault(); } });
 
-function raceMsg(txt, col = '#ffcd75', dur = 1.2) { RACE.msg = txt; RACE.msgC = col; RACE.msgT = dur; }
+function raceMsg(txt, col = '#ffcd75', dur = 1.2) { RACE.msg = txt; RACE.msgC = col; RACE.msgT = dur; RACE._msgSeq = (RACE._msgSeq || 0) + 1; }
+/** Meldung als saubere Einblendung über dem Bild (moderne Schrift, kurze Animation) statt Pixeltext im Bild */
+function raceMsgDOM(R) {
+  const el = $('#rmsg'); if (!el) return;
+  const show = R.msgT > 0 && R.msg;
+  if (show && el._seq !== R._msgSeq) {
+    el._seq = R._msgSeq; el.textContent = String(R.msg).replace(/ - /g, ' · ');
+    el.style.setProperty('--mc', R.msgC || '#ffcd75'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  }
+  el.classList.toggle('vis', !!show);
+}
 function raceStage() {
   const R = RACE; if (!R || R.phase !== 'prestage') return;
   R.phase = 'staging'; R.stageT = R.t; R.inp.burnout = false;
@@ -677,7 +688,7 @@ function drawRace() {
   if (!R.cruise) drawTreeHUD(ctx);
   drawHUD(ctx);
   // Meldungen
-  if (R.msgT > 0 && R.msg) { const sc = R.msg.length > 12 ? 2 : 3; cxText(ctx, R.msg, RW_ / 2, 62, R.msgC, sc, 'c', '#000'); }
+  raceMsgDOM(R);
 }
 
 function drawRaceCar(ctx, who, v, frontX, groundY) {
@@ -1005,7 +1016,7 @@ function showRaceResult() {
   };
   const pills = [];
   if (newRec) pills.push(['trophy', 'Neue Bestzeit auf dieser Strecke!', 'g']);
-  if (win) { if (cfg.prize) pills.push(['money', '+' + fmtMoney(cfg.prize), 'g']); pills.push(['level', '+' + cfg.xp + ' XP', 'g']); if (cfg.rep) pills.push(['rep', '+' + cfg.rep + ' Ruf', 'g']); }
+  if (win) { if (cfg.prize) pills.push(['money', `+<b data-count="${cfg.prize}" data-money="1">${fmtMoney(cfg.prize)}</b>`, 'g']); pills.push(['level', `+<b data-count="${cfg.xp}">${cfg.xp}</b> XP`, 'g']); if (cfg.rep) pills.push(['rep', '+' + cfg.rep + ' Ruf', 'g']); }
   else pills.push(['level', '+' + Math.round(cfg.xp * 0.25) + ' XP fürs Mitmachen', '']);
   if (p.launchQ) pills.push(['race', 'Start: ' + ({ perfect: 'perfekt', high: 'zu viel Gas', low: 'zu wenig Drehzahl' })[p.launchQ], p.launchQ === 'perfect' ? 'g' : 'y']);
   if (p.shifts.length) pills.push(['star', `Perfekt geschaltet: ${perf} / ${p.shifts.length}`, perf === p.shifts.length ? 'g' : '']);
@@ -1014,6 +1025,7 @@ function showRaceResult() {
     <div class="rr-head ${win ? 'win' : 'lose'}">${win ? 'SIEG!' : 'NIEDERLAGE'}${mg != null && !p.foul && !o.foul ? `<small>${win ? 'vorne' : 'hinten'} um ${Math.abs(mg).toFixed(3)} s${R.photo ? ' · FOTOFINISH' : ''}</small>` : ''}</div>
     ${p.blown ? '<div class="bad" style="margin:4px;text-align:center">💥 MOTORSCHADEN – ausgeschieden! Der Wagen hat 15 % Zustand verloren.</div>' : ''}
     <div class="rr-vs">${side('p', true)}<div class="rr-x">VS</div>${side('o', false)}</div>
+    ${rrCompareHTML(R)}
     <div class="rr-pills">${pills.map(([ic, txt, c], i) => `<span class="rr-pill ${c}" style="animation-delay:${0.25 + i * 0.18}s">${ico(ic)} ${txt}</span>`).join('')}</div>
     ${cfg.oppId && OPP_INFO[cfg.oppId] ? `<div class="flex rr-quote">${faceImg(cfg.oppId, 34)}<i>„${esc(oppQuote(cfg.oppId, win ? 'lose' : 'win'))}“</i></div>` : ''}
     <div class="rr-extra">${ghostTxt}${wearTxt}</div>${leagueTxt}${careerTxt}
@@ -1021,6 +1033,7 @@ function showRaceResult() {
     ${(R.shareCode = typeof gduelCode === 'function' ? gduelCode(R) : null) ? `<div class="flex" style="justify-content:center;margin:4px 0"><button class="btn yellow" data-act="gduelShare">${ico('race')} Als Geister-Duell teilen</button></div>` : ''}
     <div class="flex rr-btns"><button class="btn green big ${cfg.league ? 'hidden' : ''}" id="rr-again">Nochmal${cfg.fee ? ' (' + fmtMoney(cfg.fee) + ')' : ''}</button><span class="sp"></span><button class="btn gray big" id="rr-back">Weiter</button></div></div>`;
   $('#race').appendChild(box);
+  rrCountUp(box);
   $('#rr-back').onclick = () => endRace(false);
   $('#rr-again').onclick = () => {
     if (S.money < cfg.fee) { toast('Zu wenig Geld für das Startgeld.', 'bad'); return; }
@@ -1093,6 +1106,32 @@ function drawChute(ctx, rec, v, rearX, groundY) {
   }
 }
 /** Zeitzettel wie an echten Dragstrips */
+/** Vergleich Du gegen Gegner: pro Wert ein Balken, der bessere Wert leuchtet */
+function rrCompareHTML(R) {
+  const p = R.p, o = R.o, D = R.D, rows = [];
+  const add = (label, a, b, unit, lowerBetter, dec) => { if (a == null || b == null || !isFinite(a) || !isFinite(b)) return; rows.push({ label, a, b, unit, lowerBetter, dec }); };
+  if (!p.foul && !o.foul) add('Reaktion', p.react, o.react, 's', true, 3);
+  if (D >= 201) add('1/8 Meile', p.t18, o.t18, 's', true, 2);
+  add(D >= 402 ? (D > 403 ? distOf(R.cfg.dist).short : '1/4 Meile') : 'Ziel', p.et, o.et, 's', true, 3);
+  add('Endtempo', p.trap, o.trap, 'km/h', false, 0);
+  if (!rows.length) return '';
+  return `<div class="rr-cmp"><div class="rr-cmph"><span>DU</span><span></span><span>GEGNER</span></div>${rows.map(r => {
+    const pw = r.lowerBetter ? r.a <= r.b : r.a >= r.b, mx = Math.max(r.a, r.b) || 1;
+    const fa = r.lowerBetter ? Math.min(r.a, r.b) / r.a : r.a / mx, fb = r.lowerBetter ? Math.min(r.a, r.b) / r.b : r.b / mx;
+    const v = x => x.toFixed(r.dec) + (r.unit === 's' ? ' s' : ' ' + r.unit);
+    return `<div class="rr-row"><div class="rr-bar l ${pw ? 'best' : ''}"><i style="width:${Math.round(fa * 100)}%"></i><b>${v(r.a)}</b></div>
+      <div class="rr-lab">${r.label}</div><div class="rr-bar r ${!pw ? 'best' : ''}"><i style="width:${Math.round(fb * 100)}%"></i><b>${v(r.b)}</b></div></div>`;
+  }).join('')}</div>`;
+}
+/** Belohnungen zählen hoch */
+function rrCountUp(root) {
+  root.querySelectorAll('[data-count]').forEach((el, i) => {
+    const end = +el.dataset.count, money = !!el.dataset.money, t0 = performance.now() + 350 + i * 180, dur = 900;
+    const tick = now => { const u = clamp((now - t0) / dur, 0, 1), e = 1 - Math.pow(1 - u, 3), v = Math.round(end * e);
+      el.textContent = money ? fmtMoney(v) : String(v); if (u < 1 && el.isConnected) requestAnimationFrame(tick); };
+    el.textContent = money ? fmtMoney(0) : '0'; requestAnimationFrame(tick);
+  });
+}
 function timeslipHTML(R, win, mg) {
   const p = R.p, o = R.o, D = R.D;
   const f3 = v => v != null ? v.toFixed(3) : '—', kmh = v => v ? Math.round(v) + '' : '—';

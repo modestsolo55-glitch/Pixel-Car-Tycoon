@@ -23,7 +23,7 @@
   --purple:#5d275d; --dark:#29366f; --gray:#566c86;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Pixelify Sans','Courier New',monospace;font-size:16px;overflow:hidden;-webkit-font-smoothing:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none;height:100%;background:var(--bg);color:var(--text);font-family:'Pixelify Sans','Courier New',monospace;font-size:16px;overflow:hidden;-webkit-font-smoothing:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 /* Realistischer Stil: Bilder weich skalieren (keine Treppenkanten beim Vergrössern/Verkleinern) */
 body.real canvas,body.real #ttl-cv,body.real .hero-car .herocv{image-rendering:auto}
@@ -45,12 +45,12 @@ b,strong{color:var(--yellow);font-weight:600}
 .spd button{font-family:inherit;font-size:13px;background:#14182a;color:var(--muted);border:0;padding:4px 8px;cursor:pointer;box-shadow:inset 0 0 0 2px var(--line)}
 .spd button.on{background:var(--yellow);color:var(--bg)}
 #main{display:grid;grid-template-columns:172px 1fr;min-height:0}
-#nav{background:var(--bg2);border-right:4px solid var(--line);overflow-y:auto;padding:8px 6px;display:flex;flex-direction:column;gap:7px}
+#nav{background:var(--bg2);border-right:4px solid var(--line);overflow-y:auto;overscroll-behavior:contain;padding:8px 6px;display:flex;flex-direction:column;gap:7px}
 #nav button{font-family:inherit;font-size:15px;text-align:left;display:flex;align-items:center;gap:8px;color:var(--text);background:var(--panel);border:0;padding:7px 8px;cursor:pointer;box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.12),0 -2px 0 var(--line),0 2px 0 var(--line),-2px 0 0 var(--line),2px 0 0 var(--line)}
 #nav button:hover{background:var(--panel2)}
 #nav button.on{background:var(--yellow);color:var(--bg)}
 #nav .badge{margin-left:auto;background:var(--red);color:#fff;font-size:11px;padding:0 5px}
-#content{overflow:auto;padding:12px 14px 40px;min-height:0;position:relative}
+#content{overflow:auto;padding:12px 14px 40px;min-height:0;position:relative;overscroll-behavior:contain}
 /* ===================== Pixel-Elemente ===================== */
 .btn{font-family:inherit;font-size:15px;color:#fff;background:var(--sky);border:0;padding:6px 12px;cursor:pointer;margin:4px;position:relative;
   box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.28),0 -3px 0 var(--line),0 3px 0 var(--line),-3px 0 0 var(--line),3px 0 0 var(--line)}
@@ -208,6 +208,21 @@ table.t tr:nth-child(even) td{background:rgba(255,255,255,.035)}
   box-shadow:0 0 0 2px rgba(226,231,240,.7),0 4px 10px rgba(0,0,0,.5);font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
 #race .rquote{border-radius:10px;font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif;box-shadow:0 4px 10px rgba(0,0,0,.4)}
 #race .rpanel{border-radius:12px}
+#race .rmsg{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;white-space:nowrap;opacity:0;
+  font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-weight:900;font-style:italic;letter-spacing:1px;text-transform:uppercase;
+  font-size:clamp(15px,3vw,34px);color:var(--mc,#ffcd75);-webkit-text-stroke:1px rgba(0,0,0,.55);
+  text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 18px var(--mc,#ffcd75),0 0 4px rgba(0,0,0,.8);transition:opacity .25s}
+#race .rmsg.vis{opacity:1}
+#race .rmsg.pop{animation:rmsgPop .32s cubic-bezier(.2,1.6,.4,1)}
+@keyframes rmsgPop{0%{transform:translate(-50%,-50%) scale(1.6);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+/* Handy quer: grössere Daumen-Flächen */
+@media (orientation:landscape) and (max-height:520px){
+  #race .rctl [data-hold=clutch]{left:1%;width:10.5%;height:31%} #race .rctl [data-hold=brake]{left:12%;width:10.5%;height:31%}
+  #race .rctl [data-hold=gas]{right:1%;width:9.5%;height:44%} #race .rctl #rb-nos{right:11.5%;height:17%}
+  #race .rctl .rbtn.shift{height:21%}
+  #race .rctl.pl #rb-up,#race .rctl:not(.pl) #rb-down,#race .rctl.pl #cr-gu,#race .rctl:not(.pl) #cr-gd{left:23.5%}
+  #race .rctl.cr [data-hold=brake]{left:1%}
+}
 /* ===================== 3D-Showroom ===================== */
 #show3d canvas{width:100%;height:auto;aspect-ratio:16/9;cursor:grab;touch-action:none;box-shadow:0 0 0 4px var(--line)}
 /* ===================== Mobil ===================== */
@@ -481,10 +496,11 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
 .gcard .gsub{font-size:12px;color:var(--muted)}
 .gcard .gbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px}
 .gcard .tag{font-size:10px;background:var(--sky);color:var(--bg);padding:1px 4px;vertical-align:middle}
-.gdes{flex-wrap:nowrap;align-items:stretch}
-.gdes>.gl{flex:1 1 46%;min-width:0}
+.gdes{flex-wrap:nowrap;align-items:flex-start}
+/* Linke Spalte (Vorschau, Werte) bleibt stehen, nur die Teile-Auswahl rechts scrollt – wie in einem Spiel-Menü */
+.gdes>.gl{flex:1 1 46%;min-width:0;position:sticky;top:8px;max-height:calc(100dvh - var(--chrome,120px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:6px}
 .gdes>.gr{flex:1 1 54%;min-width:0}
-.gprev{position:sticky;top:0;z-index:5;padding:6px;overflow:hidden}
+.gprev{position:relative;z-index:5;padding:6px;overflow:hidden}
 .gchg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding:5px 2px 0;min-height:30px}
 .gchg .gcl{flex:0 1 auto}
 .gchg .tds{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 auto}
@@ -495,7 +511,8 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
 @keyframes gflash{50%{color:var(--yellow)}}
 @media (max-width:620px){
   .gdes{flex-direction:column}
-  .gdes>.gl{display:contents}
+  .gdes>.gl{display:contents;position:static;max-height:none}
+  .gdes .gprev{position:sticky;top:0}
   .gdes .gprev{order:0}
   .gdes>.gr{order:1}
   .gdes>.gl>*:not(.gprev){order:2}
@@ -589,10 +606,76 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
 .rr-quote{margin:8px 4px;gap:8px} .rr-extra{margin:4px}
 .rr-slip summary{cursor:pointer;color:var(--sky);margin:6px 4px;font-size:13px}
 .rr-btns{margin-top:6px}
+/* Ergebnis im modernen Look */
+.mbox.rr{border-radius:16px;background:linear-gradient(180deg,#232842,#171a2a);box-shadow:0 0 0 2px rgba(226,231,240,.25),0 18px 50px rgba(0,0,0,.6);font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+.rr-head{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-weight:900;font-style:italic;text-shadow:0 0 24px currentColor,0 3px 0 rgba(0,0,0,.6)}
+.rr-side{border-radius:12px;background:linear-gradient(180deg,#2a3050,#1e2236);box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.rr-side.win{background:linear-gradient(180deg,#24563a,#1e2236);box-shadow:0 0 0 2px #6be38f,0 0 18px rgba(107,227,143,.35)}
+.rr-side img{image-rendering:auto;filter:drop-shadow(0 6px 6px rgba(0,0,0,.5))}
+.rr-et{font-weight:900;font-variant-numeric:tabular-nums}
+.rr-pill{border-radius:999px;box-shadow:0 0 0 1px rgba(255,255,255,.12);background:rgba(255,255,255,.06)}
+.rr-pill b{font-variant-numeric:tabular-nums}
+.rr-cmp{margin:10px 2px 4px;display:flex;flex-direction:column;gap:5px}
+.rr-cmph{display:grid;grid-template-columns:1fr 92px 1fr;font-size:11px;color:var(--muted);letter-spacing:1px} .rr-cmph span:last-child{text-align:right}
+.rr-row{display:grid;grid-template-columns:1fr 92px 1fr;align-items:center;gap:6px}
+.rr-lab{text-align:center;font-size:12px;color:#c8ccd4}
+.rr-bar{position:relative;height:20px;background:rgba(255,255,255,.05);border-radius:6px;overflow:hidden}
+.rr-bar i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#3a4466,#566c96);border-radius:6px;animation:rrGrow .7s ease-out both}
+.rr-bar.l i{right:0} .rr-bar.r i{left:0}
+.rr-bar.best i{background:linear-gradient(90deg,#2f9a5a,#6be38f)}
+.rr-bar b{position:relative;display:block;font-size:12px;line-height:20px;padding:0 7px;font-variant-numeric:tabular-nums}
+.rr-bar.l b{text-align:right} .rr-bar.r b{text-align:left}
+@keyframes rrGrow{from{transform:scaleX(0)}}
+.rr-bar.l i{transform-origin:right} .rr-bar.r i{transform-origin:left}
 @media (orientation:landscape) and (max-height:520px){ .rr-head{font-size:24px;margin:0 0 4px} .rr-side img{max-width:120px} .rr-et{font-size:16px} }
 .rn{border-left:4px solid var(--rc);background:rgba(0,0,0,.18);padding:6px 8px;margin:0 0 6px}.rn.old{opacity:.6}.rn .flex{gap:6px;flex-wrap:wrap}
 .fc{display:flex;gap:6px;align-items:flex-start;font-size:12px;margin:3px 0 5px;padding:4px 6px;background:rgba(0,0,0,.2);border-left:3px solid #566c86}.fc.g{border-left-color:var(--lime)}.fc.b{border-left-color:#ff7b8a}.card.rec{box-shadow:0 0 0 2px var(--lime)}
 img[data-lz]{aspect-ratio:2.6/1;object-fit:contain}
+
+/* ===================== Moderner Look für alle Menüs (passend zu den Renn-Knöpfen) ===================== */
+html,body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+#topbar{background:linear-gradient(180deg,#1f2440,#151829);border-bottom:1px solid rgba(255,255,255,.08);box-shadow:0 4px 16px rgba(0,0,0,.35)}
+#topbar .brand{font-family:inherit;font-weight:900;font-style:italic;letter-spacing:.5px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.chip{border-radius:999px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);font-variant-numeric:tabular-nums;font-weight:600}
+.spd{gap:3px} .spd button{border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-weight:700}
+.xpbar{border-radius:5px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);background:#0a0c14} .xpbar i{background:linear-gradient(90deg,#24a35a,#a7f070)}
+#nav{background:#141729;border-right:1px solid rgba(255,255,255,.07)}
+#nav button{border-radius:11px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);transition:background .12s,transform .08s;font-weight:600}
+#nav button:hover{background:rgba(255,255,255,.09)}
+#nav button.on{background:linear-gradient(180deg,#ffe08a,#f0b648);color:#1a1c2c;box-shadow:0 4px 14px rgba(240,182,72,.35)}
+#nav .badge{border-radius:999px}
+.btn{font-family:inherit;font-weight:700;border-radius:10px;letter-spacing:.2px;background:linear-gradient(180deg,#5cb8ff,#2f86e0);
+  box-shadow:0 3px 0 rgba(0,0,0,.35),0 6px 14px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.35);text-shadow:0 1px 1px rgba(0,0,0,.35);transition:transform .06s,filter .1s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35),inset 0 2px 4px rgba(0,0,0,.3)}
+.btn.green{background:linear-gradient(180deg,#56d98a,#22a058)} .btn.red{background:linear-gradient(180deg,#ff6a7c,#c42840)} .btn.orange{background:linear-gradient(180deg,#ffa06e,#de6436)}
+.btn.yellow{background:linear-gradient(180deg,#ffe08a,#f0b648);color:#1a1c2c;text-shadow:none} .btn.gray{background:linear-gradient(180deg,#7a86a0,#545f78)} .btn.dark{background:linear-gradient(180deg,#30364f,#222740)}
+.btn.sel{background:linear-gradient(180deg,#ffe08a,#f0b648);color:#1a1c2c;text-shadow:none;box-shadow:0 0 0 2px #fff3c4,0 4px 12px rgba(240,182,72,.4)}
+.btn:disabled,.btn.lock{background:#30364c;color:#7d8296;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);text-shadow:none}
+.btn.lock::after{image-rendering:auto}
+.panel{border-radius:16px;background:linear-gradient(180deg,#2a2f4b,#22263e);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 10px 24px rgba(0,0,0,.28)}
+.panel.dark{background:linear-gradient(180deg,#1f2338,#191c2e)}
+.panel h3{font-family:inherit;font-weight:800;letter-spacing:1.5px;font-size:14px}
+h2.title{font-family:inherit;font-weight:900;font-style:italic;letter-spacing:.5px;text-shadow:0 2px 12px rgba(0,0,0,.55)}
+.card{border-radius:12px;background:linear-gradient(180deg,#2c3252,#252a44);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 4px 12px rgba(0,0,0,.2)}
+.tile{border-radius:14px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 6px 16px rgba(0,0,0,.25)}
+.qtile{border-radius:16px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 8px 18px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.25)}
+.next{border-radius:16px;box-shadow:0 0 0 1px rgba(255,205,117,.35),0 8px 22px rgba(0,0,0,.3)}
+.hero-car{border-radius:16px;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 10px 26px rgba(0,0,0,.35)}
+.subnav button{border-radius:11px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);font-weight:600}
+.subnav button.on{background:linear-gradient(180deg,#ffe08a,#f0b648);color:#1a1c2c;box-shadow:0 4px 12px rgba(240,182,72,.3)}
+.mbox{border-radius:18px;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 22px 60px rgba(0,0,0,.6)}
+.toast{border-radius:12px}
+.tag{border-radius:6px}
+.gcard{border-radius:16px;background:linear-gradient(180deg,#2a2f4b,#22263e);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 20px rgba(0,0,0,.28)}
+.gcard.gnew{box-shadow:0 0 0 2px rgba(255,205,117,.7),0 8px 20px rgba(0,0,0,.28)} .gcard.gfv{box-shadow:0 0 0 2px rgba(255,205,117,.9),0 8px 20px rgba(0,0,0,.28)}
+.gcard.gdr{box-shadow:0 0 0 2px rgba(65,166,246,.8),0 8px 20px rgba(0,0,0,.28)} .gcard.gin{box-shadow:0 0 0 2px #6be38f,0 8px 20px rgba(0,0,0,.28)}
+.gcard .gimg{border-radius:12px} .gstar{border-radius:8px}
+.cpk{border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.1)} .cpk.on{box-shadow:0 0 0 2px #6be38f,0 0 14px rgba(107,227,143,.3)}
+.lmod{border-radius:10px}
+input[type=text],input[type=number],input[type=password],select{border-radius:9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.tcol h4{font-family:inherit;font-weight:800;border-radius:10px}
+.adv .advr{border-radius:10px} .ibx{border-radius:10px}
+.pbar{border-radius:6px;overflow:hidden}
 </style>
 </head>
 <body>
@@ -2075,6 +2158,18 @@ const REAL_BODY_W = {
 for (const [k, w] of Object.entries(REAL_BODY_W)) if (BODIES[k]) BODIES[k].w = w;
 // Luftwiderstand inkl. Kühlluft, Räder und Spiegel (echte Autos verlieren bei Tempo mehr als die reine cW-Fläche)
 const AERO_K = 1.25;
+
+// ---------- Preise näher an echten Autos (halber Schritt: alles Geld × 1,5) ----------
+// Autos, Kundenbudgets, Löhne, Miete, Ausbau, Werbung und Preisgelder steigen gemeinsam – das Gleichgewicht bleibt.
+const ECON_K = 1.5;
+for (const st of STAGES) { st.cost = Math.round(st.cost * ECON_K); st.rent = Math.round(st.rent * ECON_K); st.lineCost = Math.round(st.lineCost * ECON_K); }
+for (const u of Object.values(UPGRADES)) u.base = Math.round(u.base * ECON_K);
+for (const sg of Object.values(SEGMENTS)) sg.budget = Math.round(sg.budget * ECON_K);
+SEGMENTS.family.desc = 'Sicherheit, Verbrauch, Komfort, Preis · Budget bis ca. $82\'000';
+SEGMENTS.sport.desc = 'PS, Beschleunigung, Speed, Stil · Budget bis ca. $390\'000';
+SEGMENTS.hyper.desc = 'Leistung, Exklusivität, Luxus · Budget bis ca. $6,8 Mio.';
+for (const c of CAMPAIGNS) c.cost = Math.round(c.cost * ECON_K);
+for (const o of OPPONENTS) { o.fee = Math.round(o.fee * ECON_K); o.prize = Math.round(o.prize * ECON_K); }
 /* =============================================================================
    Teil 3: Spielzustand, Speichern, Werte-Berechnung (Motor/Auto), Fahrphysik
    ============================================================================= */
@@ -2103,7 +2198,7 @@ function newState(company) {
   const e1 = defaultEngine(); e1.id = 'e1';
   const m1 = defaultDesign(); m1.id = 'm1'; m1.stat = newModelStats(); m1.created = 0;
   const st = {
-    v: 1, company: company || 'Pixel Motors', money: 40000, gems: 50, level: 1, xp: 0, rp: 3, rep: 10, day: 0, speed: 1,
+    v: 1, company: company || 'Pixel Motors', money: 60000, gems: 50, level: 1, xp: 0, rp: 3, rep: 10, day: 0, speed: 1,
     techs: [], engines: [e1], models: [m1],
     draft: null, engDraft: null,
     factory: { stage: 0, lines: [newLine('m1')], speed: 0, wh: 0, qc: 0 },
@@ -2223,6 +2318,7 @@ function computeEngine(e) {
   // Kosten
   let cost = (T.cost + disp * T.cpl) * (isEV ? 1 : mat.cm) + ind.cost + exh.cost + nos.cost + (isEV ? (motors - 1) * 3500 : gears * 250) + (HK ? HK.cost : 0) + (ER ? ER.cost : 0);
   if (isHy) cost += 2500;
+  cost *= ECON_K;
   const key = engKey(e);
   return {
     key, ps, nm: Math.round(tqPeak), red, idle, weight: Math.round(weight), cons, rel, cost: Math.round(cost), torque, peakU: bestU,
@@ -2271,7 +2367,7 @@ function computeCar(d, engOverride) {
   const costMul = 1 + bonus('costMul') + modSum('cost');
   const partsCost = sp.cost + lip.cost + sk.cost + df.cost + (rim.cost + tire.cost + tt.cost) * 4 + paint.cost + tier.cost + seat.cost + steer.cost + dash.cost
     + (cage ? 2500 : 0) + (I.ambient !== 'none' ? 400 : 0) + (d.stripe !== 'none' ? 250 : 0) + (d.sticker !== 'none' ? 150 : 0) + kit.cost + (glow ? 600 : 0) + (d.banner ? 80 : 0);
-  const prodCost = Math.round((B.cost + E.cost + partsCost) * costMul);
+  const prodCost = Math.round(((B.cost + partsCost) * ECON_K + E.cost) * costMul);   // E.cost ist schon umgerechnet
   const car = {
     tc: has('tun_tc2') ? 1.01 : has('tun_tc') ? 1.05 : E.isEV ? 1.04 : 1.15, kgps: E.ps ? weight / E.ps : 99,
     B, E, weight, mass: weight + 75, ps: E.ps, nm: E.nm, cd, area: B.area, cl, grip, drive, wd, comfort, safety, rel, style, cons,
@@ -4616,7 +4712,7 @@ function bestPrice(m) {
   return best;
 }
 function staffCount() { return STAGES[S.factory.stage].staff + (S.factory.lines.length - 1) * 3; }
-function monthlyCost() { return STAGES[S.factory.stage].rent + staffCount() * WAGE + S.factory.lines.length * 300 + (typeof marketsMonthly === 'function' ? marketsMonthly() : 0); }
+function monthlyCost() { return STAGES[S.factory.stage].rent + (staffCount() * WAGE + S.factory.lines.length * 300) * ECON_K + (typeof marketsMonthly === 'function' ? marketsMonthly() : 0); }
 
 // ---------- Produktion (läuft kontinuierlich in Spieltagen) ----------
 function tickProduction(dtDays) {
@@ -5705,9 +5801,9 @@ TABS.interior = {
     const iw = tier.w + SEATS[I.seats].w + DASHES[I.dash].w + (I.cage ? 28 : 0);
     el.innerHTML = `
     <h2 class="title">${ico('seat', 'big')} Interieur – ${esc(d.name)}</h2>
-    <div class="row">
-      <div class="col" style="flex:1 1 470px">
-        <div class="panel dark" style="padding:6px"><canvas id="cockpitcv" width="192" height="108" class="cv"></canvas></div>
+    <div class="row gdes">
+      <div class="col gl">
+        <div class="panel dark gprev" style="padding:6px"><canvas id="cockpitcv" width="192" height="108" class="cv"></canvas></div>
         <div class="panel"><h3>${ico('market')}Interieur-Werte</h3>
           <div class="stat"><span>Komfort Auto</span>${barHTML(car.comfort, 100)}<span>${car.comfort}</span></div>
           <div class="stat"><span>Gewicht Interieur</span><span></span><span>${iw >= 0 ? '+' : ''}${iw} kg</span></div>
@@ -5721,7 +5817,7 @@ TABS.interior = {
           ${editModel() ? `<div class="gstate good">${ico('check')} Wird automatisch gespeichert.</div>` : `<div class="gstate warn">Neues Auto – noch nicht entwickelt.</div>`}
         </div>
       </div>
-      <div class="col" style="flex:1 1 340px">
+      <div class="col gr">
         <div class="panel"><h3>${ico('level')}Interieur-Stufe</h3>
           ${optBtns('itier', 'tier', Object.entries(INT_TIERS).map(([k, t]) => [k, t.name, t.tech]), I.tier)}
           <div class="hint">Die Stufe setzt passende Teile – du kannst sie danach einzeln ändern.</div>
@@ -7462,7 +7558,7 @@ function authorityRecall(m) {
 const FAIR_NAMES = ['Pixelburg Motor Show', 'Neon Auto Salon', 'Alpen-Automesse', 'Küsten-Motorshow'];
 const FAIR_EVERY = 120;
 const BOOTHS = { s: { name: 'Kleiner Stand', mul: 1, bonus: 0 }, m: { name: 'Mittlerer Stand', mul: 3, bonus: 10 }, l: { name: 'Grosser Stand mit Show', mul: 8, bonus: 22 } };
-const boothCost = k => Math.round((6000 + S.level * 1800) * BOOTHS[k].mul / 500) * 500;
+const boothCost = k => Math.round((6000 + S.level * 1800) * ECON_K * BOOTHS[k].mul / 500) * 500;
 function fairState() { S.fair = S.fair || { next: Math.max(60, S.day + 45), n: 0, booked: null, last: null }; return S.fair; }
 const fairName = () => FAIR_NAMES[fairState().n % FAIR_NAMES.length];
 /** Wie sehr begeistert ein Modell auf der Messe? (Stil, beste Kundenwertung, Neuheit, Bewertungen, Stand) */
@@ -9431,6 +9527,7 @@ function buildRaceDOM() {
   el.innerHTML = `
     <div class="rstage">
       <canvas id="racecv" width="${RW_}" height="${RH_}"></canvas>
+      <div class="rmsg" id="rmsg"></div>
       <button class="rmenu" id="rmenu" title="Menü">≡</button>
       <div class="rpanel hidden" id="rpanel"><div class="hf">${esc(R.cfg.player.name)} vs ${esc(R.cfg.opp.name)} · ${D}</div>
         <button class="btn sm gray" id="rmute">${R.muted ? 'Ton an' : 'Ton aus'}</button><button class="btn sm red" id="rquit">Aufgeben</button></div>
@@ -9478,7 +9575,17 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { if (RACE && RACE.cruise) { cruiseKey(e, false); return; } if (RACE && RACE_KEYS[e.key]) { RACE.inp[RACE_KEYS[e.key]] = false; e.preventDefault(); } });
 
-function raceMsg(txt, col = '#ffcd75', dur = 1.2) { RACE.msg = txt; RACE.msgC = col; RACE.msgT = dur; }
+function raceMsg(txt, col = '#ffcd75', dur = 1.2) { RACE.msg = txt; RACE.msgC = col; RACE.msgT = dur; RACE._msgSeq = (RACE._msgSeq || 0) + 1; }
+/** Meldung als saubere Einblendung über dem Bild (moderne Schrift, kurze Animation) statt Pixeltext im Bild */
+function raceMsgDOM(R) {
+  const el = $('#rmsg'); if (!el) return;
+  const show = R.msgT > 0 && R.msg;
+  if (show && el._seq !== R._msgSeq) {
+    el._seq = R._msgSeq; el.textContent = String(R.msg).replace(/ - /g, ' · ');
+    el.style.setProperty('--mc', R.msgC || '#ffcd75'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  }
+  el.classList.toggle('vis', !!show);
+}
 function raceStage() {
   const R = RACE; if (!R || R.phase !== 'prestage') return;
   R.phase = 'staging'; R.stageT = R.t; R.inp.burnout = false;
@@ -9767,7 +9874,7 @@ function drawRace() {
   if (!R.cruise) drawTreeHUD(ctx);
   drawHUD(ctx);
   // Meldungen
-  if (R.msgT > 0 && R.msg) { const sc = R.msg.length > 12 ? 2 : 3; cxText(ctx, R.msg, RW_ / 2, 62, R.msgC, sc, 'c', '#000'); }
+  raceMsgDOM(R);
 }
 
 function drawRaceCar(ctx, who, v, frontX, groundY) {
@@ -10095,7 +10202,7 @@ function showRaceResult() {
   };
   const pills = [];
   if (newRec) pills.push(['trophy', 'Neue Bestzeit auf dieser Strecke!', 'g']);
-  if (win) { if (cfg.prize) pills.push(['money', '+' + fmtMoney(cfg.prize), 'g']); pills.push(['level', '+' + cfg.xp + ' XP', 'g']); if (cfg.rep) pills.push(['rep', '+' + cfg.rep + ' Ruf', 'g']); }
+  if (win) { if (cfg.prize) pills.push(['money', `+<b data-count="${cfg.prize}" data-money="1">${fmtMoney(cfg.prize)}</b>`, 'g']); pills.push(['level', `+<b data-count="${cfg.xp}">${cfg.xp}</b> XP`, 'g']); if (cfg.rep) pills.push(['rep', '+' + cfg.rep + ' Ruf', 'g']); }
   else pills.push(['level', '+' + Math.round(cfg.xp * 0.25) + ' XP fürs Mitmachen', '']);
   if (p.launchQ) pills.push(['race', 'Start: ' + ({ perfect: 'perfekt', high: 'zu viel Gas', low: 'zu wenig Drehzahl' })[p.launchQ], p.launchQ === 'perfect' ? 'g' : 'y']);
   if (p.shifts.length) pills.push(['star', `Perfekt geschaltet: ${perf} / ${p.shifts.length}`, perf === p.shifts.length ? 'g' : '']);
@@ -10104,6 +10211,7 @@ function showRaceResult() {
     <div class="rr-head ${win ? 'win' : 'lose'}">${win ? 'SIEG!' : 'NIEDERLAGE'}${mg != null && !p.foul && !o.foul ? `<small>${win ? 'vorne' : 'hinten'} um ${Math.abs(mg).toFixed(3)} s${R.photo ? ' · FOTOFINISH' : ''}</small>` : ''}</div>
     ${p.blown ? '<div class="bad" style="margin:4px;text-align:center">💥 MOTORSCHADEN – ausgeschieden! Der Wagen hat 15 % Zustand verloren.</div>' : ''}
     <div class="rr-vs">${side('p', true)}<div class="rr-x">VS</div>${side('o', false)}</div>
+    ${rrCompareHTML(R)}
     <div class="rr-pills">${pills.map(([ic, txt, c], i) => `<span class="rr-pill ${c}" style="animation-delay:${0.25 + i * 0.18}s">${ico(ic)} ${txt}</span>`).join('')}</div>
     ${cfg.oppId && OPP_INFO[cfg.oppId] ? `<div class="flex rr-quote">${faceImg(cfg.oppId, 34)}<i>„${esc(oppQuote(cfg.oppId, win ? 'lose' : 'win'))}“</i></div>` : ''}
     <div class="rr-extra">${ghostTxt}${wearTxt}</div>${leagueTxt}${careerTxt}
@@ -10111,6 +10219,7 @@ function showRaceResult() {
     ${(R.shareCode = typeof gduelCode === 'function' ? gduelCode(R) : null) ? `<div class="flex" style="justify-content:center;margin:4px 0"><button class="btn yellow" data-act="gduelShare">${ico('race')} Als Geister-Duell teilen</button></div>` : ''}
     <div class="flex rr-btns"><button class="btn green big ${cfg.league ? 'hidden' : ''}" id="rr-again">Nochmal${cfg.fee ? ' (' + fmtMoney(cfg.fee) + ')' : ''}</button><span class="sp"></span><button class="btn gray big" id="rr-back">Weiter</button></div></div>`;
   $('#race').appendChild(box);
+  rrCountUp(box);
   $('#rr-back').onclick = () => endRace(false);
   $('#rr-again').onclick = () => {
     if (S.money < cfg.fee) { toast('Zu wenig Geld für das Startgeld.', 'bad'); return; }
@@ -10183,6 +10292,32 @@ function drawChute(ctx, rec, v, rearX, groundY) {
   }
 }
 /** Zeitzettel wie an echten Dragstrips */
+/** Vergleich Du gegen Gegner: pro Wert ein Balken, der bessere Wert leuchtet */
+function rrCompareHTML(R) {
+  const p = R.p, o = R.o, D = R.D, rows = [];
+  const add = (label, a, b, unit, lowerBetter, dec) => { if (a == null || b == null || !isFinite(a) || !isFinite(b)) return; rows.push({ label, a, b, unit, lowerBetter, dec }); };
+  if (!p.foul && !o.foul) add('Reaktion', p.react, o.react, 's', true, 3);
+  if (D >= 201) add('1/8 Meile', p.t18, o.t18, 's', true, 2);
+  add(D >= 402 ? (D > 403 ? distOf(R.cfg.dist).short : '1/4 Meile') : 'Ziel', p.et, o.et, 's', true, 3);
+  add('Endtempo', p.trap, o.trap, 'km/h', false, 0);
+  if (!rows.length) return '';
+  return `<div class="rr-cmp"><div class="rr-cmph"><span>DU</span><span></span><span>GEGNER</span></div>${rows.map(r => {
+    const pw = r.lowerBetter ? r.a <= r.b : r.a >= r.b, mx = Math.max(r.a, r.b) || 1;
+    const fa = r.lowerBetter ? Math.min(r.a, r.b) / r.a : r.a / mx, fb = r.lowerBetter ? Math.min(r.a, r.b) / r.b : r.b / mx;
+    const v = x => x.toFixed(r.dec) + (r.unit === 's' ? ' s' : ' ' + r.unit);
+    return `<div class="rr-row"><div class="rr-bar l ${pw ? 'best' : ''}"><i style="width:${Math.round(fa * 100)}%"></i><b>${v(r.a)}</b></div>
+      <div class="rr-lab">${r.label}</div><div class="rr-bar r ${!pw ? 'best' : ''}"><i style="width:${Math.round(fb * 100)}%"></i><b>${v(r.b)}</b></div></div>`;
+  }).join('')}</div>`;
+}
+/** Belohnungen zählen hoch */
+function rrCountUp(root) {
+  root.querySelectorAll('[data-count]').forEach((el, i) => {
+    const end = +el.dataset.count, money = !!el.dataset.money, t0 = performance.now() + 350 + i * 180, dur = 900;
+    const tick = now => { const u = clamp((now - t0) / dur, 0, 1), e = 1 - Math.pow(1 - u, 3), v = Math.round(end * e);
+      el.textContent = money ? fmtMoney(v) : String(v); if (u < 1 && el.isConnected) requestAnimationFrame(tick); };
+    el.textContent = money ? fmtMoney(0) : '0'; requestAnimationFrame(tick);
+  });
+}
 function timeslipHTML(R, win, mg) {
   const p = R.p, o = R.o, D = R.D;
   const f3 = v => v != null ? v.toFixed(3) : '—', kmh = v => v ? Math.round(v) + '' : '—';
@@ -12611,10 +12746,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 18;
+const NEWS_VER = 19;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Neuer Look überall', 'Menüs, Knöpfe, Karten und Fenster im modernen Stil mit klarer Schrift. Im Designer bleibt die linke Seite stehen, nur die Teile-Auswahl scrollt.')}
+    ${li('Rennen: Meldungen & Ergebnis', 'Meldungen wie „PERFEKTER START“ erscheinen als saubere Einblendung. Das Ergebnis zeigt dich und den Gegner Wert für Wert (Reaktion, 1/8, Ziel, Endtempo), Geld und XP zählen hoch.')}
+    ${li('Satterer Motorsound', 'Tiefes Grundbrummen, Getriebe-Heulen, Turbo-„Pssht“ beim Gaswegnehmen und Auspuff-Knallen im Schiebebetrieb.')}
+    ${li('Preise näher an echten Autos', 'Autos, Kundenbudgets, Löhne, Miete, Ausbau, Werbung und Preisgelder sind 1,5-mal so hoch – das Spiel bleibt gleich fair.')}
     ${li('Neues Renn-Cockpit', 'Alles im Bild: Drehzahlmesser und Tacho unten in der Mitte, Kupplung und Bremse unten links, Gas unten rechts, + und − neben den Instrumenten (Seite in den Einstellungen wählbar). STAGE gibt es nur bis zum Staging. Burnout = Bremse halten + Gas. Menü (≡) oben rechts.')}
     ${li('Echte Fahrphysik', 'Gewichte, Höchstgeschwindigkeiten und Beschleunigung wie bei echten Autos: Ein Kompakter mit 125 PS wiegt ~1050 kg und braucht ~9 s auf 100. Ein GTI, eine Supra, ein 911 oder ein Aventador mit echten Daten fahren im Spiel fast exakt ihre echten Viertelmeilen-Zeiten. ESP ist jetzt serienmässig (Forschung macht es besser).')}
     ${li('Grafikstil „Realistisch“', 'Autos mit weichen Lack-Verläufen statt Pixelstufen, geglätteten Kanten, weichen Schatten und Objektiv-Vignette im Rennen.')}
@@ -14045,10 +14184,10 @@ const BOSSES = [
   { id: 'b_nico', name: 'Neon Nico', brand: 'Mazu Kreisel', track: 'night', dist: 'quarter', lvl: 6, react: [0.15, 0.28], skill: 0.7, prize: 35000, gems: 20, xp: 320,
     design: oppDesign('sport', 'rx7', '#5d275d', '#73eff7', { sticker: 'fade', rim: 'star', rimColor: '#73eff7', tire: 5, ride: -4, glow: '#73eff7', spoiler: 'gt', kit: 'wide' }), engine: oppEngine('rotary', 1.4, 'super', 'alu', 6),
     face: { skin: '#e0a882', hair: '#73eff7', style: 'slick', shirt: '#5d275d', glasses: 'sun' }, hi: 'Die Nacht ist mein Revier. Der Kreiskolben singt nur für mich.', lose: 'Mein Rotor… Am Flugplatz wartet der Captain.', win: 'Zu langsam für die Neonlichter.' },
-  { id: 'b_kurt', name: 'Captain Kurt', brand: 'Falcon GT40', track: 'airfield', dist: 'half', lvl: 8, react: [0.14, 0.26], skill: 0.75, prize: 60000, gems: 25, xp: 420,
+  { id: 'b_kurt', name: 'Captain Kurt', brand: 'Falcon LM40', track: 'airfield', dist: 'half', lvl: 8, react: [0.14, 0.26], skill: 0.75, prize: 60000, gems: 25, xp: 420,
     design: oppDesign('super', 'fordgt', '#f4f4f4', '#3b5dc9', { stripe: 'racing', rim: 'dishmesh', tire: 6, ride: -2, spoiler: 'gt', number: 40, numStyle: 'circle' }), engine: oppEngine('v8', 3.5, 'none', 'alu', 6),
     face: { skin: '#f0c0a0', hair: '#94b0c2', style: 'cap', cap: '#3b5dc9', shirt: '#f4f4f4', glasses: 'sun' }, hi: 'Auf der Startbahn hebe ich ab – du bleibst am Boden.', lose: 'Gelandet. Auf Samui fährt Lek, die ist gnadenlos.', win: 'Tower an Rookie: Landeerlaubnis verweigert.' },
-  { id: 'b_lek', name: 'Lamai Lek', brand: 'Toyota-Style Turbo', track: 'samui', dist: 'quarter', lvl: 10, react: [0.13, 0.24], skill: 0.8, prize: 90000, gems: 30, xp: 520,
+  { id: 'b_lek', name: 'Lamai Lek', brand: 'Tokai Turbo', track: 'samui', dist: 'quarter', lvl: 10, react: [0.13, 0.24], skill: 0.8, prize: 90000, gems: 30, xp: 520,
     design: oppDesign('sport', 'supra', '#ef7d57', '#1a1c2c', { sticker: 'diagonal', rim: 'forged', rimColor: '#1a1c2c', tire: 6, ride: -3, spoiler: 'swan', lip: 'carbon' }), engine: oppEngine('i6', 3.9, 'none', 'alu', 6),
     face: { skin: '#c89070', hair: '#1a1c2c', style: 'bob', shirt: '#ef7d57', glasses: false }, hi: 'Willkommen auf der Insel. Hier fährt man schnell oder gar nicht.', lose: 'Gut gefahren! In Japan wartet Yuki – die Beste.', win: 'Geh lieber an den Strand, Tourist.' },
   { id: 'b_yuki', name: 'Yuki Tanaka', brand: 'Nissun R-Spec', track: 'japan', dist: 'quarter', lvl: 12, react: [0.12, 0.22], skill: 0.85, prize: 140000, gems: 35, xp: 640,
@@ -15561,6 +15700,70 @@ function raceGrade(ctx) {
   }
   ctx.drawImage(_gradeCv, 0, 0, RW_, 126);
 }
+
+// ---------- 14) Höhe von Kopfzeile/Menü merken (für die stehende linke Spalte im Designer) ----------
+function setChrome() { const c = $('#content'); if (c) document.documentElement.style.setProperty('--chrome', Math.round(c.getBoundingClientRect().top + 18) + 'px'); }
+window.addEventListener('resize', () => setTimeout(setChrome, 50));
+{ const _rt2 = renderTab; renderTab = function (keep) { _rt2(keep); try { setChrome(); } catch (e) { /* egal */ } }; }
+
+// ---------- 15) Motorsound mit mehr Tiefe: Grundbrummen, Getriebe-Heulen, Turbo-Abblasen, Auspuff-Knallen im Schiebebetrieb ----------
+{
+  const _mv = makeVoice;
+  makeVoice = function (car, eng, vol, pan) {
+    const V = _mv(car, eng, vol, pan);
+    if (V.ev || !AUD) return V;
+    try {
+      const o = AUD.createOscillator(), g = AUD.createGain(); o.type = 'sine'; g.gain.value = 0; o.connect(g); g.connect(V.out); o.start(); V.nodes.push(o); V.sub = { o, g };
+      const w = AUD.createOscillator(), wf = AUD.createBiquadFilter(), wg = AUD.createGain(); w.type = 'triangle'; wf.type = 'bandpass'; wf.Q.value = 6; wg.gain.value = 0;
+      w.connect(wf); wf.connect(wg); wg.connect(V.out); w.start(); V.nodes.push(w); V.whine = { o: w, f: wf, g: wg };
+    } catch (e) { /* ohne Zusatz-Klang */ }
+    return V;
+  };
+  const blowOff = () => {
+    try {
+      const s = AUD.createBufferSource(), f = AUD.createBiquadFilter(), g = AUD.createGain(), now = AUD.currentTime;
+      s.buffer = noiseBuffer(); f.type = 'highpass'; f.frequency.value = 1700; g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.13, now + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      s.connect(f); f.connect(g); g.connect(AUD.destination); s.start(now); s.stop(now + 0.4);
+    } catch (e) { /* egal */ }
+  };
+  const _vu = voiceUpdate;
+  voiceUpdate = function (V, veh, thr, mute, now) {
+    _vu(V, veh, thr, mute, now);
+    if (V.ev || !V.sub) return;
+    const E = veh.c.E, rpm = veh.rpm, u = rpm / E.red, fire = Math.max(18, rpm / 60 * Math.max(2, V.cyl / 2)), v = veh.v || 0;
+    V.sub.o.frequency.setTargetAtTime(fire * 0.5, now, 0.03); V.sub.g.gain.setTargetAtTime(0.2 * (0.35 + thr * 0.65), now, 0.06);   // Tiefe
+    const wf = 260 + v * 30;
+    V.whine.o.frequency.setTargetAtTime(wf, now, 0.05); V.whine.f.frequency.setTargetAtTime(wf, now, 0.05); V.whine.g.gain.setTargetAtTime(Math.min(0.045, v * 0.0011) * (0.45 + thr * 0.55), now, 0.08);
+    const lt = V._lt == null ? thr : V._lt; V._lt = thr;
+    if (!mute && /turbo|twin|quad|eturbo|twincharge/.test(V.ind) && lt > 0.6 && thr < 0.25 && (veh.boost || 0) > 0.3) blowOff();
+    if (!mute && thr < 0.1 && u > 0.55 && Math.random() < 0.05) popSound(0.07 + Math.random() * 0.06, 420 + Math.random() * 520);
+  };
+}
+
+// ---------- 16) Handy: Vibration (wo das Gerät es kann), automatische Grafikstufe bei Rucklern ----------
+const buzz = p => { try { if (navigator.vibrate && SET.vibe !== false) navigator.vibrate(p); } catch (e) { /* egal */ } };
+{ const _rs = raceShift; raceShift = function (dir) { const R = RACE, g0 = R && R.pv.gear; const r = _rs(dir); if (R && R.pv.gear !== g0) buzz(R.pv.lastShift === 'perfect' ? [8, 30, 8] : 10); return r; }; }
+{ const _rn = raceNos; raceNos = function () { const R = RACE, had = R && R.pv.nosT > 0; const r = _rn(); if (R && !had && R.pv.nosT > 0) buzz([20, 20, 40]); return r; }; }
+{ const _rm = raceMsg; raceMsg = function (txt, col, dur) { _rm(txt, col, dur); if (/START|FRÜHSTART|MOTORSCHADEN|SCHALLMAUER/i.test(String(txt))) buzz(/FRÜH|SCHADEN/.test(txt) ? [40, 40, 40] : 25); }; }
+{
+  const _dr = drawRace; let acc = 0, n = 0, last = 0;
+  drawRace = function () {
+    const now = performance.now();
+    if (RACE && !RACE.manual && last && now - last < 200 && !document.hidden) {
+      acc += now - last; n++;
+      if (n >= 300) { const avg = acc / n; acc = 0; n = 0;
+        if (avg > 27 && SET.gfx !== 'low' && !SET.gfxManual) { SET.gfx = 'low'; saveSettings(); toast(`${ico('check')} Grafik automatisch auf <b>Niedrig</b> gestellt, damit es flüssig läuft (änderbar in den Einstellungen).`, 'good', 5000); } }
+    } else { acc = 0; n = 0; }
+    last = now; _dr();
+  };
+}
+
+// ---------- 17) Preise ×1,5 auch für später definierte Geldwerte ----------
+for (const K of Object.values(MARKETS)) { K.open = Math.round(K.open * ECON_K); K.month = Math.round(K.month * ECON_K); }
+for (const T of LEAGUE_TIERS) { T.prize = Math.round(T.prize * ECON_K); T.sponsor = Math.round(T.sponsor * ECON_K); }
+for (const b of BOSSES.concat(typeof WM !== 'undefined' ? WM : [])) { if (b.prize) b.prize = Math.round(b.prize * ECON_K); if (b.fee) b.fee = Math.round(b.fee * ECON_K); }
+for (const G of GOALS) if (G.r && G.r.money) G.r.money = Math.round(G.r.money * ECON_K);
+if (typeof CRATE_ENGINES !== 'undefined') for (const C of CRATE_ENGINES) if (C.price) C.price = Math.round(C.price * ECON_K);
 /* =============================================================================
    Teil 12: Start, Hauptschleife, Autospeichern
    ============================================================================= */

@@ -42,7 +42,7 @@ function bestPrice(m) {
   return best;
 }
 function staffCount() { return STAGES[S.factory.stage].staff + (S.factory.lines.length - 1) * 3; }
-function monthlyCost() { return STAGES[S.factory.stage].rent + staffCount() * WAGE + S.factory.lines.length * 300 + (typeof marketsMonthly === 'function' ? marketsMonthly() : 0); }
+function monthlyCost() { return STAGES[S.factory.stage].rent + (staffCount() * WAGE + S.factory.lines.length * 300) * ECON_K + (typeof marketsMonthly === 'function' ? marketsMonthly() : 0); }
 
 // ---------- Produktion (läuft kontinuierlich in Spieltagen) ----------
 function tickProduction(dtDays) {

@@ -14,3 +14,15 @@ const REAL_BODY_W = {
 for (const [k, w] of Object.entries(REAL_BODY_W)) if (BODIES[k]) BODIES[k].w = w;
 // Luftwiderstand inkl. Kühlluft, Räder und Spiegel (echte Autos verlieren bei Tempo mehr als die reine cW-Fläche)
 const AERO_K = 1.25;
+
+// ---------- Preise näher an echten Autos (halber Schritt: alles Geld × 1,5) ----------
+// Autos, Kundenbudgets, Löhne, Miete, Ausbau, Werbung und Preisgelder steigen gemeinsam – das Gleichgewicht bleibt.
+const ECON_K = 1.5;
+for (const st of STAGES) { st.cost = Math.round(st.cost * ECON_K); st.rent = Math.round(st.rent * ECON_K); st.lineCost = Math.round(st.lineCost * ECON_K); }
+for (const u of Object.values(UPGRADES)) u.base = Math.round(u.base * ECON_K);
+for (const sg of Object.values(SEGMENTS)) sg.budget = Math.round(sg.budget * ECON_K);
+SEGMENTS.family.desc = 'Sicherheit, Verbrauch, Komfort, Preis · Budget bis ca. $82\'000';
+SEGMENTS.sport.desc = 'PS, Beschleunigung, Speed, Stil · Budget bis ca. $390\'000';
+SEGMENTS.hyper.desc = 'Leistung, Exklusivität, Luxus · Budget bis ca. $6,8 Mio.';
+for (const c of CAMPAIGNS) c.cost = Math.round(c.cost * ECON_K);
+for (const o of OPPONENTS) { o.fee = Math.round(o.fee * ECON_K); o.prize = Math.round(o.prize * ECON_K); }

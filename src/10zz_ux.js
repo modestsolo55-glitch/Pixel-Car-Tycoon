@@ -298,3 +298,67 @@ function raceGrade(ctx) {
   }
   ctx.drawImage(_gradeCv, 0, 0, RW_, 126);
 }
+
+// ---------- 14) Höhe von Kopfzeile/Menü merken (für die stehende linke Spalte im Designer) ----------
+function setChrome() { const c = $('#content'); if (c) document.documentElement.style.setProperty('--chrome', Math.round(c.getBoundingClientRect().top + 18) + 'px'); }
+window.addEventListener('resize', () => setTimeout(setChrome, 50));
+{ const _rt2 = renderTab; renderTab = function (keep) { _rt2(keep); try { setChrome(); } catch (e) { /* egal */ } }; }
+
+// ---------- 15) Motorsound mit mehr Tiefe: Grundbrummen, Getriebe-Heulen, Turbo-Abblasen, Auspuff-Knallen im Schiebebetrieb ----------
+{
+  const _mv = makeVoice;
+  makeVoice = function (car, eng, vol, pan) {
+    const V = _mv(car, eng, vol, pan);
+    if (V.ev || !AUD) return V;
+    try {
+      const o = AUD.createOscillator(), g = AUD.createGain(); o.type = 'sine'; g.gain.value = 0; o.connect(g); g.connect(V.out); o.start(); V.nodes.push(o); V.sub = { o, g };
+      const w = AUD.createOscillator(), wf = AUD.createBiquadFilter(), wg = AUD.createGain(); w.type = 'triangle'; wf.type = 'bandpass'; wf.Q.value = 6; wg.gain.value = 0;
+      w.connect(wf); wf.connect(wg); wg.connect(V.out); w.start(); V.nodes.push(w); V.whine = { o: w, f: wf, g: wg };
+    } catch (e) { /* ohne Zusatz-Klang */ }
+    return V;
+  };
+  const blowOff = () => {
+    try {
+      const s = AUD.createBufferSource(), f = AUD.createBiquadFilter(), g = AUD.createGain(), now = AUD.currentTime;
+      s.buffer = noiseBuffer(); f.type = 'highpass'; f.frequency.value = 1700; g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.13, now + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      s.connect(f); f.connect(g); g.connect(AUD.destination); s.start(now); s.stop(now + 0.4);
+    } catch (e) { /* egal */ }
+  };
+  const _vu = voiceUpdate;
+  voiceUpdate = function (V, veh, thr, mute, now) {
+    _vu(V, veh, thr, mute, now);
+    if (V.ev || !V.sub) return;
+    const E = veh.c.E, rpm = veh.rpm, u = rpm / E.red, fire = Math.max(18, rpm / 60 * Math.max(2, V.cyl / 2)), v = veh.v || 0;
+    V.sub.o.frequency.setTargetAtTime(fire * 0.5, now, 0.03); V.sub.g.gain.setTargetAtTime(0.2 * (0.35 + thr * 0.65), now, 0.06);   // Tiefe
+    const wf = 260 + v * 30;
+    V.whine.o.frequency.setTargetAtTime(wf, now, 0.05); V.whine.f.frequency.setTargetAtTime(wf, now, 0.05); V.whine.g.gain.setTargetAtTime(Math.min(0.045, v * 0.0011) * (0.45 + thr * 0.55), now, 0.08);
+    const lt = V._lt == null ? thr : V._lt; V._lt = thr;
+    if (!mute && /turbo|twin|quad|eturbo|twincharge/.test(V.ind) && lt > 0.6 && thr < 0.25 && (veh.boost || 0) > 0.3) blowOff();
+    if (!mute && thr < 0.1 && u > 0.55 && Math.random() < 0.05) popSound(0.07 + Math.random() * 0.06, 420 + Math.random() * 520);
+  };
+}
+
+// ---------- 16) Handy: Vibration (wo das Gerät es kann), automatische Grafikstufe bei Rucklern ----------
+const buzz = p => { try { if (navigator.vibrate && SET.vibe !== false) navigator.vibrate(p); } catch (e) { /* egal */ } };
+{ const _rs = raceShift; raceShift = function (dir) { const R = RACE, g0 = R && R.pv.gear; const r = _rs(dir); if (R && R.pv.gear !== g0) buzz(R.pv.lastShift === 'perfect' ? [8, 30, 8] : 10); return r; }; }
+{ const _rn = raceNos; raceNos = function () { const R = RACE, had = R && R.pv.nosT > 0; const r = _rn(); if (R && !had && R.pv.nosT > 0) buzz([20, 20, 40]); return r; }; }
+{ const _rm = raceMsg; raceMsg = function (txt, col, dur) { _rm(txt, col, dur); if (/START|FRÜHSTART|MOTORSCHADEN|SCHALLMAUER/i.test(String(txt))) buzz(/FRÜH|SCHADEN/.test(txt) ? [40, 40, 40] : 25); }; }
+{
+  const _dr = drawRace; let acc = 0, n = 0, last = 0;
+  drawRace = function () {
+    const now = performance.now();
+    if (RACE && !RACE.manual && last && now - last < 200 && !document.hidden) {
+      acc += now - last; n++;
+      if (n >= 300) { const avg = acc / n; acc = 0; n = 0;
+        if (avg > 27 && SET.gfx !== 'low' && !SET.gfxManual) { SET.gfx = 'low'; saveSettings(); toast(`${ico('check')} Grafik automatisch auf <b>Niedrig</b> gestellt, damit es flüssig läuft (änderbar in den Einstellungen).`, 'good', 5000); } }
+    } else { acc = 0; n = 0; }
+    last = now; _dr();
+  };
+}
+
+// ---------- 17) Preise ×1,5 auch für später definierte Geldwerte ----------
+for (const K of Object.values(MARKETS)) { K.open = Math.round(K.open * ECON_K); K.month = Math.round(K.month * ECON_K); }
+for (const T of LEAGUE_TIERS) { T.prize = Math.round(T.prize * ECON_K); T.sponsor = Math.round(T.sponsor * ECON_K); }
+for (const b of BOSSES.concat(typeof WM !== 'undefined' ? WM : [])) { if (b.prize) b.prize = Math.round(b.prize * ECON_K); if (b.fee) b.fee = Math.round(b.fee * ECON_K); }
+for (const G of GOALS) if (G.r && G.r.money) G.r.money = Math.round(G.r.money * ECON_K);
+if (typeof CRATE_ENGINES !== 'undefined') for (const C of CRATE_ENGINES) if (C.price) C.price = Math.round(C.price * ECON_K);

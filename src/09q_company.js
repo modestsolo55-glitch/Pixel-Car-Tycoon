@@ -129,7 +129,7 @@ function authorityRecall(m) {
 const FAIR_NAMES = ['Pixelburg Motor Show', 'Neon Auto Salon', 'Alpen-Automesse', 'Küsten-Motorshow'];
 const FAIR_EVERY = 120;
 const BOOTHS = { s: { name: 'Kleiner Stand', mul: 1, bonus: 0 }, m: { name: 'Mittlerer Stand', mul: 3, bonus: 10 }, l: { name: 'Grosser Stand mit Show', mul: 8, bonus: 22 } };
-const boothCost = k => Math.round((6000 + S.level * 1800) * BOOTHS[k].mul / 500) * 500;
+const boothCost = k => Math.round((6000 + S.level * 1800) * ECON_K * BOOTHS[k].mul / 500) * 500;
 function fairState() { S.fair = S.fair || { next: Math.max(60, S.day + 45), n: 0, booked: null, last: null }; return S.fair; }
 const fairName = () => FAIR_NAMES[fairState().n % FAIR_NAMES.length];
 /** Wie sehr begeistert ein Modell auf der Messe? (Stil, beste Kundenwertung, Neuheit, Bewertungen, Stand) */
