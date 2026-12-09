@@ -273,28 +273,44 @@ function raceCarArgs(R, who, angle, braking) {
   return [d, { angle, brake: braking, lights: night, exh: eng.exh, brand: who === 'p' ? (R.cfg.player.brand || S.company) : R.cfg.opp.brand, sc: R.q || (SET.gfx !== 'low' ? 3 : 2) }];
 }
 
-// ---------- Pedale im Pixel-Stil (Gas, Bremse, Kupplung) + Seite der Schaltknöpfe ----------
+// ---------- Pedale (echte Alu-Pedale mit Gummistreifen) + Seite der Schaltknöpfe ----------
 const _pedalCache = {};
-/** Pedal als Pixelbild: Metallrahmen, Schachbrett-Gummi, farbiger Streifen unten */
+/** Pedal als Bild in hoher Auflösung: Halterarm, gebürstetes Aluminium, Gummistreifen, Bohrungen, farbige Leuchtkante */
 function pedalURL(kind) {
   if (_pedalCache[kind]) return _pedalCache[kind];
-  const gas = kind === 'gas', w = gas ? 22 : 28, h = gas ? 46 : 30;
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-  const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
-  const acc = { gas: '#38b764', brake: '#d82838', clutch: '#41a6f6' }[kind];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const corner = (x < 2 || x > w - 3) && (y < 2 || y > h - 3) && !((x === 1 || x === w - 2) && (y === 1 || y === h - 2));
-    if (corner) continue;
-    const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1 || ((x === 1 || x === w - 2) && (y === 1 || y === h - 2));
-    if (edge) { px(x, y, '#14141a'); continue; }
-    const frame = x < 3 || y < 3 || x > w - 4 || y > h - 4;
-    if (frame) { px(x, y, x < 3 || y < 3 ? '#c8ccd4' : '#6a7080'); continue; }
-    if (y > h - 7) { px(x, y, y === h - 7 ? '#14141a' : acc); continue; }
-    const ck = (Math.floor((x - 3) / 3) + Math.floor((y - 3) / 3)) % 2;
-    const shade = 1 - y / h * 0.25;
-    px(x, y, ck ? `rgb(${Math.round(240 * shade)},${Math.round(242 * shade)},${Math.round(246 * shade)})` : '#22232b');
+  const gas = kind === 'gas', W = gas ? 120 : 160, H = gas ? 280 : 190;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const acc = { gas: '#3ee07a', brake: '#ff3b4e', clutch: '#3ea8ff' }[kind];
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const top = gas ? 46 : 34, px = 8, pw = W - 16, ph = H - top - 8;
+  // Halterarm
+  const ag = g.createLinearGradient(W / 2 - 9, 0, W / 2 + 9, 0); ag.addColorStop(0, '#16181e'); ag.addColorStop(0.5, '#4a4f5c'); ag.addColorStop(1, '#16181e');
+  g.fillStyle = ag; rr(W / 2 - 9, 0, 18, top + 14, 6); g.fill();
+  // Schatten unter der Platte
+  g.fillStyle = 'rgba(0,0,0,0.45)'; rr(px + 3, top + 6, pw, ph, 16); g.fill();
+  // Platte: gebürstetes Aluminium
+  const pg = g.createLinearGradient(0, top, W, top + ph); pg.addColorStop(0, '#eef1f5'); pg.addColorStop(0.35, '#a9b0ba'); pg.addColorStop(0.6, '#d3d8df'); pg.addColorStop(1, '#6f7682');
+  g.fillStyle = pg; rr(px, top, pw, ph, 16); g.fill();
+  g.save(); rr(px, top, pw, ph, 16); g.clip();
+  for (let y = top; y < top + ph; y += 2) { g.fillStyle = `rgba(255,255,255,${(0.04 + 0.05 * Math.abs(Math.sin(y * 1.7))).toFixed(3)})`; g.fillRect(px, y, pw, 1); }
+  // Gummistreifen mit Lichtkante, dazwischen Bohrungen
+  const n = gas ? 7 : 4, m = 14, sh = gas ? 16 : 18, gap = (ph - 2 * m - n * sh) / (n - 1);
+  for (let i = 0; i < n; i++) {
+    const y = top + m + i * (sh + gap);
+    g.fillStyle = '#121318'; rr(px + 12, y, pw - 24, sh, sh / 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.16)'; rr(px + 14, y + 2, pw - 28, 3, 1.5); g.fill();
+    if (i < n - 1) for (let k = 0; k < (gas ? 2 : 3); k++) {
+      const hx = px + pw * (gas ? (k + 1) / 3 : (k + 1) / 4), hy = y + sh + gap / 2;
+      g.fillStyle = '#2a2d36'; g.beginPath(); g.arc(hx, hy, 3.6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(hx + 0.8, hy + 1.2, 1.6, 0, Math.PI * 2); g.fill();
+    }
   }
-  for (let x = 3; x < w - 3; x++) px(x, 3, 'rgba(255,255,255,0.5)');
+  g.restore();
+  // Rand: dunkle Kontur + helle Innenkante
+  g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,18,0.85)'; rr(px, top, pw, ph, 16); g.stroke();
+  g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,0.55)'; rr(px + 3, top + 3, pw - 6, ph - 6, 13); g.stroke();
+  // Leuchtkante unten in der Pedalfarbe
+  g.shadowColor = acc; g.shadowBlur = 10; g.fillStyle = acc; rr(px + 18, top + ph - 9, pw - 36, 4, 2); g.fill(); g.shadowBlur = 0;
   return (_pedalCache[kind] = c.toDataURL());
 }
 /** Pedal-Optik auf die Halte-Knöpfe legen und + / − auf die gewählte Seite setzen */
@@ -303,7 +319,8 @@ function pedalize(ctl) {
   ctl.classList.toggle('pl', SET.shiftPlus !== 'right');
   ctl.querySelectorAll('[data-hold=gas],[data-hold=brake],[data-hold=clutch]').forEach(b => {
     const k = b.dataset.hold; b.classList.add('pedal', 'ped-' + k); b.style.setProperty('--ped', `url(${pedalURL(k)})`);
-    b.innerHTML = `<span>${b.textContent}</span>`;
+    const label = b.textContent.trim(); b.setAttribute('aria-label', label); b.title = label;
+    b.innerHTML = `<span>${label}</span>`;
     b.addEventListener('pointerdown', () => { try { if (navigator.vibrate) navigator.vibrate(6); } catch (e) { /* egal */ } });
   });
 }
