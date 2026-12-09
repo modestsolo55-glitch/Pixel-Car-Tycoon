@@ -72,10 +72,10 @@ function dirtMsg(t, c = '#ffcd75', d = 1.4) { DIRT.msg = t; DIRT.msgC = c; DIRT.
 function dirtDOM() {
   let el = $('#race'); if (el) el.remove();
   el = document.createElement('div'); el.id = 'race'; el.className = 'dirtmode';
-  el.innerHTML = `<div class="rtop"><span class="hf" style="font-size:10px;color:var(--yellow)">${esc(DIRT.e.name)} · DIRT-TRACK · ${DIRT.T.name.toUpperCase()}</span><span class="sp"></span>
-      <button class="btn sm red" id="dq">Beenden</button></div>
-    <canvas id="racecv" width="320" height="180"></canvas>
-    <div class="rctl cr dirtctl"><button class="rbtn clutch" data-hold="brake">BREMSE</button><button class="rbtn gas" data-hold="gas">GAS</button></div>`;
+  el.innerHTML = `<div class="rstage"><canvas id="racecv" width="320" height="180"></canvas>
+    <button class="rmenu" id="rmenu" title="Menü">≡</button>
+    <div class="rpanel hidden" id="rpanel"><div class="hf">${esc(DIRT.e.name)} · DIRT-TRACK · ${DIRT.T.name.toUpperCase()}</div><button class="btn sm red" id="dq">Beenden</button></div>
+    <div class="rctl cr dirtctl"><button class="rbtn clutch" data-hold="brake">BREMSE</button><button class="rbtn gas" data-hold="gas">GAS</button></div></div>`;
   document.body.appendChild(el);
   $$('[data-hold]', el).forEach(b => {
     const k = b.dataset.hold;
@@ -86,6 +86,7 @@ function dirtDOM() {
   });
   pedalize($('.dirtctl', el));
   $('#dq').addEventListener('click', () => dirtEnd(true));
+  $('#rmenu').addEventListener('click', () => $('#rpanel').classList.toggle('hidden'));
 }
 function dirtKey(e, down) {
   if (!DIRT) return false;

@@ -9,7 +9,7 @@
 const SET_KEY = 'at_settings';
 const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { s = {}; } return Object.assign({ shake: true, ui: 100, startSpeed: 1, music: true, musicVol: 0.5, gfx: 'high' }, s); })();
 function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* egal */ } }
-function applySettings() { document.body.style.zoom = SET.ui === 100 ? '' : String(SET.ui / 100); document.body.classList.toggle('real', SET.style !== 'pixel'); }
+function applySettings() { document.body.style.zoom = SET.ui === 100 ? '' : String(SET.ui / 100); document.body.classList.add('real'); }
 const raceMuted = () => { try { return localStorage.getItem('at_mute') === '1'; } catch (e) { return false; } };
 
 function settingsHTML(inGame) {
@@ -20,7 +20,6 @@ function settingsHTML(inGame) {
     ${row('Soundeffekte', 'Klicks, Kasse, Level-Aufstieg', tog('setSfx', SFX.on))}
     ${row('Musik', 'Eigene Pixel-Musik: ruhig im Menü, treibend beim Cruisen, spannend im Rennen', tog('setMusic', SET.music !== false))}
     ${row('Musik-Lautstärke', '', opt('setMusicVol', SET.musicVol, [[0.25, 'Leise'], [0.5, 'Mittel'], [0.75, 'Laut'], [1, 'Voll']]))}
-    ${row('Grafikstil', 'Realistisch: weiche Lack-Verläufe, geglättete Kanten, weiche Schatten. Pixel: klassischer Pixel-Look', opt('setStyle', SET.style === 'pixel' ? 'pixel' : 'real', [['real', 'Realistisch'], ['pixel', 'Pixel']]))}
     ${row('Grafik', 'Niedrig: weniger Rauch, keine Spiegelungen und Licht-Effekte – für ältere Handys', opt('setGfx', SET.gfx, [['high', 'Hoch'], ['low', 'Niedrig']]))}
     ${row('Motorsound im Rennen', 'Motor, Turbo, NOS und Hupe beim Fahren', tog('setRaceSnd', !raceMuted()))}
     ${typeof soundTestHTML === 'function' ? soundTestHTML() : ''}
@@ -38,7 +37,6 @@ ACTIONS.setSfx = () => { SFX.on = !SFX.on; try { localStorage.setItem('at_sfx', 
 ACTIONS.setRaceSnd = () => { try { localStorage.setItem('at_mute', raceMuted() ? '0' : '1'); } catch (e) { /* egal */ } _setRefresh(); };
 ACTIONS.setMusic = () => { SET.music = SET.music === false; saveSettings(); _setRefresh(); };
 ACTIONS.setMusicVol = d => { SET.musicVol = +d.v; saveSettings(); _setRefresh(); };
-ACTIONS.setStyle = d => { SET.style = d.v === 'pixel' ? 'pixel' : 'real'; saveSettings(); applySettings(); _spriteCache.clear(); _layerCache.clear(); _thumbCache.clear(); _ttlCars = null; _setRefresh(); if (typeof S !== 'undefined' && S) rerender(); };
 ACTIONS.setGfx = d => { SET.gfx = d.v === 'low' ? 'low' : 'high'; SET.gfxManual = true; saveSettings(); _setRefresh(); };
 ACTIONS.setShiftSide = d => { SET.shiftPlus = d.v === 'right' ? 'right' : 'left'; saveSettings(); const c = $('#race .rctl'); if (c) c.classList.toggle('pl', SET.shiftPlus !== 'right'); _setRefresh(); };
 ACTIONS.setPrep = () => { SET.skipPrep = !SET.skipPrep; saveSettings(); _setRefresh(); };

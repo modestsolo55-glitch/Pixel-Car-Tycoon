@@ -39,7 +39,7 @@ function startCruise() {
   tipOnce('cruise2', '<b>Cruisen:</b> rechtes Pedal = Gas, linkes = Bremse, SPUR ↑↓ zum Ausweichen, <b>Zoom</b> oben für mehr Übersicht. Behalte den <b>Tank</b> im Blick!', 10000);
   R.pv.x = 0; R.pv.launched = true; R.pv.locked = false; R.ov.x = -1e6;
   R.inp.brake = false;
-  const top = $('#race .rtop .hf'); if (top) top.textContent = `${m.name} · CRUISEN · ${_raceBG.T.name}`;
+  const top = $('#race .rpanel .hf'); if (top) top.textContent = `${m.name} · CRUISEN · ${_raceBG.T.name}`;
   const q = $('#rquit'); if (q) { q.textContent = 'Beenden'; q.insertAdjacentHTML('beforebegin', '<button class="btn sm gray" id="cr-zoom">Zoom</button>'); $('#cr-zoom').addEventListener('click', cruiseZoom); }
   R.zoom = CRUISE_ZOOMS.includes(SET.cruiseZoom) ? SET.cruiseZoom : 0.85;
   const ctl = $('#race .rctl'); ctl.classList.add('cr');
@@ -59,7 +59,7 @@ function startCruise() {
   tap('cr-gu', () => cruiseShift(1)); tap('cr-gd', () => cruiseShift(-1));
   tap('cr-auto', cruiseAuto); tap('cr-horn', cruiseHorn); tap('rb-nos', raceNos);
   pedalize(ctl);
-  $('#rb-nos').disabled = !R.pc.nos;
+  if ($('#rb-nos')) $('#rb-nos').disabled = !R.pc.nos;
 }
 ACTIONS.cruise = () => startCruise();
 

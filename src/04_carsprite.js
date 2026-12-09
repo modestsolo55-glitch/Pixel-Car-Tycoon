@@ -40,7 +40,7 @@ function profileArr(points, L, sharp) {
 }
 
 /** Grafikstil der Autos: 'real' (weiche Verläufe, geglättete Kanten, weiche Schatten) oder 'pixel' */
-const carStyle = () => (typeof SET !== 'undefined' && SET.style === 'pixel') ? 'pixel' : 'real';
+const carStyle = () => 'real';   // immer realistisch (Nutzerwunsch)
 const CAR_SC = 3;                                         // HD: Autos in dreifacher Auflösung (feine Details)
 const _bodyCache = {};
 /** Karosserie-Definition mit Faktor Q skaliert (für HD-Sprites) */

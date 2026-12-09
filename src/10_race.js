@@ -216,7 +216,7 @@ function startRace(cfg) {
   const skill = cfg.opp.skill;
   const R = RACE = {
     cfg, pc, oc, pv: new Vehicle(pc), ov: new Vehicle(oc), phase: 'prestage', t: 0, D: distOf(cfg.dist).m,
-    inp: { gas: false, clutch: false, burnout: false }, greenT: null, treeT: null, parts: [], msg: 'BURNOUT? DANN STAGE!', msgT: 4, msgC: '#ffcd75', shake: 0,
+    inp: { gas: false, clutch: false, burnout: false }, greenT: null, treeT: null, parts: [], msg: 'BREMSE + GAS = BURNOUT · DANN STAGE', msgT: 4, msgC: '#ffcd75', shake: 0,
     p: { launchT: null, t100: null, t18: null, et: null, fin: null, trap: 0, foul: false, shifts: [] },
     o: { launchT: null, t100: null, t18: null, et: null, fin: null, trap: 0, foul: false },
     ai: { react: rand(cfg.opp.react[0], cfg.opp.react[1]), shiftU: clamp(0.92 + (Math.random() - 0.5) * (1 - skill) * 0.25, 0.75, 0.995),
@@ -320,19 +320,23 @@ function buildRaceDOM() {
   let el = $('#race'); if (el) el.remove();
   el = document.createElement('div'); el.id = 'race';
   const D = distOf(R.cfg.dist).short.toUpperCase();
+  const quote = R.cfg.oppId && OPP_INFO[R.cfg.oppId] ? `<div class="rquote" id="rquote">${faceImg(R.cfg.oppId, 28)}<span>„${esc(oppQuote(R.cfg.oppId, 'hi'))}“</span></div>` : '';
   el.innerHTML = `
-    <div class="rtop"><span class="hf" style="font-size:10px;color:var(--yellow)">${esc(R.cfg.player.name)} vs ${esc(R.cfg.opp.name)} · ${D}</span>
-      ${R.cfg.oppId && OPP_INFO[R.cfg.oppId] ? `<span class="rquote">${faceImg(R.cfg.oppId, 28)}<span>„${esc(oppQuote(R.cfg.oppId, 'hi'))}“</span></span>` : ''}<span class="sp"></span>
-      <button class="btn sm gray" id="rmute">${R.muted ? 'Ton an' : 'Ton aus'}</button><button class="btn sm red" id="rquit">Aufgeben</button></div>
-    <canvas id="racecv" width="${RW_}" height="${RH_}"></canvas>
-    <div class="rctl">
-      <button class="rbtn stage" id="rb-burn" data-hold="burnout">BURNOUT</button>
-      <button class="rbtn stage" id="rb-stage">STAGE</button>
-      <button class="rbtn clutch" data-hold="clutch">KUPPLUNG</button>
-      <button class="rbtn gas" data-hold="gas">GAS</button>
-      <button class="rbtn shift" id="rb-down">−</button>
-      <button class="rbtn shift" id="rb-up">+</button>
-      <button class="rbtn nos" id="rb-nos">NOS</button>
+    <div class="rstage">
+      <canvas id="racecv" width="${RW_}" height="${RH_}"></canvas>
+      <button class="rmenu" id="rmenu" title="Menü">≡</button>
+      <div class="rpanel hidden" id="rpanel"><div class="hf">${esc(R.cfg.player.name)} vs ${esc(R.cfg.opp.name)} · ${D}</div>
+        <button class="btn sm gray" id="rmute">${R.muted ? 'Ton an' : 'Ton aus'}</button><button class="btn sm red" id="rquit">Aufgeben</button></div>
+      ${quote}
+      <div class="rctl">
+        <button class="rbtn stage" id="rb-stage">STAGE ›</button>
+        <button class="rbtn clutch" data-hold="clutch">KUPPLUNG</button>
+        <button class="rbtn brake" data-hold="brake">BREMSE</button>
+        <button class="rbtn gas" data-hold="gas">GAS</button>
+        <button class="rbtn shift" id="rb-down">−</button>
+        <button class="rbtn shift" id="rb-up">+</button>
+        ${R.pc.nos ? '<button class="rbtn nos" id="rb-nos">NOS</button>' : ''}
+      </div>
     </div>`;
   document.body.appendChild(el);
   // Halte-Knöpfe (Maus & Touch)
@@ -346,15 +350,15 @@ function buildRaceDOM() {
   $('#rb-stage').addEventListener('click', raceStage);
   $('#rb-up').addEventListener('pointerdown', e => { e.preventDefault(); raceShift(1); });
   $('#rb-down').addEventListener('pointerdown', e => { e.preventDefault(); raceShift(-1); });
-  $('#rb-nos').addEventListener('pointerdown', e => { e.preventDefault(); raceNos(); });
+  if ($('#rb-nos')) $('#rb-nos').addEventListener('pointerdown', e => { e.preventDefault(); raceNos(); });
   $('#rquit').addEventListener('click', () => endRace(true));
+  $('#rmenu').addEventListener('click', () => $('#rpanel').classList.toggle('hidden'));
   $('#rmute').addEventListener('click', e => { RACE.muted = !RACE.muted; try { localStorage.setItem('at_mute', RACE.muted ? '1' : '0'); } catch (er) { /* egal */ } e.target.textContent = RACE.muted ? 'Ton an' : 'Ton aus'; });
-  $('#rb-nos').disabled = !R.pc.nos;
   pedalize($('#race .rctl'));
 }
 
 // ---------- Tastatur ----------
-const RACE_KEYS = { ' ': 'gas', Shift: 'clutch', b: 'burnout', B: 'burnout' };
+const RACE_KEYS = { ' ': 'gas', Shift: 'clutch', b: 'brake', B: 'brake', ArrowLeft: 'brake' };
 window.addEventListener('keydown', e => {
   if (!RACE || RACE.resultShown) return;
   if (RACE.cruise) { cruiseKey(e, true); return; }
@@ -371,7 +375,7 @@ function raceMsg(txt, col = '#ffcd75', dur = 1.2) { RACE.msg = txt; RACE.msgC = 
 function raceStage() {
   const R = RACE; if (!R || R.phase !== 'prestage') return;
   R.phase = 'staging'; R.stageT = R.t; R.inp.burnout = false;
-  $('#rb-burn').disabled = true; $('#rb-stage').disabled = true;
+  const sb = $('#rb-stage'); if (sb) sb.classList.add('gone'); const rq = $('#rquote'); if (rq) rq.classList.add('gone');
   raceMsg('KUPPLUNG + GAS: NADEL INS GRÜNE!', '#73eff7', 3);
 }
 function raceShift(dir) {
@@ -423,7 +427,8 @@ function raceStep(dt) {
   }
   if (R.phase === 'tree' && R.t >= R.greenT) R.phase = 'race';
   // --- Spieler ---
-  const I = R.inp, thr = throttleStep(R, dt, I.gas ? 1 : 0);
+  const I = R.inp; I.burnout = !!I.brake;                              // echt: Burnout = Bremse halten + Gas
+  const thr = throttleStep(R, dt, I.gas && !(pv.launched && I.brake) ? 1 : 0);
   if (!pv.launched) {
     const canLaunch = R.phase === 'tree' || R.phase === 'race';
     if (canLaunch && I.gas && !I.clutch) {
@@ -449,6 +454,7 @@ function raceStep(dt) {
     if (R.p.blown && !R.p.fin) { pv.step(dt, { thr: 0, clutch: true }); pv.v = Math.max(0, pv.v - 2.5 * dt); if (Math.random() < 0.5) emitSmoke('p', 2, true); }
     else if (R.p.fin) { pv.step(dt, { thr: 0, clutch: true }); pv.v = Math.max(0, pv.v - (chuteOpen(R.p) ? 13 : 7) * dt); }
     else { pv.step(dt, { thr, clutch: I.clutch }); if (pv.limiterT > 0 && pv.gear < R.pc.E.ratios.length) R.p.limT = (R.p.limT || 0) + dt; }   // Begrenzer im letzten Gang zählt nicht
+    if (I.brake && pv.v > 0) pv.v = Math.max(0, pv.v - (R.p.fin ? 4 : 9.5) * dt);                       // Bremse: ~1 g Verzögerung
     tireSmokeStep('p', pv, dt);
   }
   // --- KI ---
@@ -661,7 +667,7 @@ function drawRaceCar(ctx, who, v, frontX, groundY) {
   const R = RACE;
   const a = (((v.wheelAng % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2));
   const k16 = Math.floor(a / (Math.PI * 2) * 16) % 16;
-  const braking = !!(R.cruise ? (who === 'p' && R.inp.brake) : (!v.launched || (who === 'p' ? R.p.fin : R.o.fin)));
+  const braking = !!(R.cruise ? (who === 'p' && R.inp.brake) : (!v.launched || (who === 'p' ? R.p.fin || R.inp.brake : R.o.fin)));
   const [d, opt] = raceCarArgs(R, who, k16 / 16 * Math.PI * 2, braking);
   const night = opt.lights;
   const s = carLayers(d, opt);
@@ -809,43 +815,41 @@ function drawTreeHUD(ctx) {
 }
 
 const G_A0 = Math.PI * 0.8, G_A1 = Math.PI * 2.2;          // Skalenbereich der Rundinstrumente
-const HUD_RPM = { x: 34, r: 24 }, HUD_SPD = { x: RW_ - 34, r: 24 };
-/** Statische HUD-Ebene (Carbon, Skalen mit Zahlen, Rahmen) – einmal pro Rennen gezeichnet */
+// Instrumente sitzen IM Bild, unten in der Mitte (wie im Cockpit-Overlay eines Rennspiels)
+const HUD_RPM = { x: 133, r: 25 }, HUD_SPD = { x: 187, r: 25 }, HUD_CY = 152;
+/** Statische Instrumenten-Ebene (Zifferblätter mit Chromring, Skalen) – einmal pro Rennen gezeichnet */
 function buildHUDLayer(R) {
-  const c = R.pc, E = c.E, y0 = HUD_Y, cy = y0 + 28;
+  const c = R.pc, E = c.E, y0 = HUD_Y, cy = HUD_CY;
   const cv = document.createElement('canvas'); cv.width = RW_; cv.height = RH_ - y0;
-  const ctx = hdCtx(cv); ctx.translate(0, -y0);
-  ctx.fillStyle = '#14161f'; ctx.fillRect(0, y0, RW_, RH_ - y0);
-  ctx.fillStyle = '#0d0f1a'; ctx.fillRect(0, y0, RW_, 2); ctx.fillStyle = '#333c57'; ctx.fillRect(0, y0 + 2, RW_, 1);
-  ctx.fillStyle = '#1a1c28';
-  for (let y = y0 + 3; y < RH_; y += 2) for (let x = (y >> 1) % 2 * 2; x < RW_; x += 4) ctx.fillRect(x, y, 2, 1);
+  const ctx = hdCtx(cv, 3); ctx.translate(0, -y0);
   const face = (cx, r, max, redFrom, ticks, lab, label) => {
-    ctxDisc(ctx, cx, cy, r + 2, '#0d0f1a'); ctxDisc(ctx, cx, cy, r, '#1e2030'); ctxDisc(ctx, cx, cy, r - 1, '#05060c');
+    // Chromring mit Schatten, dann dunkles Zifferblatt mit leichtem Verlauf
+    ctxDisc(ctx, cx, cy + 1.5, r + 3, 'rgba(0,0,0,0.45)');
+    const g = ctx.createLinearGradient(cx, cy - r - 3, cx, cy + r + 3); g.addColorStop(0, '#e8ecf2'); g.addColorStop(0.5, '#7a808c'); g.addColorStop(1, '#2a2e38');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r + 2.5, 0, Math.PI * 2); ctx.fill();
+    const f = ctx.createRadialGradient(cx, cy - r * 0.4, 2, cx, cy, r); f.addColorStop(0, '#2a2e3c'); f.addColorStop(1, '#08090f');
+    ctx.fillStyle = f; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.lineCap = 'butt';
-    // roter Bereich
-    ctx.strokeStyle = '#b13e53'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, r - 2, G_A0 + (G_A1 - G_A0) * Math.min(1, redFrom / max), G_A1); ctx.stroke();
-    // Striche (gross) und Zwischenstriche
+    ctx.strokeStyle = '#c0283a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r - 2, G_A0 + (G_A1 - G_A0) * Math.min(1, redFrom / max), G_A1); ctx.stroke();
     for (let i = 0; i <= ticks * 2; i++) {
-      const f = i / (ticks * 2), a = G_A0 + (G_A1 - G_A0) * f, big = i % 2 === 0;
-      ctx.strokeStyle = f * max >= redFrom ? '#ff4b55' : '#f4f4f4'; ctx.lineWidth = big ? 1 : 0.5;
+      const fr = i / (ticks * 2), a = G_A0 + (G_A1 - G_A0) * fr, big = i % 2 === 0;
+      ctx.strokeStyle = fr * max >= redFrom ? '#ff5a64' : '#f0f2f6'; ctx.lineWidth = big ? 1 : 0.5;
       ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r - (big ? 5 : 3.5)), cy + Math.sin(a) * (r - (big ? 5 : 3.5))); ctx.lineTo(cx + Math.cos(a) * (r - 1.5), cy + Math.sin(a) * (r - 1.5)); ctx.stroke();
       const t = big ? lab(i / 2) : '';
-      if (t) cxText(ctx, t, cx + Math.cos(a) * (r - 10), cy + Math.sin(a) * (r - 10) - 1.75, f * max >= redFrom ? '#ff7b8a' : '#c8ccd4', 1, 'c');
+      if (t) cxText(ctx, t, cx + Math.cos(a) * (r - 10), cy + Math.sin(a) * (r - 10) - 1.75, fr * max >= redFrom ? '#ff8a92' : '#d8dce4', 1, 'c');
     }
     ctx.restore();
-    cxText(ctx, label, cx, cy + 15, '#566c86', 1, 'c');
+    cxText(ctx, label, cx, cy + 17, '#7a8498', 1, 'c');
+    // Glasreflex oben links
+    ctx.save(); ctx.globalAlpha = 0.08; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(cx - r * 0.3, cy - r * 0.45, r * 0.55, r * 0.28, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   };
   const redK = E.red / 1000, gMax = Math.ceil(redK + 0.5), stepR = gMax > 10 ? 2 : 1;
-  face(HUD_RPM.x, HUD_RPM.r, gMax, redK, gMax, i => i % stepR ? '' : String(i), 'X1000');
+  face(HUD_RPM.x, HUD_RPM.r, gMax, redK, gMax, i => i % stepR ? '' : String(i), 'RPM');
   const maxK = Math.max(200, Math.ceil((c.top + 20) / 50) * 50);
-  face(HUD_SPD.x, HUD_SPD.r, maxK, maxK * 2, 10, i => i % 2 ? '' : String(Math.round(maxK * i / 10)), 'KM/H');
-  // Anzeigefelder
-  ctx.fillStyle = '#05060c';
-  ctx.fillRect(140, y0 + 18, 40, 30); ctx.fillRect(90, y0 + 18, 46, 14); ctx.fillRect(184, y0 + 18, 46, 14);
-  ctx.fillRect(90, y0 + 42, 46, 5); ctx.fillRect(184, y0 + 40, 46, 9); ctx.fillRect(66, y0 + 48, 188, 5);
-  cxText(ctx, 'KM/H', 113, y0 + 34, '#566c86', 1, 'c');
-  cxText(ctx, 'ZEIT', 207, y0 + 34, '#566c86', 1, 'c');
-  ctx.fillStyle = '#38b764'; ctx.fillRect(92 + 6 * 9 - 3, y0 + 14, 3 * 9 + 2, 1);   // Markierung idealer Schaltbereich
+  const every = maxK >= 400 ? 4 : 2;
+  face(HUD_SPD.x, HUD_SPD.r, maxK, maxK * 2, 10, i => i % every ? '' : String(Math.round(maxK * i / 10)), 'KM/H');
+  // Gang-Anzeige zwischen den Instrumenten
+  ctx.fillStyle = '#0a0b12'; ctx.fillRect(150, 163, 20, 15); ctx.strokeStyle = '#4a5064'; ctx.lineWidth = 1; ctx.strokeRect(150.5, 163.5, 19, 14);
   return { cv, gMax, redK, maxK };
 }
 
@@ -854,76 +858,81 @@ function hudNeedle(ctx, cx, cy, r, f, col) {
   const a = G_A0 + (G_A1 - G_A0) * clamp(f, 0, 1.03), ca = Math.cos(a), sa = Math.sin(a);
   ctx.save(); ctx.lineCap = 'round';
   ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - ca * 3 + 0.5, cy - sa * 3 + 0.5); ctx.lineTo(cx + ca * (r - 3) + 0.5, cy + sa * (r - 3) + 0.5); ctx.stroke();
-  ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - ca * 3, cy - sa * 3); ctx.lineTo(cx + ca * (r - 3), cy + sa * (r - 3)); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx - ca * 3, cy - sa * 3); ctx.lineTo(cx + ca * (r - 3), cy + sa * (r - 3)); ctx.stroke();
   ctx.restore();
   ctxDisc(ctx, cx, cy, 2.5, '#c8ccd4'); ctxDisc(ctx, cx, cy, 1, '#566c86');
 }
 
-/** Cockpit-HUD: Drehzahlmesser, Tacho, Gang, Schaltlichter, NOS, Reifentemperatur */
+/** Vordergrund unter der Fahrbahn: Randstreifen und Bankett laufen mit (statt einer Anzeige-Leiste) */
+function drawRaceForeground(ctx, R) {
+  const y0 = HUD_Y, camX = R.pv.x - (R.cruise ? RW0 * 0.34 : 170) / PPM - (R.pv.camOff || 0);
+  const ao = -(((camX * PPM) % 64) + 64) % 64;
+  for (let x = Math.round(ao) - 64; x < RW0; x += 64) { ctx.drawImage(_raceBG.asph, x, y0, 64, 26); ctx.drawImage(_raceBG.asph, x, y0 + 26, 64, 28); }
+  ctx.fillStyle = 'rgba(6,8,14,0.5)'; ctx.fillRect(0, y0, RW0, RH_ - y0);
+  for (let i = Math.floor(camX / 2) - 1; i < camX / 2 + RW0 / PPM / 2 + 1; i++) {          // rot-weisser Randstein
+    const x = Math.round((i * 2 - camX) * PPM * 2) / 2; ctx.fillStyle = i % 2 ? '#d8dce4' : '#b8283a'; ctx.fillRect(x, y0, 2 * PPM, 3);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, y0 + 3, RW0, 2);
+  if (_raceBG.T.night) { ctx.fillStyle = 'rgba(4,6,20,0.35)'; ctx.fillRect(0, y0, RW0, RH_ - y0); }
+}
+
+/** Cockpit-Anzeigen im Bild: Drehzahlmesser, Tacho, Gang, Schaltlichter (+ NOS, Zeit, Reifen nur wenn sinnvoll) */
 function drawHUD(ctx) {
   const R = RACE, v = R.pv, c = R.pc, E = c.E;
-  const y0 = HUD_Y, cy = y0 + 28;
+  const y0 = HUD_Y, cy = HUD_CY;
+  drawRaceForeground(ctx, R);
   if (!R.hud) R.hud = buildHUDLayer(R);
   const H = R.hud;
   ctx.drawImage(H.cv, 0, y0, RW_, RH_ - y0);
-  // Anzeige geglättet: Nadel und Zahlen springen nicht, folgen aber schnell
   const dt = clamp(R.t - (R.hudT == null ? R.t : R.hudT), 0, 0.1); R.hudT = R.t;
   const k = 1 - Math.exp(-dt * 24);
   R.rpmD = R.rpmD == null ? v.rpm : lerp(R.rpmD, v.rpm, k);
   R.kmhD = R.kmhD == null ? v.v * 3.6 : lerp(R.kmhD, v.v * 3.6, k);
   const rpm = R.rpmD, kmh = R.kmhD, u = rpm / E.red;
-  // Startbereich (grün) vor dem Start
-  if (!v.launched && !E.isEV) {
-    const z = launchZone(c), sc = H.redK / H.gMax;
+  const sc = H.redK / H.gMax;
+  if (!v.launched && !E.isEV) {                                                       // grüner Startbereich
+    const z = launchZone(c);
     ctx.save(); ctx.strokeStyle = '#38e070'; ctx.lineWidth = 3; ctx.beginPath();
-    ctx.arc(HUD_RPM.x, cy, 17.5, G_A0 + (G_A1 - G_A0) * (z.c - z.w) * sc, G_A0 + (G_A1 - G_A0) * (z.c + z.w) * sc); ctx.stroke(); ctx.restore();
+    ctx.arc(HUD_RPM.x, cy, HUD_RPM.r - 6.5, G_A0 + (G_A1 - G_A0) * (z.c - z.w) * sc, G_A0 + (G_A1 - G_A0) * (z.c + z.w) * sc); ctx.stroke(); ctx.restore();
   }
-  // Perfekt-Schaltbereich (grün) direkt vor der roten Zone
-  if (v.launched && !E.isEV && v.gear < E.ratios.length) {
-    const sc = H.redK / H.gMax;
+  if (v.launched && !E.isEV && v.gear < E.ratios.length) {                           // Perfekt-Schaltbereich
     ctx.save(); ctx.strokeStyle = u >= SHIFT_PERFECT ? '#a7f070' : '#2f8a48'; ctx.lineWidth = 3; ctx.beginPath();
-    ctx.arc(HUD_RPM.x, cy, 17.5, G_A0 + (G_A1 - G_A0) * SHIFT_PERFECT * sc, G_A0 + (G_A1 - G_A0) * sc); ctx.stroke(); ctx.restore();
+    ctx.arc(HUD_RPM.x, cy, HUD_RPM.r - 6.5, G_A0 + (G_A1 - G_A0) * SHIFT_PERFECT * sc, G_A0 + (G_A1 - G_A0) * sc); ctx.stroke(); ctx.restore();
   }
-  hudNeedle(ctx, HUD_RPM.x, cy, HUD_RPM.r, rpm / 1000 / H.gMax, '#ef7d57');
-  hudNeedle(ctx, HUD_SPD.x, cy, HUD_SPD.r, kmh / H.maxK, '#ef7d57');
-  // Drehzahl als Zahl im Drehzahlmesser
+  hudNeedle(ctx, HUD_RPM.x, cy, HUD_RPM.r, rpm / 1000 / H.gMax, '#ff6a3c');
+  hudNeedle(ctx, HUD_SPD.x, cy, HUD_SPD.r, kmh / H.maxK, '#ff6a3c');
   const lim = v.limiterT > 0.05, zone = v.launched && !E.isEV && u >= SHIFT_PERFECT && v.gear < E.ratios.length;
-  const rcol = lim ? '#ff4b55' : zone ? '#a7f070' : '#f4f4f4';
-  const rs = String(Math.round(rpm / 10) * 10), rw = rs.length * 3 + 2;
-  ctx.fillStyle = '#05060c'; ctx.fillRect(HUD_RPM.x - rw / 2, cy + 5, rw, 6);
-  cxText(ctx, rs, HUD_RPM.x, cy + 6, rcol, 1, 'c');
-  if (E.lag) { ctx.fillStyle = '#05060c'; ctx.fillRect(HUD_RPM.x - 15, cy + 12, 30, 7); }
-  if (E.lag) cxText(ctx, (v.boost * (E.indMul - 1) * 2.2).toFixed(1) + ' BAR', HUD_RPM.x, cy + 13, v.boost > 0.5 ? '#73eff7' : '#566c86', 1, 'c');
-  // Schaltlichter
-  const lx = 92;
-  // 10 Lichter füllen sich bis zum Perfekt-Bereich; darin leuchten alle blau = JETZT schalten; im Begrenzer blinken sie rot
+  // Zahlen in den Instrumenten
+  cxText(ctx, String(Math.round(rpm / 10) * 10), HUD_RPM.x, cy + 9, lim ? '#ff4b55' : zone ? '#a7f070' : '#e8ecf2', 1, 'c');
+  cxText(ctx, String(Math.round(kmh)), HUD_SPD.x, cy + 9, '#73eff7', 1, 'c');
+  if (E.lag) cxText(ctx, (v.boost * (E.indMul - 1) * 2.2).toFixed(1) + ' BAR', HUD_RPM.x, cy - 8, v.boost > 0.5 ? '#73eff7' : '#566c86', 1, 'c');
+  // Schaltlichter über den Instrumenten
   for (let i = 0; i < 10; i++) {
     const on = u >= 0.7 + i * (SHIFT_PERFECT - 0.7) / 10;
     const col = zone ? '#41a6f6' : i < 4 ? '#38e070' : i < 7 ? '#ffcd75' : '#ff4b55';
     const blink = (lim || u > 0.995) && Math.floor(R.t * 16) % 2;
-    ctxDisc(ctx, lx + i * 9, y0 + 9, 3, on && !blink ? (lim ? '#ff4b55' : col) : '#2a2b36');
+    ctxDisc(ctx, 128 + i * 7.1, y0 - 3, 2.2, on && !blink ? (lim ? '#ff4b55' : col) : 'rgba(20,22,32,0.85)');
   }
-  // Gang (grün blinkend = jetzt schalten)
-  if (zone && Math.floor(R.t * 8) % 2) { ctx.fillStyle = '#1e4a2a'; ctx.fillRect(141, y0 + 19, 38, 28); }
-  cxText(ctx, E.isEV ? 'D' : (v.launched ? String(v.gear) : 'N'), 160, y0 + 21, v.shiftT > 0 ? '#566c86' : zone ? '#a7f070' : '#ffcd75', 4, 'c');
-  if (zone) cxText(ctx, 'HOCH!', 160, y0 + 42, '#a7f070', 1, 'c');
-  // Digitaltacho, Zeit, Fortschritt
-  cxText(ctx, String(Math.round(kmh)).padStart(3, ' '), 133, y0 + 21, '#73eff7', 2, 'r');
+  // Gang
+  if (zone && Math.floor(R.t * 8) % 2) { ctx.fillStyle = '#1e4a2a'; ctx.fillRect(151, 164, 18, 13); }
+  cxText(ctx, E.isEV ? 'D' : (v.launched ? String(v.gear) : 'N'), 160, 166, v.shiftT > 0 ? '#566c86' : zone ? '#a7f070' : '#ffcd75', 2, 'c');
+  // Zeit (Drag Race) bzw. Strecke (Cruisen) oben rechts über dem Tacho
   const el = v.launched ? R.t - R.p.launchT : 0;
-  if (R.cruise) { ctx.fillStyle = '#05060c'; ctx.fillRect(190, y0 + 33, 34, 6); cxText(ctx, (v.x / 1000).toFixed(1), 228, y0 + 21, '#a7f070', 2, 'r'); cxText(ctx, R.auto ? 'KM  AUTO' : 'KM', 207, y0 + 34, '#566c86', 1, 'c'); }
-  else cxText(ctx, (R.p.et || el).toFixed(2), 228, y0 + 21, '#a7f070', 2, 'r');
-  const prog = clamp(v.x / R.D, 0, 1), oprog = clamp(R.ov.x / R.D, 0, 1);
-  if (!R.cruise) { ctx.fillStyle = '#ff7b8a'; ctx.fillRect(90 + Math.round(oprog * 44), y0 + 41, 2, 7); }
-  ctx.fillStyle = '#a7f070'; ctx.fillRect(90, y0 + 43, Math.round(prog * 46), 3);
-  // NOS-Anzeige
+  if (R.cruise) cxText(ctx, (v.x / 1000).toFixed(1) + ' KM' + (R.auto ? ' AUTO' : ''), 216, y0 + 4, '#a7f070', 1, 'l', '#000');
+  else if (v.launched || R.p.et) cxText(ctx, (R.p.et || el).toFixed(2) + ' S', 216, y0 + 4, '#a7f070', 1, 'l', '#000');
+  // NOS nur, wenn eingebaut
   if (c.nos) {
     const fill = v.nosUsed ? clamp(v.nosT / c.nos.dur, 0, 1) : 1;
-    ctx.fillStyle = v.nosT > 0 ? (Math.floor(R.t * 10) % 2 ? '#73eff7' : '#3b5dc9') : '#3b5dc9'; ctx.fillRect(186, y0 + 42, Math.round(fill * 30), 5);
-    cxText(ctx, 'NOS', 228, y0 + 42, fill > 0 ? '#73eff7' : '#566c86', 1, 'r');
-  } else cxText(ctx, 'KEIN NOS', 207, y0 + 42, '#566c86', 1, 'c');
-  // Reifentemperatur
-  for (let i = 0; i < 46; i++) { const f = i / 46; if (f > v.heat / 1.1) break; ctx.fillStyle = f < 0.55 ? '#3b5dc9' : f < 0.82 ? '#38b764' : '#b13e53'; ctx.fillRect(68 + i * 4, y0 + 49, 3, 3); }
-  cxText(ctx, 'REIFEN', 64, y0 + 48, v.heat > 0.6 && v.heat < 0.92 ? '#a7f070' : '#94b0c2', 1, 'r');
+    ctx.fillStyle = '#05060c'; ctx.fillRect(216, y0 + 13, 26, 5);
+    ctx.fillStyle = v.nosT > 0 ? (Math.floor(R.t * 10) % 2 ? '#73eff7' : '#3b5dc9') : '#3b5dc9'; ctx.fillRect(217, y0 + 14, Math.round(fill * 24), 3);
+    cxText(ctx, 'NOS', 245, y0 + 13, fill > 0 ? '#73eff7' : '#566c86', 1, 'l');
+  }
+  // Reifentemperatur nur vor dem Start (Burnout)
+  if (!v.launched && !R.cruise) {
+    ctx.fillStyle = '#05060c'; ctx.fillRect(78, y0 + 4, 30, 5);
+    for (let i = 0; i < 14; i++) { const f = i / 14; if (f > v.heat / 1.1) break; ctx.fillStyle = f < 0.55 ? '#3b5dc9' : f < 0.82 ? '#38b764' : '#b13e53'; ctx.fillRect(79 + i * 2, y0 + 5, 1.5, 3); }
+    cxText(ctx, 'REIFEN', 76, y0 + 4, v.heat > 0.6 && v.heat < 0.92 ? '#a7f070' : '#94b0c2', 1, 'r', '#000');
+  }
 }
 
 // ---------- Ergebnis ----------
