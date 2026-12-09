@@ -646,6 +646,7 @@ function drawRace() {
   if (R.cruise) cruiseWorldTop(ctx, W);
   drawFxLights(ctx, W, camX, R.t);
   drawFxFlare(ctx);
+  if (typeof speedLinesFx === 'function' && SET.gfx !== 'low') speedLinesFx(ctx, R);
   ctx.restore();
   RW_ = RW0;
   if (R.cruise) { cruiseDrawOverlay(ctx); cruiseDrawRadar(ctx, z, camX); }

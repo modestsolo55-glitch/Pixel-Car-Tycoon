@@ -242,10 +242,13 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 15;
+const NEWS_VER = 16;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Lebendige Zentrale', 'Dein schnellstes Auto fährt jetzt auf der Startseite durch eine echte Rennstrecken-Kulisse – mit drehenden Rädern und Fahrtwind, nachts mit Scheinwerfern.')}
+    ${li('Schönere Fabrik & Innenraum', 'Fabrik mit Bergen, Stadt, Sonne, Bäumen und einem Autotransporter, der deine Autos abholt. Im Innenraum: Mittelkonsole mit Schalthebel, Startknopf und Getränkehaltern.')}
+    ${li('Fahrtwind im Rennen', 'Ab 150 km/h ziehen helle Windstriche vorbei – je schneller, desto mehr.')}
     ${li('16 Legenden', 'Ikonische Autos als eigene Versionen (wie bei GTA): Taurino Contessa, Avventura und Mirabella, Cavallini Quaranta, Rossastra, Fenice und Classico 62, Solaris Uno, Sternwerk 300 Flügeltür und Kasten G, Chronos DMX, Prairie Pony GT, Outlaw Brawler, Stratosfera, Kugelwagen und Mignon. Garage → „Legende nachbauen“, drei Legenden-Forschungen.')}
     ${li('Legenden auf der Strasse', 'Neue Drag-Gegner Muscle Max, Contessa Carla und Fenice Fabio, Legenden im Stadtverkehr und als Premium-Autos im Shop. Die Garage zeigt dein Auto jetzt grösser.')}
     ${li('Schönere Autos', 'Weichere Karosserie-Linien, echtes Studiolicht im Lack (Himmel oben, Horizontlinie, dunkler unten) und Glanzpunkte. Garage, Rennen, Tuning und Autoshow zeigen die Autos jetzt in voller Pixeldichte.')}

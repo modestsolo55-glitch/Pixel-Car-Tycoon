@@ -186,7 +186,7 @@ function homeHeroHTML() {
   const qt = (icon, title, sub, act, v, col) => `<button class="qtile ${col}" data-act="${act}" ${v ? `data-v="${v}"` : ''}>${ico(icon, 'big')}<span><b>${title}</b><small>${sub}</small></span></button>`;
   return `<div class="hero">
     <div class="hero-car" data-act="tab" data-v="design" title="Zur Garage">
-      ${car ? `<img src="${carThumbURL(car)}" alt="">` : ''}
+      ${car ? `<canvas id="herocv" class="herocv" width="320" height="180" data-m="${car.id}"></canvas>` : ''}
       <div class="hero-txt"><div class="tl">DEIN SCHNELLSTES AUTO</div><div class="hn">${esc(car ? car.name : '–')}</div>
         <div class="hs">${c && carKnown(c) ? `${c.ps} PS · 1/4 Meile ${c.t14.toFixed(2)} s` : 'Noch nicht vermessen – fahr ein Rennen!'}</div></div>
     </div>

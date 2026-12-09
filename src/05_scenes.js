@@ -337,6 +337,25 @@ function drawCockpit(ctx, d, t) {
   }
   // Lüftungsdüsen
   for (const vx of [94, 148]) { pb.rect(vx, 62, 8, 5, Chex('#14151c')); for (let y = 63; y < 67; y += 2) pb.rect(vx + 1, y, 6, 1, Chex('#3a3c48')); }
+  // Fussraum mit Teppich (statt leerem Schwarz)
+  for (let y = 80; y < H; y++) for (let x = 0; x < W; x++) { if (pb.d[y * W + x]) continue; pb.set(x, y, Crgb(shadeRGB([34, 35, 44], -0.2 - (y - 80) / (H - 80) * 0.35 + (hash2(x >> 1, y >> 1) - 0.5) * 0.08))); }
+  // Mittelkonsole: Tunnel mit Schalthebel, Startknopf und Getränkehaltern
+  { const cb = dashBase || [40, 41, 48], top = 74;
+    for (let y = top; y < H; y++) { const half = 13 + (y - top) * 0.22, cx = 116; for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
+      const e = Math.abs(x - cx) / half; pb.set(x, y, Crgb(shadeRGB(cb, (e > 0.9 ? -0.35 : e > 0.75 ? 0.12 : 0) + (y === top ? 0.25 : 0) - (y - top) / (H - top) * 0.15)));
+    } }
+    if (I.tier === 'luxus') for (let y = 80; y < 94; y++) for (let x = 108; x < 125; x++) pb.set(x, y, Crgb(mixRGB([120, 78, 50], [160, 110, 70], hash2(x >> 1, y))));   // Holzeinlage
+    pb.disc(126, 78, 2.5, Chex('#b13e53')); pb.disc(126, 78, 1.2, Chex('#ff7b8a'));                                                                  // Startknopf
+    pb.disc(110, 100, 3.5, Chex('#0d0f1a')); pb.disc(121, 100, 3.5, Chex('#0d0f1a')); pb.ring(110, 100, 3, 3.6, Chex('#4a4c58')); pb.ring(121, 100, 3, 3.6, Chex('#4a4c58'));
+    if (I.tier === 'race') {                                                                                                                       // sequentieller Hebel
+      pb.rect(113, 80, 7, 12, Chex('#16171e')); pb.rect(116, 72, 2, 12, Chex('#8a8e98')); pb.rect(114, 69, 6, 5, Chex('#b13e53')); pb.rect(114, 69, 6, 1, Chex('#ff7b8a'));
+      pbText(pb, '+', 121, 80, Chex('#a7f070')); pbText(pb, '-', 121, 87, Chex('#ef7d57'));
+    } else {
+      pb.rect(110, 84, 13, 10, Chex('#1a1b22')); for (let i = 0; i < 3; i++) pb.rect(112 + i * 4, 86, 1, 6, Chex('#3a3c48')); pb.rect(112, 88, 9, 1, Chex('#3a3c48'));   // Schaltkulisse
+      pb.rect(116, 77, 2, 10, Chex('#5a5e68')); pb.rect(115, 86, 4, 2, Chex('#22232b'));                                                               // Manschette
+      pb.disc(116.5, 76, 3.2, Crgb(shadeRGB(seatC, -0.1))); pb.disc(115.5, 75, 1.4, Crgb(shadeRGB(seatC, 0.35)));                                    // Schaltknauf
+    }
+  }
   // Türverkleidung links
   for (let y = 60; y < H; y++) for (let x = 0; x < 16 + (y - 60) * 0.1; x++) pb.set(x, y, Crgb(shadeRGB(I.tier === 'luxus' ? seatC : [46, 47, 56], x > 13 ? -0.4 : -0.1)));
   if (amb) for (let y = 64; y < 100; y++) pb.set(12, y, Crgb(shadeRGB(amb, (pulse - 1) * 0.6)));
@@ -407,8 +426,30 @@ let _facBase = null;
 function facBase(W, H) {
   if (_facBase) return _facBase;
   const b = new PB(W, H);
-  for (let y = 0; y < 92; y++) for (let x = 0; x < W; x++) b.set(x, y, Crgb(mixRGB([65, 166, 246], [160, 220, 250], y / 92)));
+  // Himmel: tiefes Blau oben, heller Dunst am Horizont
+  for (let y = 0; y < 92; y++) { const u = y / 80, c = u < 0.6 ? mixRGB([52, 110, 200], [130, 196, 244], u / 0.6) : mixRGB([130, 196, 244], [214, 236, 248], clamp((u - 0.6) / 0.4, 0, 1)); for (let x = 0; x < W; x++) b.set(x, y, Crgb(c)); }
+  // Sonne mit Schein
+  for (let y = 4; y < 34; y++) for (let x = 250; x < 292; x++) { const d = Math.hypot(x - 271, y - 18); if (d < 6) b.set(x, y, Chex(d < 4.6 ? '#fffbe6' : '#fff0b8')); else if (d < 15) b.blend(x, y, Chex('#fff4c8'), 0.22 * (1 - (d - 6) / 9)); }
+  // Ferne Berge (zwei Schichten) und Stadt-Silhouette
+  for (let x = 0; x < W; x++) {
+    const m1 = Math.round(52 + 8 * Math.sin(x * 0.021 + 1) + 5 * Math.sin(x * 0.067) + 2 * Math.sin(x * 0.19));
+    for (let y = m1; y < 80; y++) b.set(x, y, Crgb(mixRGB([120, 150, 196], [150, 182, 220], (y - m1) / 30)));
+    if (m1 < 50) b.set(x, m1, Chex('#e8eef8'));                                     // Schnee auf den Gipfeln
+    const m2 = Math.round(64 + 5 * Math.sin(x * 0.035 + 3) + 3 * Math.sin(x * 0.11));
+    for (let y = m2; y < 80; y++) b.set(x, y, Crgb(mixRGB([96, 132, 170], [120, 156, 190], (y - m2) / 20)));
+  }
+  for (let x = 4; x < W; ) {                                                         // Hochhäuser in der Ferne
+    const w = 6 + Math.floor(hash2(x, 1) * 9), h = 8 + Math.floor(hash2(x, 2) * 18), top = 80 - h;
+    if (hash2(x, 3) > 0.35) { for (let y = top; y < 80; y++) for (let xx = x; xx < x + w && xx < W; xx++) b.set(xx, y, Chex(xx === x ? '#7c94b8' : '#6c86ac'));
+      for (let y = top + 2; y < 78; y += 3) for (let xx = x + 1; xx < x + w - 1 && xx < W; xx += 2) if (hash2(xx, y) > 0.55) b.set(xx, y, Chex('#90a8c8')); }
+    x += w + 2 + Math.floor(hash2(x, 4) * 10);
+  }
+  // Hügel vorne, Wiese
+  for (let x = 0; x < W; x++) { const hh = Math.round(76 + 2 * Math.sin(x * 0.05) + 1.5 * Math.sin(x * 0.17)); for (let y = hh; y < 80; y++) b.set(x, y, Chex(y === hh ? '#6cc070' : '#4aa05a')); }
   for (let y = 80; y < 96; y++) for (let x = 0; x < W; x++) b.set(x, y, Crgb(shadeRGB([56, 183, 100], (hash2(x, y) - 0.5) * 0.2 - (y - 80) * 0.02)));
+  // Bäume am Rand
+  const tree = (x, s2) => { b.rect(x - 1, 86 - 4 * s2, 2, 4 * s2 + 2, Chex('#5a3a28')); for (let k = 0; k < 3; k++) b.disc(x + (k - 1) * 3 * s2, 80 - 4 * s2 - (k === 1 ? 3 * s2 : 0), 4 * s2, Chex(k === 1 ? '#38b764' : '#2a8a4a')); b.disc(x - s2, 78 - 6 * s2, 2 * s2, Chex('#6cd07a')); };
+  [[6, 1], [18, 1.3], [300, 1.2], [312, 0.9], [244, 0.8]].forEach(([x, s2]) => tree(x, s2));
   return (_facBase = b);
 }
 function drawFactory(ctx, st, t) {
@@ -456,6 +497,16 @@ function drawFactory(ctx, st, t) {
       pb.rect(194, 12, 38, 3, Chex('#1a1c2c'));
       pbText(pb, 'AT', 207, 6, Chex('#ffcd75'));
     }
+  }
+  // Autotransporter holt fertige Autos ab
+  if (stockTotal() > 0 || S.stats.sold > 0) {
+    const tx = Math.round(((t * 22) % (W + 140)) - 110), ty = 92;
+    pb.rect(tx, ty - 3, 70, 2, Chex('#3a3c48')); pb.rect(tx, ty - 11, 70, 1, Chex('#5a5e68')); for (let k = 0; k < 70; k += 10) pb.rect(tx + k, ty - 11, 1, 8, Chex('#5a5e68'));
+    const cc = S.models.slice(0, 4).map(m => m.color || '#c8ccd4');
+    for (let k = 0; k < 4; k++) { const cx2 = tx + 3 + (k % 2) * 34, cy2 = k < 2 ? ty - 6 : ty - 14, col = cc[k % Math.max(1, cc.length)] || '#c8ccd4';
+      pb.rect(cx2, cy2, 28, 3, Chex(col)); pb.rect(cx2 + 7, cy2 - 3, 13, 3, Chex(shadeHex(col, -0.2))); pb.rect(cx2 + 9, cy2 - 2, 9, 2, Chex('#29366f')); pb.rect(cx2, cy2, 28, 1, Chex(shadeHex(col, 0.3))); }
+    pb.rect(tx + 70, ty - 12, 16, 11, Chex('#b13e53')); pb.rect(tx + 78, ty - 10, 7, 4, Chex('#73eff7')); pb.rect(tx + 70, ty - 12, 16, 1, Chex('#ef7d57')); pb.rect(tx + 86, ty - 5, 2, 3, Chex('#ffcd75'));
+    for (const wx of [tx + 8, tx + 18, tx + 52, tx + 62, tx + 80]) { pb.disc(wx, ty, 2.5, Chex('#1a1b22')); pb.disc(wx, ty, 1, Chex('#8a8e98')); }
   }
   // Nacht: Aussenbereich abdunkeln, Sterne, beleuchtete Fenster und Strassenlaternen
   if (night > 0.02) {

@@ -14,6 +14,9 @@ step('ux', () => { setTab('home'); setTab('engine'); out.epick = !!$('.gpick'); 
 // Legenden: alle zeichnen, eine nachbauen, Gegner vorhanden
 step('legends', () => { let n = 0; for (const id of Object.keys(LEGEND_BODIES)) { renderCar(Object.assign(defaultDesign(), { body: id, cls: BODIES[id].cls }, LEGEND_LOOK[id] || {}), {}); n++; } out.legends = n;
   setTab('home'); setTab('design'); ACTIONS.glegend({ v: 'contessa' }); out.legendDraft = S.draft.body + '/' + (validateDesign(S.draft) || 'ok'); out.legendOpps = OPPONENTS.filter(o => ['muscle', 'contessa', 'fenice'].includes(o.id)).length; ACTIONS.gpick(); });
+// Startseite mit fahrendem Auto, Fabrik, Innenraum zeichnen
+step('scenes', () => { setTab('home'); const hc = $('#herocv'); if (hc) drawHeroScene(hdCtx(hc, 3), 2.5, modelById(hc.dataset.m)); out.hero = !!hc;
+  setTab('factory'); TABS.factory.tick(0.05, 3); setTab('interior'); if (TABS.interior.tick) TABS.interior.tick(0.05, 3); out.scenes = true; });
 // Tuning einbauen
 step('tuning', () => { setTab('tuning'); ACTIONS.tpick({ v: 'chip' }); ACTIONS.tbuy({ v: 'chip' }); out.tuned = (S.models[0].tune || {}).chip; });
 // Drag Race bis ins Ziel

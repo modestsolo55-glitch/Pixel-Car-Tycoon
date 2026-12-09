@@ -222,3 +222,67 @@ Object.assign(OPP_INFO, {
   fenice: { skin: '#d8a880', hair: '#101014', style: 'short', shirt: '#c8202c', glasses: 'visor',
     hi: ['Formel-1-Technik für die Strasse.', 'Der Phönix steigt immer wieder auf.'], win: ['Rosso corsa gewinnt.'], lose: ['Ich komme wieder – stärker.'] }
 });
+
+// ---------- 11) Zentrale: dein schnellstes Auto fährt durch eine echte Rennstrecken-Kulisse ----------
+function heroTrack() {
+  const ids = Object.keys(TRACKS).filter(k => S.level >= (TRACKS[k].lvl || 1));
+  return ids.length ? ids[(S.day >> 3) % ids.length] : 'harbor';
+}
+function drawHeroScene(ctx, t, m) {
+  if (!m) return;
+  const hr = new Date().getHours(), tod = hr >= 19 || hr < 7 ? 'night' : 'day', trk = heroTrack();
+  const key = trk + '|' + tod, BG = _raceBGCache[key] || (_raceBGCache[key] = buildRaceBG(trk, tod));
+  const prevBG = _raceBG, prevRW = RW_; RW_ = RW0; _raceBG = BG;
+  const T = BG.T, night = !!T.night, TH = THEMES[T.scene];
+  const v = 16, camX = t * v, W = x => Math.round((x - camX) * PPM * 2) / 2;
+  const safe = f => { try { f(); } catch (e) { /* Kulisse ohne diesen Teil */ } };
+  try {
+    ctx.fillStyle = `rgb(${T.skyTop.join(',')})`; ctx.fillRect(0, 0, 320, 180);
+    ctx.drawImage(BG.sky, 0, 0, 320, 80);
+    if (TH && TH.landmark) safe(() => { if (night) ctx.filter = 'brightness(0.4) saturate(0.75)'; TH.landmark(ctx, t); ctx.filter = 'none'; });
+    const sl = -((camX * PPM * 0.05) % RW0); for (let x = Math.round(sl); x < 320; x += RW0) ctx.drawImage(BG.skyline, x, 10);
+    const sPos = camX * PPM * 0.35, so = -(sPos % 192), sBase = Math.floor(sPos / 192), stF = T.town ? (night ? 1 : 0) : Math.abs(Math.floor(t * 4)) % 2;
+    for (let x = Math.round(so) - 192, j = -1; x < 320; x += 192, j++) { const V = BG.standsV ? BG.standsV[Math.floor(hash2(sBase + j, 77) * BG.standsV.length)] : BG.stands; ctx.drawImage(V[stF], x, 34); }
+    const TW = T.wall; ctx.fillStyle = TW[0]; ctx.fillRect(0, 66, 320, 9); ctx.fillStyle = TW[1]; ctx.fillRect(0, 66, 320, 1); ctx.fillStyle = TW[2]; ctx.fillRect(0, 74, 320, 1);
+    const ao = -(((camX * PPM) % 64) + 64) % 64;
+    for (let x = Math.round(ao) - 64; x < 320; x += 64) for (let y = 75; y < 168; y += 26) { const hh = Math.min(26, 168 - y); ctx.drawImage(BG.asph, 0, 0, 64, hh, x, y, 64, hh); }
+    ctx.fillStyle = '#c8ccd4'; ctx.fillRect(0, 75, 320, 1);
+    for (let i = Math.floor(camX / 4); i < camX / 4 + 320 / PPM / 4 + 1; i++) { ctx.fillStyle = '#e4e6ec'; ctx.fillRect(W(i * 4), 104, 20, 1); }
+    if (night) { ctx.fillStyle = 'rgba(4,6,20,0.42)'; ctx.fillRect(0, 30, 320, 150); }
+    if (TH && TH.front) safe(() => { if (night) ctx.filter = 'brightness(0.55) saturate(0.85)'; TH.front(ctx, W, camX, t); ctx.filter = 'none'; });
+    ctx.fillStyle = night ? '#2a2c38' : '#8a8e98'; ctx.fillRect(0, 167, 320, 13); ctx.fillStyle = night ? '#3a3e4c' : '#a8acb6'; ctx.fillRect(0, 167, 320, 1);
+    // Auto doppelt gross, in voller Auflösung (1 Sprite-Pixel = 1 Bildpunkt), Räder drehen sich
+    const tt = applyTune(m, getEngine(m.engineId), m.tune), eng = tt.e || {};
+    const SC = 2, q = (ctx.canvas._hd || 3) * SC, L = carLayers(tt.d, { lights: night, brake: false, exh: eng.exh, brand: S.company, sc: q });
+    const k16 = Math.floor(t * v / (L.R / PPM) / (Math.PI * 2) * 16) % 16, bob = Math.sin(t * 9) > 0.92 ? 0.5 : 0;
+    const gy = 162, x0 = Math.round(170 - (L.ox + L.L / 2) * SC), y0 = gy - L.gy * SC;
+    if (night) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(lightCone('head'), x0 + (L.ox + L.L) * SC - 4, gy - 40, 140, 64); ctx.restore(); }
+    const sg = ctx.createRadialGradient(x0 + (L.ox + L.L / 2) * SC, gy, 4, x0 + (L.ox + L.L / 2) * SC, gy, L.L * SC * 0.6);
+    sg.addColorStop(0, 'rgba(0,0,0,0.45)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sg; ctx.fillRect(x0, gy - 8, L.W * SC, 14);
+    ctx.drawImage(carWheelLayer(L, k16), x0, y0, L.W * SC, L.H * SC);
+    ctx.drawImage(L.bodyCv, x0, y0 - bob, L.W * SC, L.H * SC);
+    // Fahrtwind: helle Striche ziehen am Auto vorbei
+    ctx.fillStyle = night ? 'rgba(200,220,255,0.18)' : 'rgba(255,255,255,0.28)';
+    for (let i = 0; i < 7; i++) { const yy = 92 + hash2(i, 3) * 70, xx = 320 - ((t * 260 + hash2(i, 5) * 400) % 420); ctx.fillRect(Math.round(xx), Math.round(yy), 14 + Math.round(hash2(i, 9) * 20), 1); }
+    if (TH && TH.ambient) safe(() => TH.ambient(ctx, camX, t));
+    const g = ctx.createRadialGradient(160, 100, 70, 160, 100, 220); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${night ? 0.5 : 0.28})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 180);
+  } finally { _raceBG = prevBG; RW_ = prevRW; }
+}
+TABS.home.tick = (dt, t) => {
+  const cv = $('#herocv'); if (!cv || !every('hero', SET.gfx === 'low' ? 15 : 30)) return;
+  try { drawHeroScene(hdCtx(cv, 3), t, modelById(cv.dataset.m)); } catch (e) { cv.style.display = 'none'; }
+};
+
+// ---------- 12) Rennen: Fahrtwind-Striche ab 150 km/h (je schneller, desto mehr und länger) ----------
+function speedLinesFx(ctx, R) {
+  const kmh = R.pv.v * 3.6; if (kmh < 150) return;
+  const k = clamp((kmh - 150) / 250, 0, 1), n = Math.round(4 + k * 16), t = R.t;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const sp = 300 + hash2(i, 2) * 300 + k * 500, len = 10 + k * 40 + hash2(i, 4) * 20;
+    const x = RW_ + 40 - ((t * sp + hash2(i, 1) * 900) % (RW_ + 120)), y = 8 + hash2(i, 3) * 112;
+    ctx.fillStyle = `rgba(220,235,255,${(0.08 + k * 0.16).toFixed(3)})`; ctx.fillRect(Math.round(x), Math.round(y), Math.round(len), 1);
+  }
+  ctx.restore();
+}

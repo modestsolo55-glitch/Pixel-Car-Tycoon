@@ -20,7 +20,7 @@ function setTab(id) {
 function renderTab(keep) {
   const c = $('#content'), st = c.scrollTop;
   // gleiche Seite: vorhandene Bilder (Canvas) behalten, damit nichts leer aufblitzt
-  const LIVE = ['garagecv', 'cockpitcv', 'enginecv', 'factorycv', 'yardcv', 'dynocv', 'showcv'];   // werden laufend neu gezeichnet
+  const LIVE = ['herocv', 'garagecv', 'cockpitcv', 'enginecv', 'factorycv', 'yardcv', 'dynocv', 'showcv'];   // werden laufend neu gezeichnet
   const oldCv = keep ? new Map([...c.querySelectorAll('canvas[id]')].filter(cv => LIVE.includes(cv.id)).map(cv => [cv.id, cv])) : null;
   c.innerHTML = '';
   TABS[curTab].render(c);
