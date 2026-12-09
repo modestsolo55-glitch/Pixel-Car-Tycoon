@@ -69,7 +69,7 @@ function showTitle() {
   _ttlMode = 'main'; titleRender();
   cancelAnimationFrame(_ttlRaf);
   const t0 = performance.now();
-  const loop = now => { const cv = $('#ttl-cv'); if (!cv || el.classList.contains('hidden')) return; drawTitleScene(hdCtx(cv), (now - t0) / 1000); _ttlRaf = requestAnimationFrame(loop); };
+  const loop = now => { const cv = $('#ttl-cv'); if (!cv || el.classList.contains('hidden')) return; drawTitleScene(hdCtx(cv, 3), (now - t0) / 1000); _ttlRaf = requestAnimationFrame(loop); };
   _ttlRaf = requestAnimationFrame(loop);
 }
 function hideTitle() { const el = $('#title'); if (el) { el.classList.add('hidden'); el.innerHTML = ''; } cancelAnimationFrame(_ttlRaf); }

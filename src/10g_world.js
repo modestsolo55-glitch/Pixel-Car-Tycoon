@@ -98,7 +98,7 @@ TABS.world = {
             <div class="lbl">Sehenswürdigkeiten (${found.length}/${pl.spots.length})</div>
             <div class="opts">${pl.spots.map((s, i) => `<span class="tag ${found.includes(i) ? 'g' : ''}">${found.includes(i) ? '✓ ' + esc(s) : '?'.repeat(Math.min(8, s.length))}</span>`).join('')}</div>
             <div class="lbl">Dein Auto</div>
-            <select data-inp="wcar" style="width:100%">${raceOptions(WCAR)}</select>
+            ${carPickHTML('wcar', WCAR)}
             <div class="flex" style="margin-top:8px"><button class="btn ${locked ? 'lock' : 'green big'}" data-act="roamGo" data-why="Ab Level ${T.lvl}">Losfahren ›</button>
               ${locked ? `<span class="warn">Ab Level ${T.lvl}</span>` : ''}</div>
             <div class="hint">Offene Welt: fahr frei durch die Stadt. <b>↑ / W</b> Gas · <b>↓ / S</b> Bremse und Rückwärts · <b>← →</b> lenken · <b>Leertaste</b> Handbremse zum Driften · <b>Shift</b> Nitro (wenn das Auto NOS hat) · <b>N</b> Tag/Nacht · <b>Esc</b> zurück. Die Minikarte zeigt die Sehenswürdigkeiten (★).</div>
@@ -117,7 +117,7 @@ TABS.world = {
   },
   tick(dt) { _wT += dt; drawWorldMap(_wT); }
 };
-INPUTS.wcar = el => { WCAR = el.value; };
+INPUTS.wcar = el => { WCAR = el.value; rerender(); };
 ACTIONS.wsel = d => { WSEL = d.v; rerender(); };
 const roamNight = R => clamp((Math.cos((R.tod - 0.5) * Math.PI * 2) * -1 - 0.15) * 1.8, 0, 1);
 function roamToggleNight() { if (!ROAM) return; ROAM.tod = roamNight(ROAM) > 0.5 ? 0.5 : 0.0; }

@@ -62,7 +62,7 @@ function renderNavGrouped() {
     const inner = (icon, extra = '') => `${ico(icon, 'big')}<span class="nt"><span class="nn">${n.title}</span><small>${n.desc || ''}</small></span>${extra}`;
     if (n.act) return head + `<button data-act="navGo" data-v="${n.id}">${inner(n.icon)}</button>`;
     const locked = n.tabs.every(tabLocked);
-    const badge = (n.id === 'research' && anyTech) || (n.id === 'goals' && typeof dailyOpen === 'function' && dailyOpen()) ? '<span class="badge">!</span>' : '';
+    const badge = (n.id === 'research' && anyTech) || (n.id === 'company' && typeof companyAlert === 'function' && companyAlert()) || (n.id === 'goals' && typeof dailyOpen === 'function' && dailyOpen()) ? '<span class="badge">!</span>' : '';
     if (locked) return head + `<button class="nlock" data-act="navGo" data-v="${n.id}" title="Ab Level ${TAB_LVL[n.tabs[0]]}">${inner('lock', `<span class="lv">Lvl ${TAB_LVL[n.tabs[0]]}</span>`)}</button>`;
     return head + `<button data-act="navGo" data-v="${n.id}" class="${cur === n ? 'on' : ''}">${inner(n.icon, badge)}</button>`;
   }).join('');
@@ -233,7 +233,7 @@ function homeRender(el) {
     </div>
     <div class="row">
       <div class="col">
-        ${tips.length ? `<div class="panel"><h3>${ico('star')}Tipps</h3>${tips.map(([t, tab]) => `<div class="flex tip"><span>› ${t}</span><span class="sp"></span><button class="btn sm" data-act="tab" data-v="${tab}">Hin ›</button></div>`).join('')}</div>` : ''}
+        ${typeof advicePanelHTML === 'function' ? advicePanelHTML() : ''}
         ${typeof dailyPanelHTML === 'function' ? dailyPanelHTML(true) : ''}
         <div class="panel"><h3>${ico('money')}Kontostand (letzte Tage)</h3><canvas id="moneycv" width="240" height="60" class="cv"></canvas></div>
       </div>

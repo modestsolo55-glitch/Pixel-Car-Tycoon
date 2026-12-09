@@ -13,6 +13,7 @@ function setTab(id) {
   if (tabLocked(id)) { toast(`${ico('lock')} ${TAB_NAME[id] || TABS[id].title} gibt es ab <b>Level ${TAB_LVL[id]}</b>.`, 'bad'); return; }
   if (id !== curTab && typeof DTRY !== 'undefined') DTRY = null;
   if ((id === 'design' || id === 'interior') && id !== curTab && typeof garageEnter === 'function') garageEnter(curTab);
+  if (id === 'engine' && id !== curTab && typeof engineEnter === 'function') engineEnter(curTab);
   curTab = id; const n = navOf(id); if (n) _navMem[n.id] = id;
   renderNav(); renderTab(false);
 }
@@ -112,10 +113,10 @@ let _toastBg = false, _toastBgT = 0;
 function toast(html, type = '', ms = 3200) {
   const box = $('#toasts'); if (!box) return;
   if (_toastBg) {
-    const important = ms >= 6000 && type === 'bad', big = ms >= 5000;
-    if (!important && typeof GARAGE_TABS !== 'undefined' && GARAGE_TABS.includes(curTab)) return;
-    const now = performance.now();
-    if (!big && now - _toastBgT < 2500) return;
+    const important = ms >= 6000 && type === 'bad', big = ms >= 5000, now = performance.now();
+    const hide = (!important && typeof GARAGE_TABS !== 'undefined' && GARAGE_TABS.includes(curTab)) || (!big && now - _toastBgT < 2500);
+    if (typeof inboxAdd === 'function') inboxAdd(html, type, hide);   // alles landet im Postfach (Glocke)
+    if (hide) return;
     _toastBgT = now;
   }
   for (const c of [...box.children]) if (c._h === html) c.remove();

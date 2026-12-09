@@ -479,6 +479,47 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
   .gchg{font-size:11px;min-height:24px}
   .ghead .gstate{font-size:11px}
 }
+.gcard{position:relative}
+.gcard.gin{box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px var(--lime)}
+.gcard.gfv{box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px var(--yellow)}
+.gstar{position:absolute;top:10px;right:10px;z-index:2;background:rgba(13,15,26,.75);border:0;color:#94b0c2;font-size:18px;line-height:1;padding:3px 6px;cursor:pointer}
+.gstar.on{color:var(--yellow)}
+.gst{color:var(--yellow);font-size:12px}
+.gtool{margin:0 4px 10px;flex-wrap:wrap;gap:6px}
+.gchg .gub{margin-left:auto;display:flex;gap:4px}
+.gchg .gub .btn{margin-left:0}
+.btn:disabled{opacity:.45}
+/* Auto-Auswahl mit Bildern (waagrecht wischen) */
+.cpks{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.cpk{flex:0 0 132px;display:flex;flex-direction:column;align-items:stretch;gap:1px;background:#22263a;border:0;padding:5px;cursor:pointer;text-align:left;color:var(--text);
+  box-shadow:0 0 0 3px var(--line);scroll-snap-align:center;font:inherit}
+.cpk img{width:100%;image-rendering:pixelated;display:block;min-height:40px}
+.cpk b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpk small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpk:hover{background:#2c3250}
+.cpk.on{background:#1e4a2e;box-shadow:0 0 0 3px var(--line),inset 0 0 0 2px var(--lime)}
+.cpk .cfav{color:var(--yellow);font-style:normal}
+.cpk small.good{color:var(--lime)}.cpk small.bad{color:#ff6a7a}
+.lmod{display:flex;align-items:center;gap:6px;background:#22263a;border:0;color:var(--text);padding:3px 8px 3px 3px;cursor:pointer;font:inherit;box-shadow:0 0 0 2px var(--line);min-width:150px}
+.lmod img{width:64px;image-rendering:pixelated}
+.lmod i{font-style:normal;font-size:11px;color:var(--sky);margin-left:auto}
+.lmod:hover{background:#2c3250}
+.lpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:62vh;overflow:auto;padding:4px}
+.nsteps{display:flex;gap:8px;flex-wrap:wrap}
+/* Postfach & Berater */
+.chip.bell #tb-bellc:empty{display:none}
+.chip.bell #tb-bellc{background:var(--red);color:#fff;font-size:11px;padding:0 4px;margin-left:2px}
+.chip.bell.hot{animation:gflash 1.2s steps(2) 2}
+.ibxs{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.ibx{display:flex;gap:8px;align-items:center;background:var(--panel2);padding:6px 8px;box-shadow:inset 4px 0 0 var(--muted)}
+.ibx.good{box-shadow:inset 4px 0 0 var(--lime)}.ibx.bad{box-shadow:inset 4px 0 0 var(--red)}
+.ibx.new{background:#2c3250}
+.ibx .ibd{font-size:11px;color:var(--muted);flex:0 0 74px}
+.ibx .ibt{flex:1;font-size:13px;line-height:1.3}
+.adv .advr{display:flex;gap:8px;align-items:center;padding:6px 4px;border-top:2px solid #262b44;font-size:14px;line-height:1.3}
+.adv .advr span{flex:1}
+.adv .advr.top{background:#1e2a3a}
+@media (orientation:landscape) and (max-height:520px){ .cpk{flex-basis:112px} .ibx .ibt{font-size:12px} .adv .advr{font-size:12px} }
 .trybar{position:sticky;bottom:0;z-index:6;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 4px 0;padding:10px 14px;
   background:linear-gradient(90deg,#1e4a2e,#262b44 70%);box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px var(--lime)}
 .trybar .tb-l{flex:1 1 260px;min-width:0}
@@ -771,6 +812,8 @@ function cxTextHD(ctx, s, x, y, color, sc, align, shadow, k) {
 }
 const _txtCache = new Map();
 /** Canvas auf doppelte Auflösung umstellen; liefert Kontext mit Zeichnen in logischen Pixeln */
+/** Pixeldichte passend zum Bildschirm: so viele Bildpunkte pro Spielpixel, wie das Gerät wirklich zeigt (3–4) */
+function carQ(cv, logicalW) { const w = (cv && cv.clientWidth) || 0, dpr = window.devicePixelRatio || 1; return clamp(Math.round(w * dpr / (logicalW || 200)), 3, 4); }
 function hdCtx(cv, f = 2) {
   if (!cv._hd) { cv._lw = cv.width; cv._lh = cv.height; cv.width = cv._lw * f; cv.height = cv._lh * f; cv._hd = f; }
   const ctx = cv.getContext('2d'); ctx.setTransform(cv._hd, 0, 0, cv._hd, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -2166,20 +2209,34 @@ const SHADE = [-0.66, -0.46, -0.24, 0, 0.2, 0.5];      // Schattierungsstufen L0
 const RIM_FRAC = [0.54, 0.58, 0.62, 0.66, 0.69, 0.72, 0.75]; // Felgenanteil je Reifengrösse
 const GLASS_TINT = [['#8fb4cc', '#4c6f8a'], ['#6a8aa4', '#2c4258'], ['#4a6680', '#1e2e40'], ['#33465a', '#141c28'], ['#1f2a38', '#0b0f16']];
 
-/** Profilpunkte in ein Höhen-Array pro Pixelspalte umwandeln (linear + leicht geglättet) */
+/** Profilpunkte in ein Höhen-Array pro Pixelspalte umwandeln.
+ *  Kantige Karosserien: linear. Alle anderen: monotone Kubik-Kurve (weich gerundet wie Blech,
+ *  aber ohne Überschwinger – Ecken wie der Scheibenfuss bleiben, Übergänge werden rund). */
 function profileArr(points, L, sharp) {
   const a = new Float32Array(L);
+  const P = points.filter((p, i) => i === 0 || p[0] > points[i - 1][0] + 1e-6), n = P.length;
+  // Steigungen (Fritsch-Carlson)
+  const dl = [], m = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) dl.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]));
+  if (!sharp) {
+    for (let i = 1; i < n - 1; i++) m[i] = dl[i - 1] * dl[i] <= 0 ? 0 : (dl[i - 1] + dl[i]) / 2;
+    m[0] = dl[0]; m[n - 1] = dl[n - 2];
+    for (let i = 0; i < n - 1; i++) {
+      if (dl[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+      const al = m[i] / dl[i], be = m[i + 1] / dl[i], s2 = al * al + be * be;
+      if (s2 > 9) { const t = 3 / Math.sqrt(s2); m[i] = t * al * dl[i]; m[i + 1] = t * be * dl[i]; }
+    }
+  }
   for (let x = 0; x < L; x++) {
     const px = x + 0.5;
     let i = 0;
-    while (i < points.length - 2 && points[i + 1][0] < px) i++;
-    const p0 = points[i], p1 = points[i + 1];
-    const t = p1[0] === p0[0] ? 1 : clamp((px - p0[0]) / (p1[0] - p0[0]), 0, 1);
-    a[x] = lerp(p0[1], p1[1], t);
+    while (i < n - 2 && P[i + 1][0] < px) i++;
+    const p0 = P[i], p1 = P[i + 1], h = p1[0] - p0[0];
+    const t = clamp((px - p0[0]) / h, 0, 1);
+    if (sharp) { a[x] = lerp(p0[1], p1[1], t); continue; }
+    const t2 = t * t, t3 = t2 * t;
+    a[x] = (2 * t3 - 3 * t2 + 1) * p0[1] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * p1[1] + (t3 - t2) * h * m[i + 1];
   }
-  if (sharp) return a;
-  const b = a.slice();
-  for (let x = 1; x < L - 1; x++) a[x] = (b[x - 1] + 2 * b[x] + b[x + 1]) / 4;
   return a;
 }
 
@@ -2312,6 +2369,13 @@ function drawCarSprite(d, opt) {
   const paint = d.paint;
   const I = d.interior || defaultInterior();
 
+  // Seitenlicht wie im Fotostudio: unten dunkel (Boden), Mitte Lackfarbe, oben Himmel und helle Schulter –
+  // in festen Stufen (Pixel-Art statt weichem Verlauf)
+  let SIDE = false;
+  function sideLight(f) {
+    let s = f < 0.12 ? -0.56 + f * 1.4 : f < 0.46 ? -0.4 + (f - 0.12) / 0.34 * 0.38 : f < 0.74 ? -0.02 + (f - 0.46) / 0.28 * 0.14 : f < 0.9 ? 0.12 + (f - 0.74) / 0.16 * 0.12 : 0.32;
+    return Math.round(s / 0.06) * 0.06;
+  }
   // Lackfarbe mit Schattierung (je nach Lackart)
   function paintCol(rgb, lvl, x, k, f) {
     if (paint === 'chrome') {
@@ -2353,6 +2417,7 @@ function drawCarSprite(d, opt) {
     let s = SHADE[lvl];
     if (B.art && lvl >= 1 && lvl <= 4 && f != null && f < 1) s = f > 0.74 ? 0.14 : f > 0.68 ? 0.02 : f > 0.4 ? -0.08 : f > 0.34 ? -0.2 : -0.28 - (0.34 - f) * 0.5;   // Pixel-Art-Bänder: helle Schulter, Flanke, dunkle Unterseite
     else if (B.sharp && lvl >= 1 && lvl <= 4 && f != null && f < 1) s = -0.5 + 0.6 * Math.pow(f, 0.8) + (f > 0.42 ? 0.05 : -0.05);
+    else if (SIDE && lvl >= 1 && lvl <= 4 && f != null && f < 1) s = sideLight(f);
     if (paint === 'matte') s = Math.min(0.1, s * 0.55 - 0.04);
     if (paint === 'satin') s = s * 0.78 - 0.02;
     let c = shadeRGB(rgb, s);
@@ -2369,7 +2434,7 @@ function drawCarSprite(d, opt) {
       c = mixRGB(c, shadeRGB(alt, s), clamp(f * 0.8 + Math.sin(x * 0.05) * 0.2, 0, 0.85));
       if (hash2(x * 5 + 1, k * 3) > 0.992) c = shadeRGB(c, 0.5);
     }
-    if (paint === 'metallic') { c = shadeRGB(c, (hash2(x >> 1, k >> 1) - 0.5) * 0.03 + Math.sin(x * 0.09 / (CAR_SC || 1)) * 0.035); if (hash2(x * 3 + 7, k * 5) > 0.994) c = shadeRGB(c, 0.28); }
+    if (paint === 'metallic') { c = shadeRGB(c, (hash2(x >> 1, k >> 1) - 0.5) * 0.03 + Math.sin(x * 0.09 / (CAR_SC || 1)) * 0.035); if (hash2(x * 3 + 7, k * 5) > (f > 0.5 ? 0.994 : 0.998)) c = shadeRGB(c, 0.24); }
     return c;
   }
 
@@ -2394,6 +2459,7 @@ function drawCarSprite(d, opt) {
   const doors = B.doors.slice().sort((a, b) => a - b);
   const GLOSSY = ['gloss', 'metallic', 'candy', 'pearl', 'chameleon', 'gold'].includes(paint || 'gloss');
   const flameX0 = B.wf - R - 20 * Q;
+  SIDE = !ART;
   for (let x = 0; x < L; x++) {
     const refTop = Math.min(beltY, top[x]);
     for (let k = Math.floor(bot[x]); k <= Math.ceil(top[x]); k++) {
@@ -2483,13 +2549,14 @@ function drawCarSprite(d, opt) {
       }
       if (yc <= beltY && GLOSSY) {                       // Glanzlack: oben spiegelt der Himmel, scharfe Horizontlinie, darunter der Boden
         const hgt = Math.max(1, refTop - bot[x]), hz = 0.47 + 0.035 * Math.sin(x / L * Math.PI * 2 + 0.6), dz = (f - hz) * hgt;
-        if (f > hz && f < 0.86) col = mixRGB(col, [214, 230, 255], 0.07 * clamp((f - hz) / 0.12, 0, 1));
-        if (dz > -0.45 * Q && dz < 0.45 * Q) col = shadeRGB(col, -0.13);
-        else if (dz >= 0.45 * Q && dz < 1.4 * Q) col = shadeRGB(col, 0.09);
+        if (f > hz && f < 0.86) col = mixRGB(col, [214, 230, 255], (ART ? 0.07 : 0.11) * clamp((f - hz) / 0.12, 0, 1));
+        if (dz > -0.5 * Q && dz < 0.5 * Q) col = shadeRGB(col, ART ? -0.13 : -0.2);
+        else if (dz >= 0.5 * Q && dz < 1.6 * Q) col = shadeRGB(col, ART ? 0.09 : 0.13);
       }
       put(x, k, Crgb(col), M_BODY);
     }
   }
+  SIDE = false;
   // ---------- 2b) Volumen (gezeichnete Autos): Kotflügel wölben sich, Enden runden sich ab, Kanten glänzen ----------
   {
     const vol = new Float32Array(W * H), solid = v => v === M_BODY || v === M_GLASS || v === M_TRIM, vk = ART ? 1 : 0.75;
@@ -2515,6 +2582,25 @@ function drawCarSprite(d, opt) {
       if (sy + 3 < H) { vol[(sy + 2) * W + ox + x] += 0.32 * vk; vol[(sy + 3) * W + ox + x] += 0.12 * vk; }
     }
     for (let i = 0; i < W * H; i++) if (vol[i] && mask[i] === M_BODY) { const u = unC(pb.d[i]); pb.d[i] = Crgb(shadeRGB([u[0], u[1], u[2]], clamp(vol[i], -0.5, 0.5))); }
+  }
+  // ---------- 2c) Glanzpunkte: kurze helle Lichtkanten auf Haube, Dach und Heck (wie Studiolicht) ----------
+  if (paint !== 'matte' && paint !== 'carbon' && !(d.wear && d.wear.w > 0.25)) {
+    const glint = (xc, w, amt) => {
+      for (let x = Math.round(xc - w); x <= Math.round(xc + w); x++) {
+        if (x < 1 || x >= L - 1) continue;
+        let k = Math.ceil(top[x]) + 1; while (k > bot[x] && mAt(x, k) !== M_BODY) k--;
+        const e = Math.pow(1 - Math.abs(x + 0.5 - xc) / (w + 0.5), 1.6) * amt;
+        for (let j = 1; j <= Math.max(1, Math.round(Q * 0.67)); j++) {
+          const kk = k - j; if (mAt(x, kk) !== M_BODY) continue;
+          const sx = ox + x, sy = row(kk), u = unC(pb.d[sy * W + sx]);
+          pb.d[sy * W + sx] = Crgb(mixRGB([u[0], u[1], u[2]], [255, 255, 255], e * (j === 1 ? 1 : 0.5)));
+        }
+      }
+    };
+    const gm = paint === 'satin' ? 0.45 : 1;
+    glint(Math.min(L - 4 * Q, (g1 + L) / 2 + 2 * Q), 6 * Q, 0.72 * gm);              // Motorhaube
+    glint(g0 + (g1 - g0) * 0.58, 7 * Q, 0.66 * gm);                                  // Dach
+    if (g0 > 10 * Q) glint(g0 * 0.45, 4 * Q, 0.55 * gm);                              // Heckdeckel
   }
   // ---------- 3) Glas mit Tönung, Spiegelung und Innenraum-Silhouette ----------
   const tint = GLASS_TINT[clamp(d.tint | 0, 0, 4)];
@@ -3319,7 +3405,7 @@ function drawGarage(ctx, d, t, company) {
   // Auto + Hebebühne
   const eng = S ? getEngine(d.engineId) : null;
   const running = typeof REV !== 'undefined' && REV.on && REV.mode === 'design';
-  const s = renderCar(d, { brand: company, exh: eng ? eng.exh : 'stock', lights: running });
+  const s = renderCar(d, { brand: company, exh: eng ? eng.exh : 'stock', lights: running, sc: ctx.canvas._hd || CAR_SC });
   const lift = 7 + Math.round(Math.sin(t * 1.2) * 0.6);
   const cx = Math.round((W - s.W) / 2), cy = floorY + 6 - s.gy - lift;
   // Spiegelung auf dem Boden
@@ -4562,6 +4648,7 @@ function setTab(id) {
   if (tabLocked(id)) { toast(`${ico('lock')} ${TAB_NAME[id] || TABS[id].title} gibt es ab <b>Level ${TAB_LVL[id]}</b>.`, 'bad'); return; }
   if (id !== curTab && typeof DTRY !== 'undefined') DTRY = null;
   if ((id === 'design' || id === 'interior') && id !== curTab && typeof garageEnter === 'function') garageEnter(curTab);
+  if (id === 'engine' && id !== curTab && typeof engineEnter === 'function') engineEnter(curTab);
   curTab = id; const n = navOf(id); if (n) _navMem[n.id] = id;
   renderNav(); renderTab(false);
 }
@@ -4661,10 +4748,10 @@ let _toastBg = false, _toastBgT = 0;
 function toast(html, type = '', ms = 3200) {
   const box = $('#toasts'); if (!box) return;
   if (_toastBg) {
-    const important = ms >= 6000 && type === 'bad', big = ms >= 5000;
-    if (!important && typeof GARAGE_TABS !== 'undefined' && GARAGE_TABS.includes(curTab)) return;
-    const now = performance.now();
-    if (!big && now - _toastBgT < 2500) return;
+    const important = ms >= 6000 && type === 'bad', big = ms >= 5000, now = performance.now();
+    const hide = (!important && typeof GARAGE_TABS !== 'undefined' && GARAGE_TABS.includes(curTab)) || (!big && now - _toastBgT < 2500);
+    if (typeof inboxAdd === 'function') inboxAdd(html, type, hide);   // alles landet im Postfach (Glocke)
+    if (hide) return;
     _toastBgT = now;
   }
   for (const c of [...box.children]) if (c._h === html) c.remove();
@@ -4915,16 +5002,21 @@ let DTAB = 'form', DTRY = null;          // DTRY bleibt nur für alte Aufrufe (i
 let GMODE = 'pick';                       // 'pick' = Auto auswählen, 'edit' = bearbeiten
 let GORIG = null;                         // Stand beim Öffnen (▲▼-Vergleich und „Alles zurück“)
 let DLAST = null;                         // letzte Änderung { k, v, snap, c0 } für „Rückgängig“
-let GKEEP = false, GSAVED = 0;
+let GKEEP = false, GSAVED = 0, GHIST = [], GFUT = [];   // Verlauf für Rückgängig/Wiederholen
+function ghPush(e) { GHIST.push(e); if (GHIST.length > 40) GHIST.shift(); GFUT = []; }
 const GARAGE_TABS = ['design', 'interior', 'engine', 'tuning'];
 const DSYNC_SKIP = new Set(['id', 'stat', 'price', 'created', 'rev', 'qual', 'updDay', 'tune']);   // wird anderswo verwaltet
 const TRY_KEYS = ['tireType', 'paint', 'stripe', 'rim', 'spoiler', 'lip', 'skirts', 'diffuser', 'kit', 'glow', 'banner', 'sticker', 'body'];
 const TRY_LABEL = { tireType: 'Reifentyp', paint: 'Lackart', stripe: 'Streifen', rim: 'Felgen', spoiler: 'Heckspoiler', lip: 'Frontlippe', skirts: 'Seitenschweller', diffuser: 'Diffusor', kit: 'Bodykit', glow: 'Neon', banner: 'Scheibenbanner', sticker: 'Aufkleber', body: 'Karosserie',
-  cls: 'Klasse', color: 'Lackfarbe', color2: 'Zweitfarbe', rimColor: 'Felgenfarbe', numStyle: 'Nummer', 'interior.seats': 'Sitze', 'interior.seatColor': 'Sitzfarbe', 'interior.steer': 'Lenkrad', 'interior.dash': 'Armaturen', 'interior.ambient': 'Ambiente', 'interior.cage': 'Überrollkäfig' };
+  cls: 'Klasse', color: 'Lackfarbe', color2: 'Zweitfarbe', rimColor: 'Felgenfarbe', numStyle: 'Nummer', 'interior.seats': 'Sitze', 'interior.seatColor': 'Sitzfarbe', 'interior.steer': 'Lenkrad', 'interior.dash': 'Armaturen', 'interior.ambient': 'Ambiente', 'interior.cage': 'Überrollkäfig', ride: 'Tieferlegung', tint: 'Scheibentönung', tire: 'Reifengrösse', engineId: 'Motor', all: 'Alles zurück', number: 'Startnummer', 'interior.tier': 'Innenraum' };
 function tryName(k, v) {
   const T = { tireType: TIRE_TYPES, paint: PAINTS, stripe: STRIPES, rim: RIMS, spoiler: SPOILERS, lip: LIPS, skirts: SKIRTS, diffuser: DIFFUSERS, sticker: STICKERS, body: BODIES, cls: CLASSES,
     'interior.seats': SEATS, 'interior.steer': STEER, 'interior.dash': DASHES }[k];
   if (k === 'kit') return kitName(v, S.draft.body);
+  if (k === 'ride' || k === 'tint' || k === 'tire') return rangeLabel(k, v);
+  if (k === 'engineId') { const e = getEngine(v); return e ? esc(e.name) : '?'; }
+  if (k === 'all') return 'Stand beim Öffnen';
+  if (k === 'interior.tier') return INT_TIERS[v] ? INT_TIERS[v].name : esc(String(v));
   if (k === 'glow' || k === 'interior.ambient') return v === 'none' ? 'Aus' : `<i class="gsw" style="background:${v}"></i>`;
   if (/color/i.test(k)) return `<i class="gsw" style="background:${v}"></i>`;
   if (k === 'banner' || k === 'interior.cage') return v ? 'An' : 'Aus';
@@ -4943,11 +5035,11 @@ function chgDeltas(c0, c1) {
     dl('Kosten/Auto', c0.prodCost, c1.prodCost, v => (v > 0 ? '+' : '-') + fmtMoney(Math.abs(v)), true)].filter(Boolean).join('');
 }
 function lastChangeHTML() {
-  if (!DLAST) return `<div class="gchg"><span class="muted">Tippe auf Teile und Farben – sie sind sofort am Auto.</span></div>`;
+  if (!DLAST) return `<div class="gchg"><span class="muted">Tippe auf Teile und Farben – sie sind sofort am Auto.</span>${GFUT.length ? `<span class="gub">${undoBtnsHTML('g', GHIST, GFUT)}</span>` : ''}</div>`;
   const out = chgDeltas(DLAST.c0, computeCar(S.draft));
   return `<div class="gchg"><span class="gcl">${TRY_LABEL[DLAST.k] || 'Geändert'}: <b>${tryName(DLAST.k, DLAST.v)}</b></span>
     <span class="tds">${out || '<span class="muted">nur Optik</span>'}</span>
-    <button class="btn sm gray" data-act="dundo" title="Letzte Änderung zurücknehmen">↶ Rückgängig</button></div>`;
+    <span class="gub">${undoBtnsHTML('g', GHIST, GFUT)}</span></div>`;
 }
 /** Bearbeitetes Modell: Änderungen sofort ins Modell schreiben (nur geänderte Felder) */
 function editModel() { return S.draft && S.draft.id ? modelById(S.draft.id) : null; }
@@ -4966,7 +5058,7 @@ function draftSync() {
 }
 /** Felder, die anderswo geändert werden (Tuning, Preis …), frisch aus dem Modell holen */
 function draftRefresh() { const m = editModel(); if (!m) return; for (const k of DSYNC_SKIP) if (k !== 'id' && k !== 'stat' && k in m) S.draft[k] = clone(m[k]); }
-function gbegin() { GMODE = 'edit'; GORIG = clone(S.draft); DLAST = null; DTRY = null; if (typeof REVSEL !== 'undefined') REVSEL.design = 'draft'; }
+function gbegin() { GMODE = 'edit'; GORIG = clone(S.draft); DLAST = null; GHIST = []; GFUT = []; DTRY = null; if (typeof REVSEL !== 'undefined') REVSEL.design = 'draft'; }
 /** Beim Betreten der Garage von aussen: Auswahl zeigen */
 function garageEnter(prev) {
   if (GKEEP) { GKEEP = false; return; }
@@ -4984,8 +5076,19 @@ ACTIONS.gcopy = d => {
 ACTIONS.gnew = () => { const e = S.draft.engineId; S.draft = defaultDesign(); S.draft.name = 'Neues Modell'; S.draft.engineId = e; gbegin(); rerender(); $('#content').scrollTop = 0; };
 ACTIONS.gdraft = () => { gbegin(); rerender(); $('#content').scrollTop = 0; };
 ACTIONS.gpick = () => { GMODE = 'pick'; DLAST = null; rerender(); $('#content').scrollTop = 0; };
-ACTIONS.grevert = () => { if (!GORIG) return; const id = S.draft.id; S.draft = clone(GORIG); S.draft.id = id; draftRefresh(); DLAST = null; draftSync(); rerender(); toast('Alle Änderungen zurückgenommen.', '', 2000); };
-ACTIONS.dundo = () => { if (!DLAST) return; const id = S.draft.id; S.draft = DLAST.snap; S.draft.id = id; DLAST = null; draftRefresh(); draftSync(); rerender(); };
+ACTIONS.grevert = () => { if (!GORIG) return; const snap = clone(S.draft), c0 = computeCar(S.draft), id = S.draft.id; S.draft = clone(GORIG); S.draft.id = id; draftRefresh(); DLAST = { k: 'all', v: '', snap, c0 }; ghPush(DLAST); draftSync(); rerender(); };
+/** Rückgängig / Wiederholen über viele Schritte */
+ACTIONS.dundo = () => {
+  const h = GHIST.pop(); if (!h) return;
+  GFUT.push(Object.assign({}, h, { snap: clone(S.draft), c0: computeCar(S.draft) }));
+  const id = S.draft.id; S.draft = h.snap; S.draft.id = id; DLAST = GHIST[GHIST.length - 1] || null; draftRefresh(); draftSync(); rerender();
+};
+ACTIONS.gundo = ACTIONS.dundo;
+ACTIONS.gredo = () => {
+  const h = GFUT.pop(); if (!h) return;
+  const e = Object.assign({}, h, { snap: clone(S.draft), c0: computeCar(S.draft) }); GHIST.push(e);
+  const id = S.draft.id; S.draft = h.snap; S.draft.id = id; DLAST = e; draftRefresh(); draftSync(); rerender();
+};
 ACTIONS.dtab = d => { DTAB = d.v; rerender(); };
 ACTIONS.dtryOk = () => { };
 ACTIONS.dtryNo = () => { };
@@ -4996,26 +5099,45 @@ ACTIONS.dset = d => {
   const snap = clone(S.draft), c0 = computeCar(S.draft);
   setPath(S.draft, d.k, v);
   if (d.k === 'cls') { const b = Object.keys(BODIES).find(id => BODIES[id].cls === v && bodyUnlocked(id)); if (b) S.draft.body = b; }
-  DLAST = { k: d.k, v, snap, c0 };
+  DLAST = { k: d.k, v, snap, c0 }; ghPush(DLAST);
   draftSync(); rerender();
 };
 /** Auswahl: alle eigenen Autos mit Bild – bearbeiten, als Vorlage nehmen oder neu anfangen */
+/** Gewinn pro Tag, wenn eine Linie das Modell baut (bzw. so wie es gerade gebaut wird) */
+function mProfit(m) {
+  const r = modelProfitDay(m); if (r.cap > 0) return r.profit;
+  return Math.min(r.dmd, 1 / buildDays(m)) * (m.price - carOf(m).prodCost);
+}
+/** Modelle in der gewählten Reihenfolge, Favoriten (★) immer zuerst */
+const GSORTS = [['new', 'Neueste'], ['fast', 'Schnellste'], ['profit', 'Gewinn'], ['sold', 'Meistverkauft'], ['name', 'A–Z']];
+function modelsSorted() {
+  const k = S.gsort || 'new', fav = S.favs || {}, t = m => { const c = carOf(m); return carKnown(c) ? c.t14 : 999; };
+  const f = { new: (a, b) => (b.created || 0) - (a.created || 0) || S.models.indexOf(b) - S.models.indexOf(a), fast: (a, b) => t(a) - t(b), profit: (a, b) => mProfit(b) - mProfit(a),
+    sold: (a, b) => (b.stat.sold || 0) - (a.stat.sold || 0), name: (a, b) => String(a.name).localeCompare(String(b.name)) }[k] || (() => 0);
+  return S.models.slice().sort((a, b) => (fav[b.id] ? 1 : 0) - (fav[a.id] ? 1 : 0) || f(a, b));
+}
 function garagePickHTML(where) {
   const strip = o => JSON.stringify(Object.assign({}, o, { id: 0, name: 0, engineId: 0, interior: 0 }));
   const unsaved = draftIsNew() && S.draft && strip(S.draft) !== strip(defaultDesign());   // nur echte, angefangene Entwürfe
+  const fav = S.favs || {};
   const card = m => {
-    const car = carOf(m), known = carKnown(car), line = S.factory.lines.some(l => l.active && l.modelId === m.id);
-    return `<div class="gcard">
+    const car = carOf(m), known = carKnown(car), line = inProd(m.id), st = S.stock[m.id] || 0, pd = Math.round(mProfit(m));
+    const stars = m.rev && m.rev.n ? clamp(Math.round(m.rev.sum / m.rev.n), 1, 5) : 0;
+    return `<div class="gcard ${fav[m.id] ? 'gfv' : ''}">
+      <button class="gstar ${fav[m.id] ? 'on' : ''}" data-act="gfav" data-v="${m.id}" title="${fav[m.id] ? 'Favorit entfernen' : 'Als Favorit nach vorne'}">${fav[m.id] ? '★' : '☆'}</button>
       <button class="gimg" data-act="gedit" data-v="${m.id}" title="Bearbeiten"><img ${carThumbLazy(m, S.company)} alt=""></button>
-      <div class="gname">${esc(m.name)}</div>
+      <div class="gname">${esc(m.name)}${stars ? ` <span class="gst">${'★'.repeat(stars)}</span>` : ''}</div>
       <div class="gsub">${BODIES[m.body] ? BODIES[m.body].name : ''} · ${CLASSES[m.cls] ? CLASSES[m.cls].name : ''}</div>
-      <div class="gsub">${known ? `${car.ps} PS · 1/4 Meile ${car.t14.toFixed(2)} s` : `${fmtNum(car.weight)} kg`}${line ? ` · <span class="good">in Produktion</span>` : ''}</div>
+      <div class="gsub">${known ? `<b>${car.ps} PS</b> · 1/4 Meile ${car.t14.toFixed(2)} s` : `${fmtNum(car.weight)} kg · PS unbekannt`}</div>
+      <div class="gsub">Lager ${st} · ${pd >= 0 ? `<span class="good">≈ ${fmtMoney(pd)}/Tag</span>` : `<span class="bad">${fmtMoney(pd)}/Tag</span>`} · ${line ? '<span class="good">wird gebaut</span>' : '<span class="muted">wird nicht gebaut</span>'}</div>
       <div class="gbtns"><button class="btn green" data-act="gedit" data-v="${m.id}">${ico('wrench')} Bearbeiten</button>
-        <button class="btn sm gray" data-act="gcopy" data-v="${m.id}" title="Neues Modell mit diesem Auto als Vorlage">Als Vorlage</button></div>
+        ${line ? '' : `<button class="btn sm yellow" data-act="gprod" data-v="${m.id}" title="Eine Fabrik-Linie baut dieses Modell">${ico('factory')} Bauen</button>`}
+        <button class="btn sm gray" data-act="gcopy" data-v="${m.id}" title="Neues Modell mit diesem Auto als Vorlage">Vorlage</button></div>
     </div>`;
   };
   return `<h2 class="title">${ico(where === 'interior' ? 'seat' : 'car', 'big')} ${where === 'interior' ? 'Innenraum – welches Auto?' : 'Garage – welches Auto?'}</h2>
-    <div class="hint" style="margin:0 4px 10px">Tippe ein Auto an, um es zu bearbeiten. Änderungen sind sofort am Auto und werden automatisch gespeichert.</div>
+    <div class="flex gtool"><span class="hint" style="margin:0">Tippe ein Auto an. Änderungen sind sofort am Auto und werden gespeichert.</span><span class="sp"></span>
+      ${S.models.length > 2 ? `<span class="lbl" style="margin:0">Sortieren</span><div class="opts">${GSORTS.map(([k, l]) => `<button class="btn sm ${(S.gsort || 'new') === k ? 'sel' : ''}" data-act="gsort" data-v="${k}">${l}</button>`).join('')}</div>` : ''}</div>
     <div class="gpick">
       <div class="gcard gnew"><button class="gimg gplus" data-act="gnew">+</button>
         <div class="gname">Neues Auto</div><div class="gsub">Von Grund auf neu entwerfen. Fertig entwickeln kostet Geld und bringt viele XP.</div>
@@ -5023,11 +5145,11 @@ function garagePickHTML(where) {
       ${unsaved ? `<div class="gcard gdr"><button class="gimg" data-act="gdraft"><img ${carThumbLazy(S.draft, S.company)} alt=""></button>
         <div class="gname">${esc(S.draft.name)} <span class="tag">Entwurf</span></div><div class="gsub">Noch nicht entwickelt – hier geht es weiter.</div>
         <div class="gbtns"><button class="btn" data-act="gdraft">Weitermachen</button></div></div>` : ''}
-      ${S.models.slice().reverse().map(card).join('')}
+      ${modelsSorted().map(card).join('')}
     </div>`;
 }
 INPUTS.dcolor = (el, type) => {
-  if (type === 'change') { const snap = clone(S.draft), c0 = computeCar(S.draft); setPath(snap, el.dataset.k, el.dataset.prev || getPath(snap, el.dataset.k)); DLAST = { k: el.dataset.k, v: el.value, snap, c0 }; }
+  if (type === 'change') { const snap = clone(S.draft), c0 = computeCar(S.draft); setPath(snap, el.dataset.k, el.dataset.prev || getPath(snap, el.dataset.k)); DLAST = { k: el.dataset.k, v: el.value, snap, c0 }; ghPush(DLAST); }
   else if (!el.dataset.prev) el.dataset.prev = getPath(S.draft, el.dataset.k);
   setPath(S.draft, el.dataset.k, el.value); if (type === 'change') { draftSync(); rerender(); }
 };
@@ -5047,11 +5169,13 @@ ACTIONS.dphoto = () => {
 };
 INPUTS.dname = (el, type) => { S.draft.name = el.value.slice(0, 24); if (draftSync() || type === 'change') { const g = $('#gsaved'); if (g) g.classList.add('flash'); } };
 INPUTS.drange = (el, type) => {
+  if (!el._snap) { el._snap = clone(S.draft); el._c0 = computeCar(S.draft); }
   setPath(S.draft, el.dataset.k, +el.value);
+  if (type === 'change') { DLAST = { k: el.dataset.k, v: +el.value, snap: el._snap, c0: el._c0 }; ghPush(DLAST); el._snap = null; }
   const l = $('#lbl-' + el.dataset.k.replace('.', '_')); if (l) l.textContent = rangeLabel(el.dataset.k, +el.value);
-  if (type === 'change') { draftSync(); updateDesignLive(); }
+  if (type === 'change') { draftSync(); rerender(); }
 };
-INPUTS.dengine = el => { const snap = clone(S.draft), c0 = computeCar(S.draft); S.draft.engineId = el.value; DLAST = { k: 'engineId', v: el.value, snap, c0 }; draftSync(); rerender(); };
+INPUTS.dengine = el => { const snap = clone(S.draft), c0 = computeCar(S.draft); S.draft.engineId = el.value; DLAST = { k: 'engineId', v: el.value, snap, c0 }; ghPush(DLAST); draftSync(); rerender(); };
 INPUTS.dnum = (el, type) => { S.draft.number = clamp(parseInt(el.value, 10) || 0, 0, 99); if (type === 'change') { draftSync(); rerender(); } };
 function rangeLabel(k, v) {
   if (k === 'tire') return TIRES[v].inch + ' Zoll';
@@ -5063,7 +5187,7 @@ function updateDesignLive() {
   const box = $('#dstats'); if (box) box.innerHTML = statsHTML(computeCar(S.draft), null, GORIG ? computeCar(GORIG) : null);
   const dc = $('#devcost'); if (dc) dc.textContent = fmtMoney(devCost(computeCar(S.draft)));
 }
-ACTIONS.dsave = d => { const m = saveModelFromDraft(d.v === 'new'); if (m) { GMODE = 'edit'; GORIG = clone(S.draft); DLAST = null; rerender(); } };
+ACTIONS.dsave = d => { const m = saveModelFromDraft(d.v === 'new'); if (m) { GMODE = 'edit'; GORIG = clone(S.draft); DLAST = null; GHIST = []; GFUT = []; rerender(); if (d.v === 'new' && typeof nextStepsModal === 'function') nextStepsModal(m); } };
 ACTIONS.dreset = () => { ACTIONS.gnew(); };
 ACTIONS.d3d = () => open3D(S.draft);
 ACTIONS.goto = d => setTab(d.v);
@@ -5080,7 +5204,8 @@ function garageHeadHTML(car) {
     ${err ? `<div class="gstate bad">${esc(err)}</div>` : ''}
     <div class="flex" style="margin-top:6px">
       ${ex ? '' : `<button class="btn green big" data-act="dsave" data-v="new">${ico('check')} Modell entwickeln (<span id="devcost">${fmtMoney(devCost(car))}</span>)</button>`}
-      ${ex && changed ? `<button class="btn sm gray" data-act="grevert" title="Zurück zum Stand beim Öffnen">↶ Alles zurück</button>` : ''}
+      ${ex && !inProd(ex.id) ? `<button class="btn sm yellow" data-act="gprod" data-v="${ex.id}" title="Eine Fabrik-Linie baut dieses Modell">${ico('factory')} In Produktion geben</button>` : ''}
+      ${ex && changed ? `<button class="btn sm gray" data-act="grevert" title="Zurück zum Stand beim Öffnen">Alles zurück</button>` : ''}
       ${ex ? `<button class="btn sm gray" data-act="dsave" data-v="new" title="Dieses Design zusätzlich als eigenes neues Modell entwickeln">Als neues Modell (${fmtMoney(devCost(car))})</button>` : ''}
       <button class="btn sm yellow" data-act="d3d">3D</button>
       <button class="btn sm" data-act="goto" data-v="interior">${ico('seat')} Innenraum</button>
@@ -5118,7 +5243,7 @@ TABS.design = {
         </div>
         <div class="panel"><h3>${ico('engine')}Motor</h3>
           <select data-inp="dengine" style="width:100%">${S.engines.map(e => { const c = computeEngine(e); return `<option value="${e.id}" ${e.id === d.engineId ? 'selected' : ''}>${esc(e.name)} – ${ENGINE_TYPES[e.type].name}, ${dynoKnown(c.key) ? c.ps + ' PS' : '??? PS'}</option>`; }).join('')}</select>
-          <button class="btn sm" data-act="goto" data-v="engine">Motor-Designer öffnen</button>
+          <button class="btn sm" data-act="ecar">${ico('wrench')} Diesen Motor bearbeiten</button> <button class="btn sm gray" data-act="goto" data-v="engine">Alle Motoren</button>
         </div>
         <div class="panel"><h3>${ico('car')}Fahrwerk & Scheiben</h3>
           <div class="lbl">Tieferlegung: <span id="lbl-ride">${rangeLabel('ride', d.ride)}</span></div>
@@ -5167,7 +5292,7 @@ TABS.design = {
       </div>
     </div>`;
   },
-  tick(dt, t) { const cv = $('#garagecv'); if (cv && every('garage', REV.on ? 60 : 30)) drawGarage(hdCtx(cv, 3), S.draft, t, S.company); }
+  tick(dt, t) { const cv = $('#garagecv'); if (cv && every('garage', REV.on ? 60 : 30)) drawGarage(hdCtx(cv, cv._hd || carQ(cv, 200)), S.draft, t, S.company); }
 };
 
 // ---------- INTERIEUR ----------
@@ -5179,6 +5304,7 @@ const TIER_PRESETS = {
 };
 ACTIONS.itier = d => {
   const t = d.v; if (!has(INT_TIERS[t].tech)) return;
+  DLAST = { k: 'interior.tier', v: t, snap: clone(S.draft), c0: computeCar(S.draft) }; ghPush(DLAST);
   const P = TIER_PRESETS[t], I = S.draft.interior;
   I.tier = t;
   I.seats = P.seats.find(s => has(SEATS[s].tech));
@@ -5212,7 +5338,7 @@ TABS.interior = {
           <div class="lbl">Wirkung auf Kunden</div>
           ${Object.entries(SEGMENTS).map(([k, g]) => `<div class="stat"><span>${g.name}</span>${barHTML(car.score[k], 100, 'var(--sky)')}<span>${car.score[k]} Pkt</span></div>`).join('')}
           <div class="hint">${tier.desc} Luxus lockt Familien und Hypercar-Käufer, Race-Interieur spart Gewicht und begeistert Sportfahrer.</div>
-          <div class="flex"><button class="btn gray sm" data-act="gpick">← Alle Autos</button><button class="btn" data-act="goto" data-v="design">${ico('car')} Zurück zum Auto-Designer</button>
+          <div class="flex"><button class="btn gray sm" data-act="gpick">← Alle Autos</button>${undoBtnsHTML('g', GHIST, GFUT)}<button class="btn" data-act="goto" data-v="design">${ico('car')} Zurück zum Auto-Designer</button>
           ${editModel() ? '' : `<button class="btn green" data-act="dsave" data-v="new">Modell entwickeln (${fmtMoney(devCost(car))})</button>`}</div>
           ${editModel() ? `<div class="gstate good">${ico('check')} Wird automatisch gespeichert.</div>` : `<div class="gstate warn">Neues Auto – noch nicht entwickelt.</div>`}
         </div>
@@ -5252,27 +5378,45 @@ function fixEngineDraft() {
   else { e.evrev = 'std'; if (e.type === 'hybrid' || !HYBRID_KITS[e.hyb] || (HYBRID_KITS[e.hyb].tech && !has(HYBRID_KITS[e.hyb].tech))) e.hyb = 'none'; }
   e.gears = clamp(e.gears | 0, 4, maxGears());
 }
+// Neu wie in der Garage: erst Motor wählen (Karten), dann bearbeiten – gespeicherte Motoren übernehmen
+// jede Änderung sofort (gilt für alle Modelle mit diesem Motor), Rückgängig/Wiederholen über viele Schritte.
+let EMODE = 'pick', EORIG = null, EHIST = [], EFUT = [], EKEEP = false;
+function engEditing() { return S.engDraft && S.engDraft.id ? S.engines.find(x => x.id === S.engDraft.id) : null; }
+function eSync() {
+  if (EMODE !== 'edit') return;
+  const ex = engEditing(); if (!ex || !String(S.engDraft.name || '').trim()) return;
+  if (JSON.stringify(ex) !== JSON.stringify(S.engDraft)) { Object.assign(ex, clone(S.engDraft)); _carCache.clear(); }
+}
+function ebegin() { EMODE = 'edit'; fixEngineDraft(); EORIG = clone(S.engDraft); EHIST = []; EFUT = []; if (typeof REVSEL !== 'undefined') REVSEL.engine = 'draft'; }
+function epush(label, snap) { EHIST.push({ snap: snap || clone(S.engDraft), label }); if (EHIST.length > 40) EHIST.shift(); EFUT = []; }
+function engineEnter(prev) { if (EKEEP) { EKEEP = false; return; } if (prev !== 'engine') EMODE = 'pick'; }
+const ELABEL = { type: 'Motortyp', hyb: 'E-Motor', motors: 'E-Motoren', evrev: 'Motor-Drehzahl', ind: 'Aufladung', mat: 'Material', exh: 'Auspuff', nos: 'NOS', ratio: 'Übersetzung', disp: 'Hubraum', gears: 'Gänge', mode: 'Antrieb', name: 'Name' };
 /** Antriebsart wählen: Verbrenner / Hybrid (Verbrenner bleibt, E-Motor kommt dazu) / Elektro */
 ACTIONS.emode = d => {
   const e = S.engDraft, m = d.v, setType = t => { e.type = t; const T = ENGINE_TYPES[t]; e.disp = t === 'ev' ? 70 : Math.round((T.dmin + (T.dmax - T.dmin) * 0.4) * 10) / 10; };
+  if (engMode(e) === m) return;
+  epush(ELABEL.mode);
   if (m === 'ev') setType('ev');
   else {
     if (e.type === 'ev' || e.type === 'hybrid') setType('i4');
     e.hyb = m === 'hyb' ? (e.hyb && e.hyb !== 'none' ? e.hyb : 'full') : 'none';
   }
-  fixEngineDraft(); rerender();
+  fixEngineDraft(); eSync(); rerender();
 };
 ACTIONS.eset = d => {
   const v = conv(d.v, d.t);
+  if (String(S.engDraft[d.k]) === String(v)) return;
+  epush(ELABEL[d.k] || d.k);
   S.engDraft[d.k] = v;
   if (d.k === 'type') { const T = ENGINE_TYPES[v]; S.engDraft.disp = v === 'ev' ? 70 : Math.round((T.dmin + (T.dmax - T.dmin) * 0.4) * 10) / 10; }
-  fixEngineDraft(); rerender();
+  fixEngineDraft(); eSync(); rerender();
 };
-INPUTS.ename = el => { S.engDraft.name = el.value.slice(0, 24); };
+INPUTS.ename = (el, type) => { if (type === 'change') epush(ELABEL.name); S.engDraft.name = el.value.slice(0, 24); eSync(); };
 INPUTS.erange = (el, type) => {
+  if (!el._snap) el._snap = clone(S.engDraft);
   S.engDraft[el.dataset.k] = +el.value;
   const l = $('#lbl-e' + el.dataset.k); if (l) l.textContent = engRangeLabel(el.dataset.k, +el.value);
-  if (type === 'change') { fixEngineDraft(); rerender(); } else updateEngineLive();
+  if (type === 'change') { epush(ELABEL[el.dataset.k] || el.dataset.k, el._snap); el._snap = null; fixEngineDraft(); eSync(); rerender(); } else updateEngineLive();
 };
 function engRangeLabel(k, v) {
   if (k === 'disp') return S.engDraft.type === 'ev' ? v + ' kWh Batterie' : (+v).toFixed(1) + ' Liter';
@@ -5280,11 +5424,99 @@ function engRangeLabel(k, v) {
   return v;
 }
 function updateEngineLive() { const b = $('#estats'); if (b) b.innerHTML = engineStatsHTML(computeEngine(S.engDraft)); drawEngineCurve(); }
-ACTIONS.esave = d => { const e = saveEngineFromDraft(d.v === 'new'); if (e) rerender(); };
-ACTIONS.eload = d => { const e = S.engines.find(x => x.id === d.v); if (e) { S.engDraft = clone(e); fixEngineDraft(); rerender(); } };
+ACTIONS.esave = d => { const e = saveEngineFromDraft(d.v === 'new'); if (e) { ebegin(); rerender(); } };
+ACTIONS.eload = d => { const e = S.engines.find(x => x.id === d.v); if (e) { S.engDraft = clone(e); ebegin(); rerender(); $('#content').scrollTop = 0; } };
+ACTIONS.ecopy = d => { const e = S.engines.find(x => x.id === d.v); if (!e) return; S.engDraft = clone(e); S.engDraft.id = null; S.engDraft.name = String(e.name).slice(0, 21) + ' II'; ebegin(); rerender(); $('#content').scrollTop = 0; };
 ACTIONS.edel = d => confirmBox('Motor wirklich löschen?', () => { deleteEngine(d.v); rerender(); });
-ACTIONS.euse = () => { if (S.engDraft.id && S.engines.find(e => e.id === S.engDraft.id)) { S.draft.engineId = S.engDraft.id; toast('Motor wird im Auto-Designer verwendet.', 'good'); setTab('design'); } else toast('Speichere den Motor zuerst.', 'bad'); };
-ACTIONS.enew = () => { S.engDraft = defaultEngine(); S.engDraft.name = 'Neuer Motor'; rerender(); };
+ACTIONS.epick = () => { EMODE = 'pick'; rerender(); $('#content').scrollTop = 0; };
+ACTIONS.eundo = () => { const h = EHIST.pop(); if (!h) return; EFUT.push({ snap: clone(S.engDraft), label: h.label }); const id = S.engDraft.id; S.engDraft = h.snap; S.engDraft.id = id; fixEngineDraft(); eSync(); rerender(); };
+ACTIONS.eredo = () => { const h = EFUT.pop(); if (!h) return; EHIST.push({ snap: clone(S.engDraft), label: h.label }); const id = S.engDraft.id; S.engDraft = h.snap; S.engDraft.id = id; fixEngineDraft(); eSync(); rerender(); };
+ACTIONS.erevert = () => { if (!EORIG) return; epush('Alles zurück'); const id = S.engDraft.id; S.engDraft = clone(EORIG); S.engDraft.id = id; fixEngineDraft(); eSync(); rerender(); };
+/** Motor ins gerade bearbeitete Auto einbauen (oder in den Auto-Designer wechseln) */
+ACTIONS.euse = d => {
+  const id = d && d.v ? d.v : S.engDraft.id;
+  if (!id || !S.engines.find(e => e.id === id)) { toast('Speichere den Motor zuerst.', 'bad'); return; }
+  const snap = clone(S.draft), c0 = computeCar(S.draft);
+  S.draft.engineId = id; if (typeof DLAST !== 'undefined') { DLAST = { k: 'engineId', v: id, snap, c0 }; if (typeof GHIST !== 'undefined') ghPush(DLAST); }
+  if (typeof draftSync === 'function') draftSync();
+  toast(`${ico('engine')} Motor eingebaut in „${esc(S.draft.name)}“.`, 'good'); GKEEP = true; setTab('design');
+};
+ACTIONS.enew = () => { S.engDraft = defaultEngine(); S.engDraft.name = 'Neuer Motor'; ebegin(); rerender(); $('#content').scrollTop = 0; };
+/** Aus dem Auto-Designer: direkt den Motor dieses Autos bearbeiten */
+ACTIONS.ecar = () => { const e = getEngine(S.draft.engineId); if (e) { S.engDraft = clone(e); ebegin(); } EKEEP = true; setTab('engine'); };
+
+// Vorschaubild eines Motors (Motorraum), wird nach dem Anzeigen nach und nach gezeichnet
+const _engThumb = new Map(), _engJobs = new Map(); let _engN = 0, _engT = 0;
+function engThumbLazy(e) {
+  const key = JSON.stringify(e) + (S.draft && S.draft.color);
+  const hit = _engThumb.get(key); if (hit) return `src="${hit}"`;
+  const id = 'ez' + (++_engN); _engJobs.set(id, [e, key]);
+  if (!_engT) _engT = setTimeout(engThumbRun, 40);
+  return `src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-ez="${id}"`;
+}
+function engThumbRun() {
+  _engT = 0; const t0 = performance.now();
+  for (const [id, [e, key]] of _engJobs) {
+    _engJobs.delete(id);
+    let url = _engThumb.get(key);
+    if (!url) { try { const cv = document.createElement('canvas'); cv.width = 192; cv.height = 108; drawEngineBay(hdCtx(cv), e, (S.draft && S.draft.color) || '#41a6f6', 0); url = cv.toDataURL(); } catch (er) { url = ''; } _engThumb.set(key, url); if (_engThumb.size > 60) _engThumb.delete(_engThumb.keys().next().value); }
+    document.querySelectorAll(`img[data-ez="${id}"]`).forEach(im => { if (url) im.src = url; im.removeAttribute('data-ez'); });
+    if (performance.now() - t0 > 30) break;
+  }
+  if (_engJobs.size) _engT = setTimeout(engThumbRun, 16);
+}
+function enginePickHTML() {
+  const carOn = typeof GMODE !== 'undefined' && GMODE === 'edit' && S.draft;
+  const card = x => {
+    const cc = computeEngine(x), used = S.models.filter(m => m.engineId === x.id), known = dynoKnown(cc.key);
+    const inCar = carOn && S.draft.engineId === x.id;
+    return `<div class="gcard ${inCar ? 'gin' : ''}">
+      <button class="gimg" data-act="eload" data-v="${x.id}" title="Bearbeiten"><img ${engThumbLazy(x)} alt=""></button>
+      <div class="gname">${esc(x.name)} ${inCar ? `<span class="tag">im Auto</span>` : ''}</div>
+      <div class="gsub">${engMode(x) === 'ev' ? 'Elektro' : ENGINE_TYPES[x.type].name + (engMode(x) === 'hyb' ? ' + E-Motor' : '')}${x.ind && x.ind !== 'none' && INDUCTIONS[x.ind] ? ' · ' + INDUCTIONS[x.ind].name : ''}</div>
+      <div class="gsub">${known ? `<b class="good">${cc.ps} PS</b> · ${cc.nm} Nm` : `<span class="warn">??? PS</span> – noch nicht auf dem Prüfstand`}</div>
+      <div class="gsub">${used.length ? `Steckt in: ${used.slice(0, 2).map(m => esc(m.name)).join(', ')}${used.length > 2 ? ` +${used.length - 2}` : ''}` : 'In keinem Modell'}</div>
+      <div class="gbtns"><button class="btn green" data-act="eload" data-v="${x.id}">${ico('wrench')} Bearbeiten</button>
+        ${carOn && !inCar ? `<button class="btn sm yellow" data-act="euse" data-v="${x.id}" title="In das Auto einbauen, das du gerade in der Garage bearbeitest">In „${esc(String(S.draft.name).slice(0, 12))}“</button>` : ''}
+        ${known ? '' : `<button class="btn sm yellow" data-act="dynoRun" data-v="${x.id}">${ico('dyno')} Dyno</button>`}
+        <button class="btn sm gray" data-act="ecopy" data-v="${x.id}" title="Neuer Motor mit diesem als Vorlage">Vorlage</button>
+        ${used.length ? '' : `<button class="btn sm red" data-act="edel" data-v="${x.id}" title="Löschen">X</button>`}</div>
+    </div>`;
+  };
+  return `<h2 class="title">${ico('engine', 'big')} Motoren – welcher Motor?</h2>
+    <div class="hint" style="margin:0 4px 10px">Tippe einen Motor an, um ihn zu bearbeiten. Änderungen gelten sofort für alle Autos mit diesem Motor.${carOn ? ` Mit „In …“ baust du ihn in <b>${esc(S.draft.name)}</b> ein.` : ''}</div>
+    <div class="gpick">
+      <div class="gcard gnew"><button class="gimg gplus" data-act="enew">+</button>
+        <div class="gname">Neuer Motor</div><div class="gsub">Von Grund auf neu bauen – kostenlos, bringt XP.</div>
+        <div class="gbtns"><button class="btn yellow" data-act="enew">${ico('engine')} Neu bauen</button></div></div>
+      ${S.engines.slice().reverse().map(card).join('')}
+    </div>
+    <div style="margin-top:14px">${cratePanelHTML()}</div>`;
+}
+function engineHeadHTML() {
+  const ex = engEditing(), used = ex ? S.models.filter(m => m.engineId === ex.id) : [];
+  const changed = EORIG && JSON.stringify(EORIG) !== JSON.stringify(S.engDraft);
+  const carOn = typeof GMODE !== 'undefined' && GMODE === 'edit' && S.draft;
+  return `<div class="panel ghead">
+    <div class="flex"><button class="btn gray sm" data-act="epick">← Alle Motoren</button>
+      <input type="text" maxlength="24" value="${esc(S.engDraft.name)}" data-inp="ename" style="flex:1;min-width:120px" title="Motorname"></div>
+    ${ex ? `<div class="gstate good">${ico('check')} Wird automatisch gespeichert${used.length ? ` – gilt sofort für ${used.length === 1 ? '„' + esc(used[0].name) + '“' : used.length + ' Modelle'}` : ''}.</div>`
+      : `<div class="gstate warn">${ico('engine')} Neuer Motor – noch nicht gespeichert.</div>`}
+    <div class="flex" style="margin-top:6px">
+      ${ex ? '' : `<button class="btn green big" data-act="esave" data-v="new">${ico('check')} Motor speichern</button>`}
+      ${undoBtnsHTML('e', EHIST, EFUT)}
+      ${ex && changed ? `<button class="btn sm gray" data-act="erevert" title="Zurück zum Stand beim Öffnen">Alles zurück</button>` : ''}
+      ${ex ? `<button class="btn sm gray" data-act="esave" data-v="new">Als neuen Motor</button>` : ''}
+      ${ex && carOn && S.draft.engineId !== ex.id ? `<button class="btn sm yellow" data-act="euse">In „${esc(String(S.draft.name).slice(0, 14))}“ einbauen</button>` : ''}
+    </div>
+  </div>`;
+}
+/** Rückgängig/Wiederholen-Knöpfe (p = 'g' Garage, 'e' Motor) */
+function undoBtnsHTML(p, hist, fut) {
+  const last = hist[hist.length - 1], next = fut[fut.length - 1];
+  return `<button class="btn sm gray" data-act="${p}undo" ${hist.length ? `title="Zurücknehmen: ${esc(last.label || '')}"` : 'disabled title="Noch nichts geändert"'}>↶ Rückgängig${hist.length > 1 ? ` (${hist.length})` : ''}</button>
+    <button class="btn sm gray" data-act="${p}redo" ${fut.length ? `title="Wiederholen: ${esc(next.label || '')}"` : 'disabled title="Nichts zum Wiederholen"'}>↷</button>`;
+}
 
 function engineStatsHTML(c) {
   const row = (l, v, max, txt, col) => `<div class="stat"><span>${l}</span>${barHTML(v, max, col)}<span>${txt}</span></div>`;
@@ -5322,30 +5554,21 @@ function drawEngineCurve() {
 TABS.engine = {
   title: 'Motor-Designer', icon: 'engine',
   render(el) {
-    fixEngineDraft();
+    if (EMODE === 'pick') { el.innerHTML = enginePickHTML(); return; }
+    fixEngineDraft(); eSync();
     const e = S.engDraft, T = ENGINE_TYPES[e.type], c = computeEngine(e), isEV = e.type === 'ev';
-    const existing = e.id && S.engines.find(x => x.id === e.id);
     const mg = maxGears();
     el.innerHTML = `
-    <h2 class="title">${ico('engine', 'big')} Motor-Designer</h2>
-    <div class="row">
-      <div class="col" style="flex:1 1 470px">
-        <div class="panel dark" style="padding:6px;overflow:hidden"><canvas id="enginecv" width="192" height="108" class="cv"></canvas></div>
+    <div class="row gdes">
+      <div class="col gl">
+        <div class="panel dark gprev"><canvas id="enginecv" width="192" height="108" class="cv"></canvas>
+          <div class="gchg">${EHIST.length ? `<span class="gcl">Zuletzt: <b>${esc(EHIST[EHIST.length - 1].label)}</b></span>` : '<span class="muted">Tippe rechts auf Teile – der Motor ändert sich sofort.</span>'}</div></div>
+        ${engineHeadHTML()}
         ${revPanelHTML('engine')}
-        <div class="panel">
-          <div class="flex"><span class="lbl" style="margin:0">Motorname</span><input type="text" maxlength="24" value="${esc(e.name)}" data-inp="ename" style="flex:1;min-width:140px"></div>
-          <div class="flex" style="margin-top:6px">
-            ${existing ? `<button class="btn green" data-act="esave" data-v="upd">Motor aktualisieren</button>` : ''}
-            <button class="btn ${existing ? 'gray' : 'green'}" data-act="esave" data-v="new">Als neuen Motor speichern</button>
-            <button class="btn yellow" data-act="euse">Im Auto verwenden</button>
-            <button class="btn dark" data-act="enew">Neuer Motor</button>
-          </div>
-          ${existing ? `<div class="hint">Achtung: Aktualisieren ändert alle Modelle mit diesem Motor.</div>` : ''}
-        </div>
         <div class="panel"><h3>${ico('market')}Motorwerte</h3><div id="estats">${engineStatsHTML(c)}</div>
           <div class="lbl">Leistungskurve</div><canvas id="curvecv" width="192" height="56" class="cv"></canvas></div>
       </div>
-      <div class="col" style="flex:1 1 340px">
+      <div class="col gr">
         <div class="panel"><h3>${ico('engine')}Motortyp</h3>
           <div class="lbl">Antrieb</div>${optBtns('emode', 'mode', [['ice', 'Verbrenner'], ['hyb', 'Hybrid', 'eng_hybrid'], ['ev', 'Elektro', 'eng_ev']], engMode(e))}
           ${isEV ? '' : `<div class="lbl">${engMode(e) === 'hyb' ? 'Welcher Verbrenner steckt im Hybrid?' : 'Motor'}</div>${optBtns('eset', 'type', Object.entries(ENGINE_TYPES).filter(([k]) => k !== 'ev' && (k !== 'hybrid' || e.type === 'hybrid')).map(([k, t]) => [k, t.name, t.tech]), e.type)}`}
@@ -5373,14 +5596,6 @@ TABS.engine = {
           <div class="lbl">Übersetzung</div>${optBtns('eset', 'ratio', Object.entries(RATIOS).map(([k, r]) => [k, r.name]), e.ratio)}
           <div class="hint">Kurz = schnellere Beschleunigung, Lang = höhere Endgeschwindigkeit.</div>
         </div>
-        <div class="panel"><h3>${ico('list')}Gespeicherte Motoren</h3>
-          <table class="t"><tr><th>Name</th><th>Typ</th><th>PS</th><th></th></tr>
-          ${S.engines.map(x => { const cc = computeEngine(x); const used = S.models.filter(m => m.engineId === x.id).length;
-            return `<tr><td>${esc(x.name)}${used ? ` <span class="tag">${used}× genutzt</span>` : ''}</td><td>${ENGINE_TYPES[x.type].name}</td><td>${dynoKnown(cc.key) ? cc.ps : `<button class="btn sm yellow" data-act="dynoRun" data-v="${x.id}">Dyno</button>`}</td>
-            <td><button class="btn sm" data-act="eload" data-v="${x.id}">Laden</button><button class="btn sm red" data-act="edel" data-v="${x.id}">X</button></td></tr>`; }).join('')}
-          </table>
-        </div>
-        ${cratePanelHTML()}
       </div>
     </div>`;
     drawEngineCurve();
@@ -5793,7 +6008,7 @@ TABS.factory = {
             const m = modelById(L.modelId);
             return `<div class="card">
               <div class="flex"><b>Linie ${i + 1}</b>
-                <select data-inp="lmodel" data-k="${i}"><option value="">– Modell wählen –</option>${S.models.map(mm => `<option value="${mm.id}" ${mm.id === L.modelId ? 'selected' : ''}>${esc(mm.name)}</option>`).join('')}</select>
+                <button class="lmod" data-act="lpick" data-v="${i}" title="Modell für diese Linie wählen">${m ? `<img ${carThumbLazy(m, S.company)} alt=""><span>${esc(m.name)}</span>` : '<span class="warn">– Modell wählen –</span>'}<i>ändern ›</i></button>
                 <select data-inp="lmode" data-k="${i}" title="Stückzahl: genau so viele bauen. Lager halten: automatisch nachbauen, sobald weniger im Lager sind."><option value="qty" ${L.mode !== 'keep' ? 'selected' : ''}>Stückzahl</option><option value="keep" ${L.mode === 'keep' ? 'selected' : ''}>Lager halten</option></select>
                 <span class="muted">${L.mode === 'keep' ? 'Ziel im Lager' : 'Stück (0 = endlos)'}</span><input type="number" min="0" value="${L.qty}" data-inp="lqty" data-k="${i}" style="width:80px">
                 <button class="btn sm ${L.active ? 'red' : 'green'}" data-act="ltoggle" data-v="${i}">${L.active ? 'Stopp' : 'Start'}</button></div>
@@ -5993,7 +6208,7 @@ TABS.race = {
     <div class="row">
       <div class="col">
         <div class="panel"><h3>${ico('car')}Dein Auto</h3>
-          <select data-inp="rcar" style="width:100%">${raceOptions(RSEL.modelId)}</select>
+          ${carPickHTML('rcar', RSEL.modelId)}
           ${ent.risk ? `<div class="bad" style="margin:4px">${ico('fire')} Motorschaden! Der Motor kann im Rennen platzen (Risiko ca. ${Math.round(ent.risk * 100)} %).</div>` : ''}
           <div style="background:linear-gradient(#41a6f6,#a8d8f0 70%,#566c86 70%);margin-top:6px"><img src="${carThumbURL(m, ent.brand)}" style="width:100%;image-rendering:pixelated;display:block"></div>
           ${revPanelHTML('race').replace('class="panel revbox"', 'class="revbox" style="margin-top:6px"')}
@@ -6023,7 +6238,7 @@ TABS.race = {
           <button class="btn green" data-act="cruise">${ico('car')} Losfahren</button>
         </div>
         <div class="panel"><h3>${ico('car')}Eigene Autos gegeneinander</h3>
-          <select data-inp="rcar2" style="width:100%">${raceOptions(RSEL.mine2)}</select>
+          <div class="lbl" style="margin-top:0">Gegen dein eigenes Auto</div>${carPickHTML('rcar2', RSEL.mine2)}
           <button class="btn yellow" data-act="rstartOwn">Testrennen starten</button><div class="hint">Kein Startgeld, kein Preisgeld – nur zum Vergleichen (+XP).</div>
         </div>
       </div>
@@ -6387,7 +6602,7 @@ TABS.salvage = {
       <h2 class="title" style="font-size:12px;margin-top:14px">${ico('money')} Aktuelle Angebote</h2>
       <div class="cards">${sv.listings.map(o => svCard(o, false)).join('') || '<div class="muted">Gerade keine Angebote.</div>'}</div>`;
   },
-  tick(dt, t) { const cv = $('#yardcv'); if (cv) drawYard(hdCtx(cv), svFind(SVSEL), t); }
+  tick(dt, t) { const cv = $('#yardcv'); if (cv) drawYard(hdCtx(cv, 3), svFind(SVSEL), t); }
 };
 
 // ---------- Drag-Race-Anbindung: eigene Modelle + Gebrauchte ----------
@@ -6448,6 +6663,7 @@ ACTIONS.sfxToggle = () => {
 };
 function extraTopbarHTML() {
   return `<div class="chip" title="Diamanten – zum Shop" style="cursor:pointer" data-act="tab" data-v="shop">${ico('gem')}<span id="tb-gems"></span></div>
+    <div class="chip bell" id="tb-bell" title="Meldungen" style="cursor:pointer" data-act="inbox">${ico('bell')}<span id="tb-bellc"></span></div>
     <div class="chip" id="tb-goal" title="Aktuelles Ziel" style="cursor:pointer" data-act="tab" data-v="home">${ico('star')}<span id="tb-goaltxt"></span></div>${accountChipHTML()}`;
 }
 
@@ -7364,7 +7580,7 @@ TABS.league = {
           <div class="card"><div class="flex"><img src="${carThumbURL(c.design, c.brand)}" style="width:150px;image-rendering:pixelated;background:#22263a">
             <div style="flex:1"><b>Gegner: ${esc(dr.name)}</b><div class="hint" style="margin:0">${c.brand} · ${oc.ps} PS · ca. ${oc.t14.toFixed(2)} s</div>
             <div><span class="tag y">${TRACKS[trk].name}</span><span class="tag">1/4 Meile</span>${TRACKS[trk].grip ? `<span class="tag r">Grip ${Math.round(TRACKS[trk].grip * 100)} %</span>` : ''}</div></div></div></div>
-          <div class="lbl">Dein Auto</div><select data-inp="lgcar" style="width:100%">${raceOptions(RSEL.modelId)}</select>
+          <div class="lbl">Dein Auto</div>${carPickHTML('lgcar', RSEL.modelId)}
           <div class="hint">Dein Auto: ${me.car.ps} PS · ca. ${me.car.t14.toFixed(2)} s (perfekt gefahren). Tipp: In der Tuning-Werkstatt holst du mehr raus!</div>
           ${ready ? `<button class="btn green big" data-act="lgstart">Ligarennen starten</button>` : `<button class="btn lock big" data-act="lgstart" data-why="Nächstes Rennen am ${fmtDate(L.next)}">Nächstes Rennen am ${fmtDate(L.next)}</button>`}
           <div class="hint">Jede Woche ein Rennen. Gewertet wird deine Gesamtzeit (Reaktion + Fahrzeit) gegen alle 6 Fahrer. Punkte: ${LPOINTS.join(' / ')}.</div>
@@ -7554,7 +7770,7 @@ TABS.tuning = {
       <div class="col" style="flex:1 1 520px">
         <div class="panel dark" style="padding:6px"><canvas id="dynocv" width="320" height="150" class="cv"></canvas></div>
         <div class="panel">
-          <div class="flex"><span class="lbl" style="margin:0">Fahrzeug</span><select data-inp="tcar" style="flex:1">${raceOptions(TSEL)}</select></div>
+          <div class="lbl" style="margin-top:0">Welches Auto tunen?</div>${carPickHTML('tcar', TSEL)}
           <div class="flex"><button class="btn yellow big" data-act="tdyno">${ico('dyno')} Prüfstand starten</button><button class="btn sm red" data-act="treset">Tuning ausbauen</button>
             <button class="btn sm orange" data-act="tracego">Damit zum Drag Race</button></div>
           <div class="hint">Renn-Tuning gilt nur für Drag Races – deine Serienproduktion bleibt unverändert. Optik (Neon, Bodykit, Felgen, Tieferlegung) machst du im Auto-Designer.</div>
@@ -7600,7 +7816,7 @@ TABS.tuning = {
       </div>
     </div>`;
   },
-  tick(dt, t) { const cv = $('#dynocv'); if (cv) drawDyno(hdCtx(cv), tuneTarget(TSEL), t); }
+  tick(dt, t) { const cv = $('#dynocv'); if (cv) drawDyno(hdCtx(cv, 3), tuneTarget(TSEL), t); }
 };
 ACTIONS.tracego = () => { RSEL.modelId = TSEL; setTab('race'); };
 /* =============================================================================
@@ -8159,7 +8375,7 @@ function renderNavGrouped() {
     const inner = (icon, extra = '') => `${ico(icon, 'big')}<span class="nt"><span class="nn">${n.title}</span><small>${n.desc || ''}</small></span>${extra}`;
     if (n.act) return head + `<button data-act="navGo" data-v="${n.id}">${inner(n.icon)}</button>`;
     const locked = n.tabs.every(tabLocked);
-    const badge = (n.id === 'research' && anyTech) || (n.id === 'goals' && typeof dailyOpen === 'function' && dailyOpen()) ? '<span class="badge">!</span>' : '';
+    const badge = (n.id === 'research' && anyTech) || (n.id === 'company' && typeof companyAlert === 'function' && companyAlert()) || (n.id === 'goals' && typeof dailyOpen === 'function' && dailyOpen()) ? '<span class="badge">!</span>' : '';
     if (locked) return head + `<button class="nlock" data-act="navGo" data-v="${n.id}" title="Ab Level ${TAB_LVL[n.tabs[0]]}">${inner('lock', `<span class="lv">Lvl ${TAB_LVL[n.tabs[0]]}</span>`)}</button>`;
     return head + `<button data-act="navGo" data-v="${n.id}" class="${cur === n ? 'on' : ''}">${inner(n.icon, badge)}</button>`;
   }).join('');
@@ -8330,7 +8546,7 @@ function homeRender(el) {
     </div>
     <div class="row">
       <div class="col">
-        ${tips.length ? `<div class="panel"><h3>${ico('star')}Tipps</h3>${tips.map(([t, tab]) => `<div class="flex tip"><span>› ${t}</span><span class="sp"></span><button class="btn sm" data-act="tab" data-v="${tab}">Hin ›</button></div>`).join('')}</div>` : ''}
+        ${typeof advicePanelHTML === 'function' ? advicePanelHTML() : ''}
         ${typeof dailyPanelHTML === 'function' ? dailyPanelHTML(true) : ''}
         <div class="panel"><h3>${ico('money')}Kontostand (letzte Tage)</h3><canvas id="moneycv" width="240" height="60" class="cv"></canvas></div>
       </div>
@@ -8752,7 +8968,7 @@ function preloadRace(R) {
 }
 function drawLoading(R, f) {
   const cv = $('#racecv'); if (!cv) return;
-  const ctx = hdCtx(cv, R.cruise && SET.gfx !== 'low' ? 3 : 2);
+  const ctx = hdCtx(cv, SET.gfx !== 'low' ? 3 : 2); R.q = cv._hd;
   ctx.drawImage(_raceBG.sky, 0, 0); ctx.drawImage(_raceBG.skyline, 0, 10);
   ctx.fillStyle = 'rgba(7,8,15,0.72)'; ctx.fillRect(0, 0, RW_, RH_);
   cxText(ctx, _raceBG.T.name.toUpperCase(), RW_ / 2, 62, '#ffcd75', 3, 'c', '#000');
@@ -8766,7 +8982,7 @@ function raceCarArgs(R, who, angle, braking) {
   const d = who === 'p' ? R.cfg.player.design : R.cfg.opp.design;
   const eng = who === 'p' ? R.cfg.player.engine : R.cfg.opp.engine;
   const night = !!(_raceBG && (_raceBG.T.night || _raceBG.T.lights)) || !!(R.cruise && R.inTunnel);
-  return [d, { angle, brake: braking, lights: night, exh: eng.exh, brand: who === 'p' ? (R.cfg.player.brand || S.company) : R.cfg.opp.brand }];
+  return [d, { angle, brake: braking, lights: night, exh: eng.exh, brand: who === 'p' ? (R.cfg.player.brand || S.company) : R.cfg.opp.brand, sc: R.q || (SET.gfx !== 'low' ? 3 : 2) }];
 }
 
 // ---------- Pedale im Pixel-Stil (Gas, Bremse, Kupplung) + Seite der Schaltknöpfe ----------
@@ -9035,7 +9251,7 @@ function emitSmoke(who, amount, black) {
 // ---------- Zeichnen ----------
 function drawRace() {
   const R = RACE, cv = $('#racecv'); if (!cv) return;
-  const ctx = hdCtx(cv, R.cruise && SET.gfx !== 'low' ? 3 : 2);
+  const ctx = hdCtx(cv, SET.gfx !== 'low' ? 3 : 2); R.q = cv._hd;   // Autos werden in genau dieser Dichte gezeichnet (scharf, nichts geht verloren)
   const pv = R.pv, ov = R.ov;
   // Cruise-Zoom: mehr Strasse sichtbar (Szene wird verkleinert, Cockpit bleibt gleich)
   const z = R.cruise ? (R.zoom || 1) : 1;
@@ -11980,10 +12196,15 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 13;
+const NEWS_VER = 14;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Schönere Autos', 'Weichere Karosserie-Linien, echtes Studiolicht im Lack (Himmel oben, Horizontlinie, dunkler unten) und Glanzpunkte. Garage, Rennen, Tuning und Autoshow zeigen die Autos jetzt in voller Pixeldichte.')}
+    ${li('Motoren wie die Garage', 'Garage → Motor: alle Motoren als Karten mit Bild. Bearbeiten speichert sofort, Rückgängig/Wiederholen über viele Schritte, „In … einbauen“ mit einem Tipp.')}
+    ${li('Autos mit Bild wählen', 'Tuning, Drag Race, Karriere, Liga, Autoshow, Dirt-Track, Offene Welt und Fabrik-Linien: Auto antippen statt aus einer Liste suchen.')}
+    ${li('Berater & Postfach', 'Auf der Zentrale sagt dir dein Berater, was gerade am wichtigsten ist – und erledigt es mit einem Knopf. Die Glocke oben sammelt alle Meldungen, auch verpasste.')}
+    ${li('Favoriten & Sortieren', 'In der Garage: ★ pinnt Lieblingsautos nach vorne, sortieren nach Neueste, Schnellste, Gewinn, Meistverkauft oder A–Z. „Bauen“ gibt ein Auto direkt in Produktion.')}
     ${li('Großaufträge', 'Taxi-Firmen, Polizei, Vermietungen, Filmstudios und Scheichs bestellen viele Autos auf einmal – mit Anforderungen und Liefertermin. Firma → Verkauf & Werbung.')}
     ${li('Weltmärkte & Börse', 'Neue Seiten unter Firma: Händlernetze in Japan, USA, Schweiz und Dubai (jeder Markt mag andere Autos) und der Börsengang mit Aktienkurs und Quartalszahlen.')}
     ${li('Geister-Duell gegen Freunde', 'Nach jedem Rennen: „Als Geister-Duell teilen“. Dein Freund fügt den Code ein und fährt gegen deine echte Fahrt.')}
@@ -12186,7 +12407,7 @@ function dirtOpen() {
   const best = (S.dirt && S.dirt.best) || {};
   openModal(`<h2 class="title">${ico('race', 'big')} Dirt-Track</h2>
     <div class="hint" style="color:var(--text)">Hügel rauf und runter – aber <b>nicht umkippen</b>! Gas = vorwärts, Bremse = bremsen und rückwärts. In der Luft kippst du mit Gas das Auto nach hinten, mit Bremse nach vorne. Sammle Kanister (Tank) und Münzen (Geld).</div>
-    <div class="flex" style="margin:6px 0"><span class="lbl" style="margin:0">Dein Auto</span><select data-inp="rcar" style="flex:1">${raceOptions(RSEL.modelId)}</select></div>
+    <div class="lbl">Dein Auto</div>${carPickHTML('dirtcar', RSEL.modelId)}
     <div class="cards">${tr.map(k => { const T = DIRT_TRACKS[k], lock = S.level < T.lvl;
       return `<div class="card ${lock ? 'locked' : ''}"><div class="flex"><b>${T.name}</b><span class="sp"></span>${lock ? `<span class="tag r">AB LEVEL ${T.lvl}</span>` : `<span class="tag">Rekord ${Math.round(best[k] || 0)} m</span>`}</div>
         <div class="hint" style="margin:2px 0">${k === 'quarry' ? 'Steinig, mittlere Hügel' : k === 'dunes' ? 'Weicher Sand: weniger Grip, lange Dünen' : 'Steil und wellig – nur für Profis'}</div>
@@ -13552,7 +13773,7 @@ TABS.career = {
     ${round === 'wm' && c.phantom ? `<div class="card" style="box-shadow:0 0 0 3px var(--yellow)"><b>WM-Tipp:</b> Hier fahren Hybrid-V16, Quad-Turbos und Sechs-Motor-E-Autos. Du brauchst Top-Forschung (Motoroptimierung IV/V, Traktionskontrolle, Pro-Slicks) und für die 2-Meilen-Rennen die Übersetzung <b>Extra lang</b>.</div>` : ''}
     ${round === 'elite' && c.gold ? `<div class="card" style="box-shadow:0 0 0 3px var(--cyan, #73eff7)"><b>Tipp für die Elite:</b> Diese Gegner fahren die 1/4 Meile in 12 bis 10 Sekunden. Das schaffst du nur mit <b>Allrad (AWD)</b> oder <b>Elektro</b> – mit Hinterradantrieb drehen die Reifen zu stark durch. Schau im Auto-Designer auf die 1/4-Meilen-Zeit.</div>` : ''}
     <div class="panel"><div class="pbar"><i style="width:${n / list.length * 100}%"></i><em>${bar}</em></div>
-      <div class="flex" style="margin-top:6px"><span class="lbl" style="margin:0">Dein Auto</span><select data-inp="rcar" style="flex:1">${raceOptions(RSEL.modelId)}</select></div></div>
+      <div class="lbl">Dein Auto</div>${carPickHTML('rcar', RSEL.modelId)}</div>
     <div class="cards">${list.map((b, i) => {
       const st = bossState(i, list), oc = computeCar(b.design, b.engine), T = TRACKS[b.track];
       const badge = st === 'beat' ? '<span class="tag g">✓ BESIEGT</span>' : st === 'open' ? '<span class="tag y">BEREIT</span>' : st === 'lvl' ? `<span class="tag r">AB LEVEL ${b.lvl}</span>` : '<span class="tag">GESPERRT</span>';
@@ -13740,7 +13961,7 @@ const REV = { on: false, state: 'off', rpm: 0, thr: 0, key: '', V: null, E: null
 /** welcher Motor gehört zum aktuellen Bildschirm? */
 const REVSEL = { design: 'draft', engine: 'draft' };           // welches Auto wird hochgedreht?
 function revCarEntry(mode) {
-  const id = mode === 'race' ? RSEL.modelId : mode === 'design' ? null : REVSEL[mode];   // Garage: immer das Auto, das du gerade bearbeitest
+  const id = mode === 'race' ? RSEL.modelId : (mode === 'design' || mode === 'engine') ? null : REVSEL[mode];   // Garage: immer das Auto, das du gerade bearbeitest
   if (!id || id === 'draft') return null;
   const r = raceEntry(id); if (!r) { REVSEL[mode] = 'draft'; return null; }
   return r;
@@ -13758,7 +13979,7 @@ function revPanelHTML(mode) {
   const eng = revSource(mode); if (!eng) return '';
   const c = computeEngine(eng);
   const on = REV.on && REV.mode === mode;
-  const pick = mode === 'race' || mode === 'design' ? '' : `<div class="flex" style="margin-bottom:4px"><span class="lbl" style="margin:0">Auto</span>
+  const pick = mode !== 'race_off' ? '' : `<div class="flex" style="margin-bottom:4px"><span class="lbl" style="margin:0">Auto</span>
       <select data-inp="revcar" data-mode="${mode}" style="flex:1;min-width:160px"><option value="draft" ${REVSEL[mode] === 'draft' ? 'selected' : ''}>${mode === 'engine' ? 'Motor-Entwurf (hier im Designer)' : 'Aktueller Entwurf'}</option>${raceOptions(REVSEL[mode])}</select></div>`;
   return `<div class="panel revbox" id="revbox" data-mode="${mode}">${pick}
     <div class="flex">
@@ -14013,7 +14234,7 @@ ACTIONS.showOnlineCopy = () => {
 let _showT = 0;
 function drawShowStage(t) {
   const cv = $('#showcv'); if (!cv) return;
-  const ctx = hdCtx(cv), W = 320, H = 120, X = showEnsure();
+  const ctx = hdCtx(cv, 3), W = 320, H = 120, X = showEnsure();
   const en = X.entry || (rankShow()[0]);
   // Halle
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b0c18'); g.addColorStop(1, '#1a1c2c');
@@ -14073,7 +14294,7 @@ TABS.show = {
       <div class="row">
         <div class="col" style="flex:1 1 300px">
           <div class="panel"><h3>${ico('car')}Dein Auto ausstellen</h3>
-            <select data-inp="showcar" style="width:100%">${raceOptions(SHOWSEL)}</select>
+            ${carPickHTML('showcar', SHOWSEL)}
             ${sel ? `<div class="hint">Stil ${Math.round(sel.car.style)} · ${sel.car.ps} PS · 1/4 Meile ${sel.car.t14.toFixed(2)} s</div>` : ''}
             <div class="flex"><button class="btn green" data-act="showEnter">${X.entry ? 'Ausstellungsstück wechseln' : 'Ausstellen!'}</button>${X.entry ? '<button class="btn gray" data-act="showWithdraw">Zurückziehen</button>' : ''}</div>
             ${X.entry ? `<div class="good" style="margin-top:6px">Ausgestellt: <b>${esc(X.entry.name)}</b> – aktuell Platz ${meRank} von ${ranks.length}</div>` : '<div class="hint">Stelle ein Auto aus – am Ende der Runde gibt es Preise für die Plätze 1–3.</div>'}
@@ -14179,7 +14400,7 @@ function showTitle() {
   _ttlMode = 'main'; titleRender();
   cancelAnimationFrame(_ttlRaf);
   const t0 = performance.now();
-  const loop = now => { const cv = $('#ttl-cv'); if (!cv || el.classList.contains('hidden')) return; drawTitleScene(hdCtx(cv), (now - t0) / 1000); _ttlRaf = requestAnimationFrame(loop); };
+  const loop = now => { const cv = $('#ttl-cv'); if (!cv || el.classList.contains('hidden')) return; drawTitleScene(hdCtx(cv, 3), (now - t0) / 1000); _ttlRaf = requestAnimationFrame(loop); };
   _ttlRaf = requestAnimationFrame(loop);
 }
 function hideTitle() { const el = $('#title'); if (el) { el.classList.add('hidden'); el.innerHTML = ''; } cancelAnimationFrame(_ttlRaf); }
@@ -14615,6 +14836,181 @@ function buildVoxelCar(design) {
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.05; inner.add(shadow);
   return { group, doors };
 }
+/* =============================================================================
+   Teil 10zz: Bedienung wie in einem Spiel
+   - Auto-Auswahl mit Bildern statt Textlisten (Tuning, Rennen, Liga, Autoshow, Karriere)
+   - Postfach: verpasste Meldungen sammeln (Glocke oben), mit „Hin“-Knopf
+   - Berater auf der Zentrale: erkennt, was gerade wichtig ist, und erledigt es mit einem Tipp
+   - Garage: Sortieren, Favoriten, „In Produktion geben“ direkt auf der Karte
+   ============================================================================= */
+ICONS.bell = ['...kk...', '..kyyk..', '.kyyyyk.', '.kyyyyk.', '.kyyyyk.', 'kyyyyyyk', 'kkkkkkkk', '...kk...'];
+ICONS.brain = ['.kkkkkk.', 'kccwcwck', 'kcwccwck', 'kccwccck', 'kcwccwck', 'kccwcwck', '.kkkkkk.', '..k..k..'];
+
+// ---------- 1) Auto-Auswahl mit Bildern ----------
+/** alle fahrbereiten Autos: eigene Modelle (Favoriten zuerst), Premium, Gebrauchte */
+function carPickEntries() {
+  const out = [];
+  for (const m of modelsSorted()) { const r = raceEntry(m.id); if (r) out.push(Object.assign(r, { tag: m.tune && Object.values(m.tune).some(v => v) ? 'getunt' : '', fav: !!(S.favs || {})[m.id] })); }
+  for (const id of (S.premium || [])) { const r = raceEntry(id); if (r) out.push(Object.assign(r, { tag: 'Premium' })); }
+  if (S.salvage) for (const o of S.salvage.owned) { if (svBusy(o)) continue; const r = raceEntry(o.id); if (r) out.push(Object.assign(r, { tag: 'Gebraucht' })); }
+  return out;
+}
+function carPickHTML(inp, sel) {
+  const list = carPickEntries();
+  return `<div class="cpks" data-cpk="${inp}">${list.map(r => `<button class="cpk ${r.id === sel ? 'on' : ''}" data-act="cpick" data-k="${inp}" data-v="${r.id}" title="${esc(r.name)}">
+    <img ${carThumbLazy(r.design, r.brand)} alt=""><b>${r.fav ? '<i class="cfav">★</i> ' : ''}${esc(r.name)}</b><small>${psStr(r.car)}${r.tag ? ' · ' + r.tag : ''}</small></button>`).join('')}</div>`;
+}
+ACTIONS.cpick = d => { const f = INPUTS[d.k]; if (f) f({ value: d.v, dataset: {} }, 'change'); };
+function cpkScroll() {
+  document.querySelectorAll('.cpks').forEach(b => { const on = b.querySelector('.cpk.on'); if (on && b.scrollWidth > b.clientWidth) b.scrollLeft = Math.max(0, on.offsetLeft - b.offsetLeft - (b.clientWidth - on.clientWidth) / 2); });
+}
+{ const _rt = renderTab; renderTab = function (keep) { _rt(keep); try { cpkScroll(); } catch (e) { /* egal */ } }; }
+
+// ---------- 2) Garage: Sortieren, Favoriten, Produktion ----------
+ACTIONS.gfav = d => { S.favs = S.favs || {}; if (S.favs[d.v]) delete S.favs[d.v]; else S.favs[d.v] = 1; rerender(); };
+ACTIONS.gsort = d => { S.gsort = d.v; rerender(); };
+/** Produktionslinie auf ein Modell stellen (bezahlte, angefangene Autos werden erstattet) */
+function lineSet(L, mid) {
+  if (L.paid && L.modelId !== mid) { const om = modelById(L.modelId); if (om) S.money += carOf(om).prodCost; }
+  if (L.modelId !== mid) { L.prog = 0; L.paid = false; }
+  L.modelId = mid; L.active = true; L.done = 0; if (!L.qty) L.qty = 10;
+}
+ACTIONS.gprod = d => {
+  const m = modelById(d.v); if (!m) return;
+  const free = S.factory.lines.find(l => !l.active);
+  const go = L => { lineSet(L, m.id); toast(`${ico('factory')} „${esc(m.name)}“ wird jetzt gebaut (Linie ${S.factory.lines.indexOf(L) + 1}).`, 'good'); rerender(); };
+  if (free) return go(free);
+  const L = S.factory.lines.slice().sort((a, b) => mProfit(modelById(a.modelId) || m) - mProfit(modelById(b.modelId) || m))[0];
+  const om = modelById(L.modelId);
+  confirmBox(`Alle Linien sind belegt. Linie ${S.factory.lines.indexOf(L) + 1} baut gerade <b>${esc(om ? om.name : '–')}</b>${om ? ` (≈ ${fmtMoney(Math.round(mProfit(om)))} Gewinn/Tag)` : ''}.<br>Auf <b>${esc(m.name)}</b> (≈ ${fmtMoney(Math.round(mProfit(m)))} Gewinn/Tag) umstellen?`, () => go(L), 'Umstellen');
+};
+const inProd = id => S.factory.lines.some(l => l.active && l.modelId === id);
+
+// ---------- 3) Postfach ----------
+const inbox = () => (S.inbox = S.inbox || []);
+/** Hintergrund-Meldung merken (unread = wurde nicht angezeigt) */
+function inboxAdd(html, type, unread) {
+  if (!S) return;
+  const I = inbox(); const plain = String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!plain) return;
+  if (I.length && I[0].t === plain && I[0].d === S.day) return;
+  I.unshift({ d: S.day, t: plain.slice(0, 220), ty: type || '', u: unread ? 1 : 0, go: inboxGo(plain) });
+  if (I.length > 40) I.length = 40;
+  inboxBadge();
+}
+function inboxGo(t) {
+  if (/Großauftrag|Kampagne|Messe|Konkurrenz|Gegenaktion|Chance/.test(t)) return 'market';
+  if (/Bewertung|Sterne|★|Rückruf|Defekt|Kulanz/.test(t)) return 'models';
+  if (/Aktie|Börse|Quartal/.test(t)) return 'stock';
+  if (/Händlernetz|Markt/.test(t)) return 'markets';
+  if (/Erforscht|Forschung/.test(t)) return 'research';
+  if (/Produktion|Linie|fertig|Ausbau/.test(t)) return 'factory';
+  if (/Erfolg|Ziel|Herausforderung|Entdeckt/.test(t)) return 'goals';
+  return 'home';
+}
+function inboxBadge() { const b = $('#tb-bellc'); if (!b) return; const n = inbox().filter(x => x.u).length; b.textContent = n ? n : ''; b.parentElement.classList.toggle('hot', n > 0); }
+ACTIONS.inbox = () => {
+  const I = inbox();
+  const rows = I.length ? I.map((x, i) => `<div class="ibx ${x.u ? 'new' : ''} ${x.ty}"><div class="ibd">${fmtDate(x.d)}</div><div class="ibt">${esc(x.t)}</div>
+    ${x.go && TABS[x.go] && !tabLocked(x.go) ? `<button class="btn sm" data-act="inboxGo" data-v="${i}">Hin ›</button>` : ''}</div>`).join('') : '<div class="hint">Noch keine Meldungen.</div>';
+  I.forEach(x => { x.u = 0; }); inboxBadge();
+  openModal(`<h2 class="title">${ico('bell', 'big')} Meldungen</h2>
+    <div class="hint" style="margin:0 4px 8px">Hier landet alles, was im Hintergrund passiert ist – auch Meldungen, die in der Garage nicht angezeigt wurden.</div>
+    <div class="ibxs">${rows}</div>
+    <div class="flex" style="margin-top:10px">${I.length ? '<button class="btn gray" data-act="inboxClear">Alle löschen</button>' : ''}<span class="sp"></span><button class="btn green" data-act="close">Schliessen</button></div>`);
+};
+ACTIONS.inboxGo = d => { const x = inbox()[+d.v]; closeModal(); if (x && x.go) setTab(x.go); };
+ACTIONS.inboxClear = () => { S.inbox = []; closeModal(); inboxBadge(); };
+{ const _rtb = renderTopbar; renderTopbar = function () { _rtb(); inboxBadge(); }; }
+
+// ---------- 4) Berater: was ist gerade wichtig? (mit Knopf, der es direkt erledigt) ----------
+function adviceList() {
+  const A = [], add = (p, icon, t, btn) => A.push({ p, icon, t, btn });
+  const best = S.models.slice().sort((a, b) => mProfit(b) - mProfit(a))[0];
+  // Konto im Minus
+  if (S.money < 0) add(100, 'money', `Dein Konto ist im <b class="bad">Minus</b>. Nimm einen Kredit oder verkaufe mehr.`, ['Zur Bank', 'tab', 'home']);
+  // stehende Linien
+  S.factory.lines.forEach((L, i) => {
+    if (!L.active && best) add(90, 'factory', `Linie ${i + 1} <b>steht still</b>. Am meisten bringt „${esc(best.name)}“ (≈ ${fmtMoney(Math.round(mProfit(best)))}/Tag).`, ['Bauen', 'advBuild', i + '|' + best.id]);
+  });
+  // neues Modell wird nicht gebaut
+  const fresh = S.models.filter(m => S.day - (m.created || 0) < 30 && !inProd(m.id) && !(S.stock[m.id] > 0));
+  for (const m of fresh.slice(0, 1)) add(70, 'car', `Dein neues Modell <b>${esc(m.name)}</b> wird noch nirgends gebaut.`, ['In Produktion', 'gprod', m.id]);
+  // Lager voll
+  if (stockTotal() >= warehouseCap()) add(80, 'box', 'Dein <b>Lager ist voll</b> – die Fabrik steht. Preise senken oder Werbung machen.', ['Werbung', 'tab', 'market']);
+  // Preis viel zu hoch
+  for (const m of S.models) {
+    const c = carOf(m), s30 = (m.stat.recent || []).reduce((a, b) => a + b, 0);
+    if ((S.stock[m.id] || 0) > 5 && m.price > c.value * 1.35 && s30 < 3) { add(65, 'money', `„${esc(m.name)}“ ist <b>zu teuer</b> – kaum Käufer.`, ['Besten Preis', 'mbest', m.id]); break; }
+  }
+  // Motor ohne Prüfstand
+  const unk = S.engines.find(e => S.models.some(m => m.engineId === e.id) && !dynoKnown(computeEngine(e).key));
+  if (unk) add(55, 'dyno', `Die Leistung von „${esc(unk.name)}“ ist unbekannt – Kunden und Rennen sehen „???“.`, ['Prüfstand', 'dynoRun', unk.id]);
+  // Forschung
+  if (S.rp > 0 && TECHS.some(t => techState(t) === 'avail')) add(50, 'research', `Du hast <b>${S.rp} Forschungspunkte</b> offen.`, ['Forschen', 'tab', 'research']);
+  // Bekanntheit
+  if (awareness() < 0.25 && S.money > 3000) add(45, 'ad', `Nur <b>${Math.round(awareness() * 100)} %</b> kennen deine Marke – Werbung bringt sofort mehr Käufer.`, ['Werbung', 'tab', 'market']);
+  // Großauftrag-Anfrage
+  if (typeof ordersSt === 'function' && ordersSt().offer) add(60, 'trophy', `<b>Großauftrag-Anfrage</b> von ${esc(ordersSt().offer.name)} wartet auf Antwort.`, ['Ansehen', 'tab', 'market']);
+  // Geld knapp → Rennen
+  if (S.money < 5000 && S.money >= 0) add(40, 'race', 'Wenig Geld? <b>Drag Races</b> bringen schnell Preisgeld.', ['Rennen', 'tab', 'race']);
+  if (!S.campaigns.length && S.money > 3000 && S.stats.sold > 0 && awareness() >= 0.25) add(20, 'ad', 'Eine <b>Werbekampagne</b> erhöht die Nachfrage.', ['Werbung', 'tab', 'market']);
+  return A.sort((a, b) => b.p - a.p);
+}
+ACTIONS.advBuild = d => { const [i, mid] = String(d.v).split('|'); const L = S.factory.lines[+i], m = modelById(mid); if (!L || !m) return; lineSet(L, mid); toast(`${ico('factory')} Linie ${+i + 1} baut jetzt „${esc(m.name)}“.`, 'good'); rerender(); };
+function advicePanelHTML() {
+  const A = adviceList().slice(0, 4);
+  if (!A.length) return `<div class="panel adv"><h3>${ico('brain')}Dein Berater</h3><div class="hint" style="color:var(--text)">${ico('check')} Alles läuft rund. Zeit für ein Rennen – oder ein neues Modell?</div></div>`;
+  return `<div class="panel adv"><h3>${ico('brain')}Dein Berater</h3>
+    ${A.map((a, i) => `<div class="advr ${i === 0 ? 'top' : ''}">${ico(a.icon)}<span>${a.t}</span><button class="btn sm ${i === 0 ? 'green' : ''}" data-act="${a.btn[1]}" data-v="${a.btn[2]}">${a.btn[0]} ›</button></div>`).join('')}</div>`;
+}
+
+// ---------- 5) Fabrik: Modell für eine Linie mit Bildern wählen ----------
+INPUTS.dirtcar = el => { RSEL.modelId = el.value; if (typeof dirtOpen === 'function') dirtOpen(); };
+ACTIONS.lpick = d => {
+  const i = +d.v, L = S.factory.lines[i]; if (!L) return;
+  const cards = modelsSorted().map(m => {
+    const c = carOf(m), pd = Math.round(mProfit(m)), other = S.factory.lines.findIndex((l, j) => j !== i && l.active && l.modelId === m.id);
+    return `<button class="cpk ${m.id === L.modelId ? 'on' : ''}" data-act="lset" data-v="${i}|${m.id}" style="flex-basis:auto">
+      <img ${carThumbLazy(m, S.company)} alt=""><b>${esc(m.name)}</b><small>${fmtMoney(c.prodCost)} pro Auto · ${buildDays(m).toFixed(1)} Tage</small>
+      <small class="${pd >= 0 ? 'good' : 'bad'}">≈ ${fmtMoney(pd)} Gewinn/Tag</small><small>Lager ${S.stock[m.id] || 0}${other >= 0 ? ` · auch auf Linie ${other + 1}` : ''}</small></button>`;
+  }).join('');
+  openModal(`<h2 class="title">${ico('factory', 'big')} Linie ${i + 1} – welches Modell bauen?</h2>
+    <div class="hint" style="margin:0 4px 8px">Sortiert wie in deiner Garage (★ Favoriten zuerst). Der Gewinn pro Tag hängt von Preis und Nachfrage ab.</div>
+    <div class="lpgrid">${cards}</div>
+    <div class="flex" style="margin-top:10px">${L.modelId ? `<button class="btn gray" data-act="lset" data-v="${i}|">Linie leeren</button>` : ''}<span class="sp"></span><button class="btn" data-act="close">Abbrechen</button></div>`);
+};
+ACTIONS.lset = d => { const [i, mid] = String(d.v).split('|'); closeModal(); INPUTS.lmodel({ value: mid, dataset: { k: i } }); };
+
+// ---------- 6) Hinweis-Punkt am Menü „Firma“, wenn dort etwas Wichtiges wartet ----------
+function companyAlert() {
+  if (!S || !S.models.length) return false;
+  if (S.factory.lines.some(l => !l.active || !l.modelId)) return true;          // Linie steht still
+  if (stockTotal() >= warehouseCap()) return true;                               // Lager voll
+  return !!(typeof ordersSt === 'function' && ordersSt().offer);                   // Großauftrag-Anfrage
+}
+
+// ---------- 7) Nach dem Entwickeln: „Was jetzt?“ ----------
+function nextStepsModal(m) {
+  const c = carOf(m), b = bestPrice(m);
+  openModal(`<h2 class="title">${ico('star', 'big')} „${esc(m.name)}“ ist fertig!</h2>
+    <div class="flex" style="gap:12px;align-items:center;flex-wrap:wrap"><img src="${carThumbURL(m, S.company)}" style="width:220px;image-rendering:pixelated;background:#22263a;padding:6px">
+      <div><div class="hint" style="color:var(--text);margin:0">${carKnown(c) ? `${c.ps} PS · 1/4 Meile ${c.t14.toFixed(2)} s` : 'Leistung noch unbekannt'} · ${fmtMoney(c.prodCost)} pro Auto</div>
+      <div class="hint">Bester Verkaufspreis laut Analyse: <b class="good">${fmtMoney(b.price)}</b> (≈ ${fmtMoney(Math.round(b.profit))} Gewinn/Tag)</div></div></div>
+    <div class="lbl">Was jetzt?</div>
+    <div class="nsteps">
+      <button class="btn green big" data-act="nsGo" data-v="prod|${m.id}">${ico('factory')} Bauen + besten Preis setzen</button>
+      <button class="btn yellow" data-act="nsGo" data-v="race|${m.id}">${ico('race')} Testrennen</button>
+      <button class="btn" data-act="nsGo" data-v="tune|${m.id}">${ico('wrench')} Tunen</button>
+      <button class="btn gray" data-act="close">Weiter designen</button>
+    </div>`, true);
+}
+ACTIONS.nsGo = d => {
+  const [what, id] = String(d.v).split('|'), m = modelById(id); closeModal(); if (!m) return;
+  if (what === 'prod') { m.price = bestPrice(m).price; ACTIONS.gprod({ v: id }); }
+  else if (what === 'race') { RSEL.modelId = id; setTab('race'); }
+  else if (what === 'tune') { TSEL = id; setTab('tuning'); }
+};
 /* =============================================================================
    Teil 12: Start, Hauptschleife, Autospeichern
    ============================================================================= */

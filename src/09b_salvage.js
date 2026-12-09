@@ -315,7 +315,7 @@ TABS.salvage = {
       <h2 class="title" style="font-size:12px;margin-top:14px">${ico('money')} Aktuelle Angebote</h2>
       <div class="cards">${sv.listings.map(o => svCard(o, false)).join('') || '<div class="muted">Gerade keine Angebote.</div>'}</div>`;
   },
-  tick(dt, t) { const cv = $('#yardcv'); if (cv) drawYard(hdCtx(cv), svFind(SVSEL), t); }
+  tick(dt, t) { const cv = $('#yardcv'); if (cv) drawYard(hdCtx(cv, 3), svFind(SVSEL), t); }
 };
 
 // ---------- Drag-Race-Anbindung: eigene Modelle + Gebrauchte ----------

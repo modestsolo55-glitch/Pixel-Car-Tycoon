@@ -42,7 +42,7 @@ function drawGarage(ctx, d, t, company) {
   // Auto + Hebebühne
   const eng = S ? getEngine(d.engineId) : null;
   const running = typeof REV !== 'undefined' && REV.on && REV.mode === 'design';
-  const s = renderCar(d, { brand: company, exh: eng ? eng.exh : 'stock', lights: running });
+  const s = renderCar(d, { brand: company, exh: eng ? eng.exh : 'stock', lights: running, sc: ctx.canvas._hd || CAR_SC });
   const lift = 7 + Math.round(Math.sin(t * 1.2) * 0.6);
   const cx = Math.round((W - s.W) / 2), cy = floorY + 6 - s.gy - lift;
   // Spiegelung auf dem Boden

@@ -104,7 +104,7 @@ TABS.factory = {
             const m = modelById(L.modelId);
             return `<div class="card">
               <div class="flex"><b>Linie ${i + 1}</b>
-                <select data-inp="lmodel" data-k="${i}"><option value="">– Modell wählen –</option>${S.models.map(mm => `<option value="${mm.id}" ${mm.id === L.modelId ? 'selected' : ''}>${esc(mm.name)}</option>`).join('')}</select>
+                <button class="lmod" data-act="lpick" data-v="${i}" title="Modell für diese Linie wählen">${m ? `<img ${carThumbLazy(m, S.company)} alt=""><span>${esc(m.name)}</span>` : '<span class="warn">– Modell wählen –</span>'}<i>ändern ›</i></button>
                 <select data-inp="lmode" data-k="${i}" title="Stückzahl: genau so viele bauen. Lager halten: automatisch nachbauen, sobald weniger im Lager sind."><option value="qty" ${L.mode !== 'keep' ? 'selected' : ''}>Stückzahl</option><option value="keep" ${L.mode === 'keep' ? 'selected' : ''}>Lager halten</option></select>
                 <span class="muted">${L.mode === 'keep' ? 'Ziel im Lager' : 'Stück (0 = endlos)'}</span><input type="number" min="0" value="${L.qty}" data-inp="lqty" data-k="${i}" style="width:80px">
                 <button class="btn sm ${L.active ? 'red' : 'green'}" data-act="ltoggle" data-v="${i}">${L.active ? 'Stopp' : 'Start'}</button></div>
@@ -304,7 +304,7 @@ TABS.race = {
     <div class="row">
       <div class="col">
         <div class="panel"><h3>${ico('car')}Dein Auto</h3>
-          <select data-inp="rcar" style="width:100%">${raceOptions(RSEL.modelId)}</select>
+          ${carPickHTML('rcar', RSEL.modelId)}
           ${ent.risk ? `<div class="bad" style="margin:4px">${ico('fire')} Motorschaden! Der Motor kann im Rennen platzen (Risiko ca. ${Math.round(ent.risk * 100)} %).</div>` : ''}
           <div style="background:linear-gradient(#41a6f6,#a8d8f0 70%,#566c86 70%);margin-top:6px"><img src="${carThumbURL(m, ent.brand)}" style="width:100%;image-rendering:pixelated;display:block"></div>
           ${revPanelHTML('race').replace('class="panel revbox"', 'class="revbox" style="margin-top:6px"')}
@@ -334,7 +334,7 @@ TABS.race = {
           <button class="btn green" data-act="cruise">${ico('car')} Losfahren</button>
         </div>
         <div class="panel"><h3>${ico('car')}Eigene Autos gegeneinander</h3>
-          <select data-inp="rcar2" style="width:100%">${raceOptions(RSEL.mine2)}</select>
+          <div class="lbl" style="margin-top:0">Gegen dein eigenes Auto</div>${carPickHTML('rcar2', RSEL.mine2)}
           <button class="btn yellow" data-act="rstartOwn">Testrennen starten</button><div class="hint">Kein Startgeld, kein Preisgeld – nur zum Vergleichen (+XP).</div>
         </div>
       </div>

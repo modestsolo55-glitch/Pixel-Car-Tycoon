@@ -164,7 +164,7 @@ TABS.career = {
     ${round === 'wm' && c.phantom ? `<div class="card" style="box-shadow:0 0 0 3px var(--yellow)"><b>WM-Tipp:</b> Hier fahren Hybrid-V16, Quad-Turbos und Sechs-Motor-E-Autos. Du brauchst Top-Forschung (Motoroptimierung IV/V, Traktionskontrolle, Pro-Slicks) und für die 2-Meilen-Rennen die Übersetzung <b>Extra lang</b>.</div>` : ''}
     ${round === 'elite' && c.gold ? `<div class="card" style="box-shadow:0 0 0 3px var(--cyan, #73eff7)"><b>Tipp für die Elite:</b> Diese Gegner fahren die 1/4 Meile in 12 bis 10 Sekunden. Das schaffst du nur mit <b>Allrad (AWD)</b> oder <b>Elektro</b> – mit Hinterradantrieb drehen die Reifen zu stark durch. Schau im Auto-Designer auf die 1/4-Meilen-Zeit.</div>` : ''}
     <div class="panel"><div class="pbar"><i style="width:${n / list.length * 100}%"></i><em>${bar}</em></div>
-      <div class="flex" style="margin-top:6px"><span class="lbl" style="margin:0">Dein Auto</span><select data-inp="rcar" style="flex:1">${raceOptions(RSEL.modelId)}</select></div></div>
+      <div class="lbl">Dein Auto</div>${carPickHTML('rcar', RSEL.modelId)}</div>
     <div class="cards">${list.map((b, i) => {
       const st = bossState(i, list), oc = computeCar(b.design, b.engine), T = TRACKS[b.track];
       const badge = st === 'beat' ? '<span class="tag g">✓ BESIEGT</span>' : st === 'open' ? '<span class="tag y">BEREIT</span>' : st === 'lvl' ? `<span class="tag r">AB LEVEL ${b.lvl}</span>` : '<span class="tag">GESPERRT</span>';

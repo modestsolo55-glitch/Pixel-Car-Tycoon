@@ -137,7 +137,7 @@ TABS.league = {
           <div class="card"><div class="flex"><img src="${carThumbURL(c.design, c.brand)}" style="width:150px;image-rendering:pixelated;background:#22263a">
             <div style="flex:1"><b>Gegner: ${esc(dr.name)}</b><div class="hint" style="margin:0">${c.brand} · ${oc.ps} PS · ca. ${oc.t14.toFixed(2)} s</div>
             <div><span class="tag y">${TRACKS[trk].name}</span><span class="tag">1/4 Meile</span>${TRACKS[trk].grip ? `<span class="tag r">Grip ${Math.round(TRACKS[trk].grip * 100)} %</span>` : ''}</div></div></div></div>
-          <div class="lbl">Dein Auto</div><select data-inp="lgcar" style="width:100%">${raceOptions(RSEL.modelId)}</select>
+          <div class="lbl">Dein Auto</div>${carPickHTML('lgcar', RSEL.modelId)}
           <div class="hint">Dein Auto: ${me.car.ps} PS · ca. ${me.car.t14.toFixed(2)} s (perfekt gefahren). Tipp: In der Tuning-Werkstatt holst du mehr raus!</div>
           ${ready ? `<button class="btn green big" data-act="lgstart">Ligarennen starten</button>` : `<button class="btn lock big" data-act="lgstart" data-why="Nächstes Rennen am ${fmtDate(L.next)}">Nächstes Rennen am ${fmtDate(L.next)}</button>`}
           <div class="hint">Jede Woche ein Rennen. Gewertet wird deine Gesamtzeit (Reaktion + Fahrzeit) gegen alle 6 Fahrer. Punkte: ${LPOINTS.join(' / ')}.</div>

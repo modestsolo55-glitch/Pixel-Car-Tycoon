@@ -154,7 +154,7 @@ ACTIONS.showOnlineCopy = () => {
 let _showT = 0;
 function drawShowStage(t) {
   const cv = $('#showcv'); if (!cv) return;
-  const ctx = hdCtx(cv), W = 320, H = 120, X = showEnsure();
+  const ctx = hdCtx(cv, 3), W = 320, H = 120, X = showEnsure();
   const en = X.entry || (rankShow()[0]);
   // Halle
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b0c18'); g.addColorStop(1, '#1a1c2c');
@@ -214,7 +214,7 @@ TABS.show = {
       <div class="row">
         <div class="col" style="flex:1 1 300px">
           <div class="panel"><h3>${ico('car')}Dein Auto ausstellen</h3>
-            <select data-inp="showcar" style="width:100%">${raceOptions(SHOWSEL)}</select>
+            ${carPickHTML('showcar', SHOWSEL)}
             ${sel ? `<div class="hint">Stil ${Math.round(sel.car.style)} · ${sel.car.ps} PS · 1/4 Meile ${sel.car.t14.toFixed(2)} s</div>` : ''}
             <div class="flex"><button class="btn green" data-act="showEnter">${X.entry ? 'Ausstellungsstück wechseln' : 'Ausstellen!'}</button>${X.entry ? '<button class="btn gray" data-act="showWithdraw">Zurückziehen</button>' : ''}</div>
             ${X.entry ? `<div class="good" style="margin-top:6px">Ausgestellt: <b>${esc(X.entry.name)}</b> – aktuell Platz ${meRank} von ${ranks.length}</div>` : '<div class="hint">Stelle ein Auto aus – am Ende der Runde gibt es Preise für die Plätze 1–3.</div>'}

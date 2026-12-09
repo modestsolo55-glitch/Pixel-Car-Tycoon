@@ -37,6 +37,7 @@ ACTIONS.sfxToggle = () => {
 };
 function extraTopbarHTML() {
   return `<div class="chip" title="Diamanten – zum Shop" style="cursor:pointer" data-act="tab" data-v="shop">${ico('gem')}<span id="tb-gems"></span></div>
+    <div class="chip bell" id="tb-bell" title="Meldungen" style="cursor:pointer" data-act="inbox">${ico('bell')}<span id="tb-bellc"></span></div>
     <div class="chip" id="tb-goal" title="Aktuelles Ziel" style="cursor:pointer" data-act="tab" data-v="home">${ico('star')}<span id="tb-goaltxt"></span></div>${accountChipHTML()}`;
 }
 

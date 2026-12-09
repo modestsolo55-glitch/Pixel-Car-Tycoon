@@ -8,7 +8,7 @@ const REV = { on: false, state: 'off', rpm: 0, thr: 0, key: '', V: null, E: null
 /** welcher Motor gehört zum aktuellen Bildschirm? */
 const REVSEL = { design: 'draft', engine: 'draft' };           // welches Auto wird hochgedreht?
 function revCarEntry(mode) {
-  const id = mode === 'race' ? RSEL.modelId : mode === 'design' ? null : REVSEL[mode];   // Garage: immer das Auto, das du gerade bearbeitest
+  const id = mode === 'race' ? RSEL.modelId : (mode === 'design' || mode === 'engine') ? null : REVSEL[mode];   // Garage: immer das Auto, das du gerade bearbeitest
   if (!id || id === 'draft') return null;
   const r = raceEntry(id); if (!r) { REVSEL[mode] = 'draft'; return null; }
   return r;
@@ -26,7 +26,7 @@ function revPanelHTML(mode) {
   const eng = revSource(mode); if (!eng) return '';
   const c = computeEngine(eng);
   const on = REV.on && REV.mode === mode;
-  const pick = mode === 'race' || mode === 'design' ? '' : `<div class="flex" style="margin-bottom:4px"><span class="lbl" style="margin:0">Auto</span>
+  const pick = mode !== 'race_off' ? '' : `<div class="flex" style="margin-bottom:4px"><span class="lbl" style="margin:0">Auto</span>
       <select data-inp="revcar" data-mode="${mode}" style="flex:1;min-width:160px"><option value="draft" ${REVSEL[mode] === 'draft' ? 'selected' : ''}>${mode === 'engine' ? 'Motor-Entwurf (hier im Designer)' : 'Aktueller Entwurf'}</option>${raceOptions(REVSEL[mode])}</select></div>`;
   return `<div class="panel revbox" id="revbox" data-mode="${mode}">${pick}
     <div class="flex">

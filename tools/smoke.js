@@ -7,6 +7,10 @@ let tabs = 0; for (const t of Object.keys(TABS)) step('tab ' + t, () => { if (t 
 out.tabs = tabs;
 // Designer-Reiter + Anprobe
 step('design', () => { setTab('home'); setTab('design'); out.pick = !!$('.gpick'); ACTIONS.gedit({ v: S.models[0].id }); for (const k of ['form', 'lack', 'raeder', 'aero', 'extras']) ACTIONS.dtab({ v: k }); ACTIONS.dtab({ v: 'raeder' }); ACTIONS.dset({ k: 'tireType', v: 'slick' }); out.tryBar = !!$('.gchg .btn'); out.tireApplied = S.models[0].tireType; ACTIONS.dundo(); out.undo = S.models[0].tireType !== 'slick'; ACTIONS.dset({ k: 'tireType', v: 'slick' }); setTab('interior'); ACTIONS.gpick(); ACTIONS.gnew(); setTab('design'); out.newHead = !!$('[data-act=dsave][data-v=new]'); ACTIONS.gpick(); });
+// Bedienung: Motor-Karten, Rückgängig, Berater, Postfach, Bild-Auswahl, Fabrik-Auswahl
+step('ux', () => { setTab('home'); setTab('engine'); out.epick = !!$('.gpick'); ACTIONS.eload({ v: S.engines[0].id }); const ex0 = S.engines[0].exh; ACTIONS.eset({ k: 'exh', v: ex0 === 'sport' ? 'stock' : 'sport' }); ACTIONS.eundo(); out.eundo = S.engines[0].exh === ex0;
+  setTab('home'); out.adv = !!$('.adv'); _toastBg = true; toast('Test-Meldung'); _toastBg = false; ACTIONS.inbox(); out.inbox = document.querySelectorAll('.ibx').length; closeModal();
+  setTab('tuning'); out.cpk = document.querySelectorAll('.cpk').length; ACTIONS.lpick({ v: 0 }); out.lpick = document.querySelectorAll('.lpgrid .cpk').length; closeModal(); ACTIONS.gfav({ v: S.models[0].id }); });
 // Tuning einbauen
 step('tuning', () => { setTab('tuning'); ACTIONS.tpick({ v: 'chip' }); ACTIONS.tbuy({ v: 'chip' }); out.tuned = (S.models[0].tune || {}).chip; });
 // Drag Race bis ins Ziel

@@ -229,6 +229,8 @@ function cxTextHD(ctx, s, x, y, color, sc, align, shadow, k) {
 }
 const _txtCache = new Map();
 /** Canvas auf doppelte Auflösung umstellen; liefert Kontext mit Zeichnen in logischen Pixeln */
+/** Pixeldichte passend zum Bildschirm: so viele Bildpunkte pro Spielpixel, wie das Gerät wirklich zeigt (3–4) */
+function carQ(cv, logicalW) { const w = (cv && cv.clientWidth) || 0, dpr = window.devicePixelRatio || 1; return clamp(Math.round(w * dpr / (logicalW || 200)), 3, 4); }
 function hdCtx(cv, f = 2) {
   if (!cv._hd) { cv._lw = cv.width; cv._lh = cv.height; cv.width = cv._lw * f; cv.height = cv._lh * f; cv._hd = f; }
   const ctx = cv.getContext('2d'); ctx.setTransform(cv._hd, 0, 0, cv._hd, 0, 0); ctx.imageSmoothingEnabled = false;

@@ -1,0 +1,175 @@
+/* =============================================================================
+   Teil 10zz: Bedienung wie in einem Spiel
+   - Auto-Auswahl mit Bildern statt Textlisten (Tuning, Rennen, Liga, Autoshow, Karriere)
+   - Postfach: verpasste Meldungen sammeln (Glocke oben), mit „Hin“-Knopf
+   - Berater auf der Zentrale: erkennt, was gerade wichtig ist, und erledigt es mit einem Tipp
+   - Garage: Sortieren, Favoriten, „In Produktion geben“ direkt auf der Karte
+   ============================================================================= */
+ICONS.bell = ['...kk...', '..kyyk..', '.kyyyyk.', '.kyyyyk.', '.kyyyyk.', 'kyyyyyyk', 'kkkkkkkk', '...kk...'];
+ICONS.brain = ['.kkkkkk.', 'kccwcwck', 'kcwccwck', 'kccwccck', 'kcwccwck', 'kccwcwck', '.kkkkkk.', '..k..k..'];
+
+// ---------- 1) Auto-Auswahl mit Bildern ----------
+/** alle fahrbereiten Autos: eigene Modelle (Favoriten zuerst), Premium, Gebrauchte */
+function carPickEntries() {
+  const out = [];
+  for (const m of modelsSorted()) { const r = raceEntry(m.id); if (r) out.push(Object.assign(r, { tag: m.tune && Object.values(m.tune).some(v => v) ? 'getunt' : '', fav: !!(S.favs || {})[m.id] })); }
+  for (const id of (S.premium || [])) { const r = raceEntry(id); if (r) out.push(Object.assign(r, { tag: 'Premium' })); }
+  if (S.salvage) for (const o of S.salvage.owned) { if (svBusy(o)) continue; const r = raceEntry(o.id); if (r) out.push(Object.assign(r, { tag: 'Gebraucht' })); }
+  return out;
+}
+function carPickHTML(inp, sel) {
+  const list = carPickEntries();
+  return `<div class="cpks" data-cpk="${inp}">${list.map(r => `<button class="cpk ${r.id === sel ? 'on' : ''}" data-act="cpick" data-k="${inp}" data-v="${r.id}" title="${esc(r.name)}">
+    <img ${carThumbLazy(r.design, r.brand)} alt=""><b>${r.fav ? '<i class="cfav">★</i> ' : ''}${esc(r.name)}</b><small>${psStr(r.car)}${r.tag ? ' · ' + r.tag : ''}</small></button>`).join('')}</div>`;
+}
+ACTIONS.cpick = d => { const f = INPUTS[d.k]; if (f) f({ value: d.v, dataset: {} }, 'change'); };
+function cpkScroll() {
+  document.querySelectorAll('.cpks').forEach(b => { const on = b.querySelector('.cpk.on'); if (on && b.scrollWidth > b.clientWidth) b.scrollLeft = Math.max(0, on.offsetLeft - b.offsetLeft - (b.clientWidth - on.clientWidth) / 2); });
+}
+{ const _rt = renderTab; renderTab = function (keep) { _rt(keep); try { cpkScroll(); } catch (e) { /* egal */ } }; }
+
+// ---------- 2) Garage: Sortieren, Favoriten, Produktion ----------
+ACTIONS.gfav = d => { S.favs = S.favs || {}; if (S.favs[d.v]) delete S.favs[d.v]; else S.favs[d.v] = 1; rerender(); };
+ACTIONS.gsort = d => { S.gsort = d.v; rerender(); };
+/** Produktionslinie auf ein Modell stellen (bezahlte, angefangene Autos werden erstattet) */
+function lineSet(L, mid) {
+  if (L.paid && L.modelId !== mid) { const om = modelById(L.modelId); if (om) S.money += carOf(om).prodCost; }
+  if (L.modelId !== mid) { L.prog = 0; L.paid = false; }
+  L.modelId = mid; L.active = true; L.done = 0; if (!L.qty) L.qty = 10;
+}
+ACTIONS.gprod = d => {
+  const m = modelById(d.v); if (!m) return;
+  const free = S.factory.lines.find(l => !l.active);
+  const go = L => { lineSet(L, m.id); toast(`${ico('factory')} „${esc(m.name)}“ wird jetzt gebaut (Linie ${S.factory.lines.indexOf(L) + 1}).`, 'good'); rerender(); };
+  if (free) return go(free);
+  const L = S.factory.lines.slice().sort((a, b) => mProfit(modelById(a.modelId) || m) - mProfit(modelById(b.modelId) || m))[0];
+  const om = modelById(L.modelId);
+  confirmBox(`Alle Linien sind belegt. Linie ${S.factory.lines.indexOf(L) + 1} baut gerade <b>${esc(om ? om.name : '–')}</b>${om ? ` (≈ ${fmtMoney(Math.round(mProfit(om)))} Gewinn/Tag)` : ''}.<br>Auf <b>${esc(m.name)}</b> (≈ ${fmtMoney(Math.round(mProfit(m)))} Gewinn/Tag) umstellen?`, () => go(L), 'Umstellen');
+};
+const inProd = id => S.factory.lines.some(l => l.active && l.modelId === id);
+
+// ---------- 3) Postfach ----------
+const inbox = () => (S.inbox = S.inbox || []);
+/** Hintergrund-Meldung merken (unread = wurde nicht angezeigt) */
+function inboxAdd(html, type, unread) {
+  if (!S) return;
+  const I = inbox(); const plain = String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!plain) return;
+  if (I.length && I[0].t === plain && I[0].d === S.day) return;
+  I.unshift({ d: S.day, t: plain.slice(0, 220), ty: type || '', u: unread ? 1 : 0, go: inboxGo(plain) });
+  if (I.length > 40) I.length = 40;
+  inboxBadge();
+}
+function inboxGo(t) {
+  if (/Großauftrag|Kampagne|Messe|Konkurrenz|Gegenaktion|Chance/.test(t)) return 'market';
+  if (/Bewertung|Sterne|★|Rückruf|Defekt|Kulanz/.test(t)) return 'models';
+  if (/Aktie|Börse|Quartal/.test(t)) return 'stock';
+  if (/Händlernetz|Markt/.test(t)) return 'markets';
+  if (/Erforscht|Forschung/.test(t)) return 'research';
+  if (/Produktion|Linie|fertig|Ausbau/.test(t)) return 'factory';
+  if (/Erfolg|Ziel|Herausforderung|Entdeckt/.test(t)) return 'goals';
+  return 'home';
+}
+function inboxBadge() { const b = $('#tb-bellc'); if (!b) return; const n = inbox().filter(x => x.u).length; b.textContent = n ? n : ''; b.parentElement.classList.toggle('hot', n > 0); }
+ACTIONS.inbox = () => {
+  const I = inbox();
+  const rows = I.length ? I.map((x, i) => `<div class="ibx ${x.u ? 'new' : ''} ${x.ty}"><div class="ibd">${fmtDate(x.d)}</div><div class="ibt">${esc(x.t)}</div>
+    ${x.go && TABS[x.go] && !tabLocked(x.go) ? `<button class="btn sm" data-act="inboxGo" data-v="${i}">Hin ›</button>` : ''}</div>`).join('') : '<div class="hint">Noch keine Meldungen.</div>';
+  I.forEach(x => { x.u = 0; }); inboxBadge();
+  openModal(`<h2 class="title">${ico('bell', 'big')} Meldungen</h2>
+    <div class="hint" style="margin:0 4px 8px">Hier landet alles, was im Hintergrund passiert ist – auch Meldungen, die in der Garage nicht angezeigt wurden.</div>
+    <div class="ibxs">${rows}</div>
+    <div class="flex" style="margin-top:10px">${I.length ? '<button class="btn gray" data-act="inboxClear">Alle löschen</button>' : ''}<span class="sp"></span><button class="btn green" data-act="close">Schliessen</button></div>`);
+};
+ACTIONS.inboxGo = d => { const x = inbox()[+d.v]; closeModal(); if (x && x.go) setTab(x.go); };
+ACTIONS.inboxClear = () => { S.inbox = []; closeModal(); inboxBadge(); };
+{ const _rtb = renderTopbar; renderTopbar = function () { _rtb(); inboxBadge(); }; }
+
+// ---------- 4) Berater: was ist gerade wichtig? (mit Knopf, der es direkt erledigt) ----------
+function adviceList() {
+  const A = [], add = (p, icon, t, btn) => A.push({ p, icon, t, btn });
+  const best = S.models.slice().sort((a, b) => mProfit(b) - mProfit(a))[0];
+  // Konto im Minus
+  if (S.money < 0) add(100, 'money', `Dein Konto ist im <b class="bad">Minus</b>. Nimm einen Kredit oder verkaufe mehr.`, ['Zur Bank', 'tab', 'home']);
+  // stehende Linien
+  S.factory.lines.forEach((L, i) => {
+    if (!L.active && best) add(90, 'factory', `Linie ${i + 1} <b>steht still</b>. Am meisten bringt „${esc(best.name)}“ (≈ ${fmtMoney(Math.round(mProfit(best)))}/Tag).`, ['Bauen', 'advBuild', i + '|' + best.id]);
+  });
+  // neues Modell wird nicht gebaut
+  const fresh = S.models.filter(m => S.day - (m.created || 0) < 30 && !inProd(m.id) && !(S.stock[m.id] > 0));
+  for (const m of fresh.slice(0, 1)) add(70, 'car', `Dein neues Modell <b>${esc(m.name)}</b> wird noch nirgends gebaut.`, ['In Produktion', 'gprod', m.id]);
+  // Lager voll
+  if (stockTotal() >= warehouseCap()) add(80, 'box', 'Dein <b>Lager ist voll</b> – die Fabrik steht. Preise senken oder Werbung machen.', ['Werbung', 'tab', 'market']);
+  // Preis viel zu hoch
+  for (const m of S.models) {
+    const c = carOf(m), s30 = (m.stat.recent || []).reduce((a, b) => a + b, 0);
+    if ((S.stock[m.id] || 0) > 5 && m.price > c.value * 1.35 && s30 < 3) { add(65, 'money', `„${esc(m.name)}“ ist <b>zu teuer</b> – kaum Käufer.`, ['Besten Preis', 'mbest', m.id]); break; }
+  }
+  // Motor ohne Prüfstand
+  const unk = S.engines.find(e => S.models.some(m => m.engineId === e.id) && !dynoKnown(computeEngine(e).key));
+  if (unk) add(55, 'dyno', `Die Leistung von „${esc(unk.name)}“ ist unbekannt – Kunden und Rennen sehen „???“.`, ['Prüfstand', 'dynoRun', unk.id]);
+  // Forschung
+  if (S.rp > 0 && TECHS.some(t => techState(t) === 'avail')) add(50, 'research', `Du hast <b>${S.rp} Forschungspunkte</b> offen.`, ['Forschen', 'tab', 'research']);
+  // Bekanntheit
+  if (awareness() < 0.25 && S.money > 3000) add(45, 'ad', `Nur <b>${Math.round(awareness() * 100)} %</b> kennen deine Marke – Werbung bringt sofort mehr Käufer.`, ['Werbung', 'tab', 'market']);
+  // Großauftrag-Anfrage
+  if (typeof ordersSt === 'function' && ordersSt().offer) add(60, 'trophy', `<b>Großauftrag-Anfrage</b> von ${esc(ordersSt().offer.name)} wartet auf Antwort.`, ['Ansehen', 'tab', 'market']);
+  // Geld knapp → Rennen
+  if (S.money < 5000 && S.money >= 0) add(40, 'race', 'Wenig Geld? <b>Drag Races</b> bringen schnell Preisgeld.', ['Rennen', 'tab', 'race']);
+  if (!S.campaigns.length && S.money > 3000 && S.stats.sold > 0 && awareness() >= 0.25) add(20, 'ad', 'Eine <b>Werbekampagne</b> erhöht die Nachfrage.', ['Werbung', 'tab', 'market']);
+  return A.sort((a, b) => b.p - a.p);
+}
+ACTIONS.advBuild = d => { const [i, mid] = String(d.v).split('|'); const L = S.factory.lines[+i], m = modelById(mid); if (!L || !m) return; lineSet(L, mid); toast(`${ico('factory')} Linie ${+i + 1} baut jetzt „${esc(m.name)}“.`, 'good'); rerender(); };
+function advicePanelHTML() {
+  const A = adviceList().slice(0, 4);
+  if (!A.length) return `<div class="panel adv"><h3>${ico('brain')}Dein Berater</h3><div class="hint" style="color:var(--text)">${ico('check')} Alles läuft rund. Zeit für ein Rennen – oder ein neues Modell?</div></div>`;
+  return `<div class="panel adv"><h3>${ico('brain')}Dein Berater</h3>
+    ${A.map((a, i) => `<div class="advr ${i === 0 ? 'top' : ''}">${ico(a.icon)}<span>${a.t}</span><button class="btn sm ${i === 0 ? 'green' : ''}" data-act="${a.btn[1]}" data-v="${a.btn[2]}">${a.btn[0]} ›</button></div>`).join('')}</div>`;
+}
+
+// ---------- 5) Fabrik: Modell für eine Linie mit Bildern wählen ----------
+INPUTS.dirtcar = el => { RSEL.modelId = el.value; if (typeof dirtOpen === 'function') dirtOpen(); };
+ACTIONS.lpick = d => {
+  const i = +d.v, L = S.factory.lines[i]; if (!L) return;
+  const cards = modelsSorted().map(m => {
+    const c = carOf(m), pd = Math.round(mProfit(m)), other = S.factory.lines.findIndex((l, j) => j !== i && l.active && l.modelId === m.id);
+    return `<button class="cpk ${m.id === L.modelId ? 'on' : ''}" data-act="lset" data-v="${i}|${m.id}" style="flex-basis:auto">
+      <img ${carThumbLazy(m, S.company)} alt=""><b>${esc(m.name)}</b><small>${fmtMoney(c.prodCost)} pro Auto · ${buildDays(m).toFixed(1)} Tage</small>
+      <small class="${pd >= 0 ? 'good' : 'bad'}">≈ ${fmtMoney(pd)} Gewinn/Tag</small><small>Lager ${S.stock[m.id] || 0}${other >= 0 ? ` · auch auf Linie ${other + 1}` : ''}</small></button>`;
+  }).join('');
+  openModal(`<h2 class="title">${ico('factory', 'big')} Linie ${i + 1} – welches Modell bauen?</h2>
+    <div class="hint" style="margin:0 4px 8px">Sortiert wie in deiner Garage (★ Favoriten zuerst). Der Gewinn pro Tag hängt von Preis und Nachfrage ab.</div>
+    <div class="lpgrid">${cards}</div>
+    <div class="flex" style="margin-top:10px">${L.modelId ? `<button class="btn gray" data-act="lset" data-v="${i}|">Linie leeren</button>` : ''}<span class="sp"></span><button class="btn" data-act="close">Abbrechen</button></div>`);
+};
+ACTIONS.lset = d => { const [i, mid] = String(d.v).split('|'); closeModal(); INPUTS.lmodel({ value: mid, dataset: { k: i } }); };
+
+// ---------- 6) Hinweis-Punkt am Menü „Firma“, wenn dort etwas Wichtiges wartet ----------
+function companyAlert() {
+  if (!S || !S.models.length) return false;
+  if (S.factory.lines.some(l => !l.active || !l.modelId)) return true;          // Linie steht still
+  if (stockTotal() >= warehouseCap()) return true;                               // Lager voll
+  return !!(typeof ordersSt === 'function' && ordersSt().offer);                   // Großauftrag-Anfrage
+}
+
+// ---------- 7) Nach dem Entwickeln: „Was jetzt?“ ----------
+function nextStepsModal(m) {
+  const c = carOf(m), b = bestPrice(m);
+  openModal(`<h2 class="title">${ico('star', 'big')} „${esc(m.name)}“ ist fertig!</h2>
+    <div class="flex" style="gap:12px;align-items:center;flex-wrap:wrap"><img src="${carThumbURL(m, S.company)}" style="width:220px;image-rendering:pixelated;background:#22263a;padding:6px">
+      <div><div class="hint" style="color:var(--text);margin:0">${carKnown(c) ? `${c.ps} PS · 1/4 Meile ${c.t14.toFixed(2)} s` : 'Leistung noch unbekannt'} · ${fmtMoney(c.prodCost)} pro Auto</div>
+      <div class="hint">Bester Verkaufspreis laut Analyse: <b class="good">${fmtMoney(b.price)}</b> (≈ ${fmtMoney(Math.round(b.profit))} Gewinn/Tag)</div></div></div>
+    <div class="lbl">Was jetzt?</div>
+    <div class="nsteps">
+      <button class="btn green big" data-act="nsGo" data-v="prod|${m.id}">${ico('factory')} Bauen + besten Preis setzen</button>
+      <button class="btn yellow" data-act="nsGo" data-v="race|${m.id}">${ico('race')} Testrennen</button>
+      <button class="btn" data-act="nsGo" data-v="tune|${m.id}">${ico('wrench')} Tunen</button>
+      <button class="btn gray" data-act="close">Weiter designen</button>
+    </div>`, true);
+}
+ACTIONS.nsGo = d => {
+  const [what, id] = String(d.v).split('|'), m = modelById(id); closeModal(); if (!m) return;
+  if (what === 'prod') { m.price = bestPrice(m).price; ACTIONS.gprod({ v: id }); }
+  else if (what === 'race') { RSEL.modelId = id; setTab('race'); }
+  else if (what === 'tune') { TSEL = id; setTab('tuning'); }
+};

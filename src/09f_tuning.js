@@ -156,7 +156,7 @@ TABS.tuning = {
       <div class="col" style="flex:1 1 520px">
         <div class="panel dark" style="padding:6px"><canvas id="dynocv" width="320" height="150" class="cv"></canvas></div>
         <div class="panel">
-          <div class="flex"><span class="lbl" style="margin:0">Fahrzeug</span><select data-inp="tcar" style="flex:1">${raceOptions(TSEL)}</select></div>
+          <div class="lbl" style="margin-top:0">Welches Auto tunen?</div>${carPickHTML('tcar', TSEL)}
           <div class="flex"><button class="btn yellow big" data-act="tdyno">${ico('dyno')} Prüfstand starten</button><button class="btn sm red" data-act="treset">Tuning ausbauen</button>
             <button class="btn sm orange" data-act="tracego">Damit zum Drag Race</button></div>
           <div class="hint">Renn-Tuning gilt nur für Drag Races – deine Serienproduktion bleibt unverändert. Optik (Neon, Bodykit, Felgen, Tieferlegung) machst du im Auto-Designer.</div>
@@ -202,6 +202,6 @@ TABS.tuning = {
       </div>
     </div>`;
   },
-  tick(dt, t) { const cv = $('#dynocv'); if (cv) drawDyno(hdCtx(cv), tuneTarget(TSEL), t); }
+  tick(dt, t) { const cv = $('#dynocv'); if (cv) drawDyno(hdCtx(cv, 3), tuneTarget(TSEL), t); }
 };
 ACTIONS.tracego = () => { RSEL.modelId = TSEL; setTab('race'); };

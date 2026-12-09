@@ -242,10 +242,15 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 13;
+const NEWS_VER = 14;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Schönere Autos', 'Weichere Karosserie-Linien, echtes Studiolicht im Lack (Himmel oben, Horizontlinie, dunkler unten) und Glanzpunkte. Garage, Rennen, Tuning und Autoshow zeigen die Autos jetzt in voller Pixeldichte.')}
+    ${li('Motoren wie die Garage', 'Garage → Motor: alle Motoren als Karten mit Bild. Bearbeiten speichert sofort, Rückgängig/Wiederholen über viele Schritte, „In … einbauen“ mit einem Tipp.')}
+    ${li('Autos mit Bild wählen', 'Tuning, Drag Race, Karriere, Liga, Autoshow, Dirt-Track, Offene Welt und Fabrik-Linien: Auto antippen statt aus einer Liste suchen.')}
+    ${li('Berater & Postfach', 'Auf der Zentrale sagt dir dein Berater, was gerade am wichtigsten ist – und erledigt es mit einem Knopf. Die Glocke oben sammelt alle Meldungen, auch verpasste.')}
+    ${li('Favoriten & Sortieren', 'In der Garage: ★ pinnt Lieblingsautos nach vorne, sortieren nach Neueste, Schnellste, Gewinn, Meistverkauft oder A–Z. „Bauen“ gibt ein Auto direkt in Produktion.')}
     ${li('Großaufträge', 'Taxi-Firmen, Polizei, Vermietungen, Filmstudios und Scheichs bestellen viele Autos auf einmal – mit Anforderungen und Liefertermin. Firma → Verkauf & Werbung.')}
     ${li('Weltmärkte & Börse', 'Neue Seiten unter Firma: Händlernetze in Japan, USA, Schweiz und Dubai (jeder Markt mag andere Autos) und der Börsengang mit Aktienkurs und Quartalszahlen.')}
     ${li('Geister-Duell gegen Freunde', 'Nach jedem Rennen: „Als Geister-Duell teilen“. Dein Freund fügt den Code ein und fährt gegen deine echte Fahrt.')}

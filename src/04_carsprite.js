@@ -8,20 +8,34 @@ const SHADE = [-0.66, -0.46, -0.24, 0, 0.2, 0.5];      // Schattierungsstufen L0
 const RIM_FRAC = [0.54, 0.58, 0.62, 0.66, 0.69, 0.72, 0.75]; // Felgenanteil je Reifengrösse
 const GLASS_TINT = [['#8fb4cc', '#4c6f8a'], ['#6a8aa4', '#2c4258'], ['#4a6680', '#1e2e40'], ['#33465a', '#141c28'], ['#1f2a38', '#0b0f16']];
 
-/** Profilpunkte in ein Höhen-Array pro Pixelspalte umwandeln (linear + leicht geglättet) */
+/** Profilpunkte in ein Höhen-Array pro Pixelspalte umwandeln.
+ *  Kantige Karosserien: linear. Alle anderen: monotone Kubik-Kurve (weich gerundet wie Blech,
+ *  aber ohne Überschwinger – Ecken wie der Scheibenfuss bleiben, Übergänge werden rund). */
 function profileArr(points, L, sharp) {
   const a = new Float32Array(L);
+  const P = points.filter((p, i) => i === 0 || p[0] > points[i - 1][0] + 1e-6), n = P.length;
+  // Steigungen (Fritsch-Carlson)
+  const dl = [], m = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) dl.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]));
+  if (!sharp) {
+    for (let i = 1; i < n - 1; i++) m[i] = dl[i - 1] * dl[i] <= 0 ? 0 : (dl[i - 1] + dl[i]) / 2;
+    m[0] = dl[0]; m[n - 1] = dl[n - 2];
+    for (let i = 0; i < n - 1; i++) {
+      if (dl[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+      const al = m[i] / dl[i], be = m[i + 1] / dl[i], s2 = al * al + be * be;
+      if (s2 > 9) { const t = 3 / Math.sqrt(s2); m[i] = t * al * dl[i]; m[i + 1] = t * be * dl[i]; }
+    }
+  }
   for (let x = 0; x < L; x++) {
     const px = x + 0.5;
     let i = 0;
-    while (i < points.length - 2 && points[i + 1][0] < px) i++;
-    const p0 = points[i], p1 = points[i + 1];
-    const t = p1[0] === p0[0] ? 1 : clamp((px - p0[0]) / (p1[0] - p0[0]), 0, 1);
-    a[x] = lerp(p0[1], p1[1], t);
+    while (i < n - 2 && P[i + 1][0] < px) i++;
+    const p0 = P[i], p1 = P[i + 1], h = p1[0] - p0[0];
+    const t = clamp((px - p0[0]) / h, 0, 1);
+    if (sharp) { a[x] = lerp(p0[1], p1[1], t); continue; }
+    const t2 = t * t, t3 = t2 * t;
+    a[x] = (2 * t3 - 3 * t2 + 1) * p0[1] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * p1[1] + (t3 - t2) * h * m[i + 1];
   }
-  if (sharp) return a;
-  const b = a.slice();
-  for (let x = 1; x < L - 1; x++) a[x] = (b[x - 1] + 2 * b[x] + b[x + 1]) / 4;
   return a;
 }
 
@@ -154,6 +168,13 @@ function drawCarSprite(d, opt) {
   const paint = d.paint;
   const I = d.interior || defaultInterior();
 
+  // Seitenlicht wie im Fotostudio: unten dunkel (Boden), Mitte Lackfarbe, oben Himmel und helle Schulter –
+  // in festen Stufen (Pixel-Art statt weichem Verlauf)
+  let SIDE = false;
+  function sideLight(f) {
+    let s = f < 0.12 ? -0.56 + f * 1.4 : f < 0.46 ? -0.4 + (f - 0.12) / 0.34 * 0.38 : f < 0.74 ? -0.02 + (f - 0.46) / 0.28 * 0.14 : f < 0.9 ? 0.12 + (f - 0.74) / 0.16 * 0.12 : 0.32;
+    return Math.round(s / 0.06) * 0.06;
+  }
   // Lackfarbe mit Schattierung (je nach Lackart)
   function paintCol(rgb, lvl, x, k, f) {
     if (paint === 'chrome') {
@@ -195,6 +216,7 @@ function drawCarSprite(d, opt) {
     let s = SHADE[lvl];
     if (B.art && lvl >= 1 && lvl <= 4 && f != null && f < 1) s = f > 0.74 ? 0.14 : f > 0.68 ? 0.02 : f > 0.4 ? -0.08 : f > 0.34 ? -0.2 : -0.28 - (0.34 - f) * 0.5;   // Pixel-Art-Bänder: helle Schulter, Flanke, dunkle Unterseite
     else if (B.sharp && lvl >= 1 && lvl <= 4 && f != null && f < 1) s = -0.5 + 0.6 * Math.pow(f, 0.8) + (f > 0.42 ? 0.05 : -0.05);
+    else if (SIDE && lvl >= 1 && lvl <= 4 && f != null && f < 1) s = sideLight(f);
     if (paint === 'matte') s = Math.min(0.1, s * 0.55 - 0.04);
     if (paint === 'satin') s = s * 0.78 - 0.02;
     let c = shadeRGB(rgb, s);
@@ -211,7 +233,7 @@ function drawCarSprite(d, opt) {
       c = mixRGB(c, shadeRGB(alt, s), clamp(f * 0.8 + Math.sin(x * 0.05) * 0.2, 0, 0.85));
       if (hash2(x * 5 + 1, k * 3) > 0.992) c = shadeRGB(c, 0.5);
     }
-    if (paint === 'metallic') { c = shadeRGB(c, (hash2(x >> 1, k >> 1) - 0.5) * 0.03 + Math.sin(x * 0.09 / (CAR_SC || 1)) * 0.035); if (hash2(x * 3 + 7, k * 5) > 0.994) c = shadeRGB(c, 0.28); }
+    if (paint === 'metallic') { c = shadeRGB(c, (hash2(x >> 1, k >> 1) - 0.5) * 0.03 + Math.sin(x * 0.09 / (CAR_SC || 1)) * 0.035); if (hash2(x * 3 + 7, k * 5) > (f > 0.5 ? 0.994 : 0.998)) c = shadeRGB(c, 0.24); }
     return c;
   }
 
@@ -236,6 +258,7 @@ function drawCarSprite(d, opt) {
   const doors = B.doors.slice().sort((a, b) => a - b);
   const GLOSSY = ['gloss', 'metallic', 'candy', 'pearl', 'chameleon', 'gold'].includes(paint || 'gloss');
   const flameX0 = B.wf - R - 20 * Q;
+  SIDE = !ART;
   for (let x = 0; x < L; x++) {
     const refTop = Math.min(beltY, top[x]);
     for (let k = Math.floor(bot[x]); k <= Math.ceil(top[x]); k++) {
@@ -325,13 +348,14 @@ function drawCarSprite(d, opt) {
       }
       if (yc <= beltY && GLOSSY) {                       // Glanzlack: oben spiegelt der Himmel, scharfe Horizontlinie, darunter der Boden
         const hgt = Math.max(1, refTop - bot[x]), hz = 0.47 + 0.035 * Math.sin(x / L * Math.PI * 2 + 0.6), dz = (f - hz) * hgt;
-        if (f > hz && f < 0.86) col = mixRGB(col, [214, 230, 255], 0.07 * clamp((f - hz) / 0.12, 0, 1));
-        if (dz > -0.45 * Q && dz < 0.45 * Q) col = shadeRGB(col, -0.13);
-        else if (dz >= 0.45 * Q && dz < 1.4 * Q) col = shadeRGB(col, 0.09);
+        if (f > hz && f < 0.86) col = mixRGB(col, [214, 230, 255], (ART ? 0.07 : 0.11) * clamp((f - hz) / 0.12, 0, 1));
+        if (dz > -0.5 * Q && dz < 0.5 * Q) col = shadeRGB(col, ART ? -0.13 : -0.2);
+        else if (dz >= 0.5 * Q && dz < 1.6 * Q) col = shadeRGB(col, ART ? 0.09 : 0.13);
       }
       put(x, k, Crgb(col), M_BODY);
     }
   }
+  SIDE = false;
   // ---------- 2b) Volumen (gezeichnete Autos): Kotflügel wölben sich, Enden runden sich ab, Kanten glänzen ----------
   {
     const vol = new Float32Array(W * H), solid = v => v === M_BODY || v === M_GLASS || v === M_TRIM, vk = ART ? 1 : 0.75;
@@ -357,6 +381,25 @@ function drawCarSprite(d, opt) {
       if (sy + 3 < H) { vol[(sy + 2) * W + ox + x] += 0.32 * vk; vol[(sy + 3) * W + ox + x] += 0.12 * vk; }
     }
     for (let i = 0; i < W * H; i++) if (vol[i] && mask[i] === M_BODY) { const u = unC(pb.d[i]); pb.d[i] = Crgb(shadeRGB([u[0], u[1], u[2]], clamp(vol[i], -0.5, 0.5))); }
+  }
+  // ---------- 2c) Glanzpunkte: kurze helle Lichtkanten auf Haube, Dach und Heck (wie Studiolicht) ----------
+  if (paint !== 'matte' && paint !== 'carbon' && !(d.wear && d.wear.w > 0.25)) {
+    const glint = (xc, w, amt) => {
+      for (let x = Math.round(xc - w); x <= Math.round(xc + w); x++) {
+        if (x < 1 || x >= L - 1) continue;
+        let k = Math.ceil(top[x]) + 1; while (k > bot[x] && mAt(x, k) !== M_BODY) k--;
+        const e = Math.pow(1 - Math.abs(x + 0.5 - xc) / (w + 0.5), 1.6) * amt;
+        for (let j = 1; j <= Math.max(1, Math.round(Q * 0.67)); j++) {
+          const kk = k - j; if (mAt(x, kk) !== M_BODY) continue;
+          const sx = ox + x, sy = row(kk), u = unC(pb.d[sy * W + sx]);
+          pb.d[sy * W + sx] = Crgb(mixRGB([u[0], u[1], u[2]], [255, 255, 255], e * (j === 1 ? 1 : 0.5)));
+        }
+      }
+    };
+    const gm = paint === 'satin' ? 0.45 : 1;
+    glint(Math.min(L - 4 * Q, (g1 + L) / 2 + 2 * Q), 6 * Q, 0.72 * gm);              // Motorhaube
+    glint(g0 + (g1 - g0) * 0.58, 7 * Q, 0.66 * gm);                                  // Dach
+    if (g0 > 10 * Q) glint(g0 * 0.45, 4 * Q, 0.55 * gm);                              // Heckdeckel
   }
   // ---------- 3) Glas mit Tönung, Spiegelung und Innenraum-Silhouette ----------
   const tint = GLASS_TINT[clamp(d.tint | 0, 0, 4)];

@@ -29,7 +29,7 @@ function dirtOpen() {
   const best = (S.dirt && S.dirt.best) || {};
   openModal(`<h2 class="title">${ico('race', 'big')} Dirt-Track</h2>
     <div class="hint" style="color:var(--text)">Hügel rauf und runter – aber <b>nicht umkippen</b>! Gas = vorwärts, Bremse = bremsen und rückwärts. In der Luft kippst du mit Gas das Auto nach hinten, mit Bremse nach vorne. Sammle Kanister (Tank) und Münzen (Geld).</div>
-    <div class="flex" style="margin:6px 0"><span class="lbl" style="margin:0">Dein Auto</span><select data-inp="rcar" style="flex:1">${raceOptions(RSEL.modelId)}</select></div>
+    <div class="lbl">Dein Auto</div>${carPickHTML('dirtcar', RSEL.modelId)}
     <div class="cards">${tr.map(k => { const T = DIRT_TRACKS[k], lock = S.level < T.lvl;
       return `<div class="card ${lock ? 'locked' : ''}"><div class="flex"><b>${T.name}</b><span class="sp"></span>${lock ? `<span class="tag r">AB LEVEL ${T.lvl}</span>` : `<span class="tag">Rekord ${Math.round(best[k] || 0)} m</span>`}</div>
         <div class="hint" style="margin:2px 0">${k === 'quarry' ? 'Steinig, mittlere Hügel' : k === 'dunes' ? 'Weicher Sand: weniger Grip, lange Dünen' : 'Steil und wellig – nur für Profis'}</div>
