@@ -506,6 +506,7 @@ button,.btn,.rbtn,.sw,.chip,#nav button{touch-action:manipulation;-webkit-tap-hi
 .lmod:hover{background:#2c3250}
 .lpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:62vh;overflow:auto;padding:4px}
 .nsteps{display:flex;gap:8px;flex-wrap:wrap}
+.lgrow .cpk{flex-basis:160px}.cpk.lk{opacity:.55}.cpk.lk img{filter:grayscale(.8) brightness(.7)}
 /* Postfach & Berater */
 .chip.bell #tb-bellc:empty{display:none}
 .chip.bell #tb-bellc{background:var(--red);color:#fff;font-size:11px;padding:0 4px;margin-left:2px}
@@ -1620,8 +1621,8 @@ const CAR_ART = {
     handle: [[45.7, 17.9]], mirror: [57.4, 20.5] }
 };
 // Konturen in die Karosserien einhängen; Fensterbereich, Gürtellinie, Räder und Spiegel aus der Zeichnung ableiten
-for (const [id, A] of Object.entries(CAR_ART)) {
-  const B = BODIES[id]; if (!B) continue;
+function artLink(id, A) {
+  const B = BODIES[id]; if (!B) return;
   const pts = cmds => cmds.flatMap(c => { const o = []; for (let i = 1; i < c.length; i += 2) o.push([c[i], c[i + 1]]); return o; });
   const gp = pts(A.glass), bp = pts(A.body);
   A.maxY = Math.max(...bp.map(p => p[1])); A.minY = Math.min(...bp.map(p => p[1]));
@@ -1631,6 +1632,7 @@ for (const [id, A] of Object.entries(CAR_ART)) {
   if (A.head) B.head = [B.head[0], Math.min(...A.head[0].map(p => p[1])), B.head[2], B.head[3]];
   B.pillars = (A.pil || []).map(p => Math.round(p[0]));
 }
+for (const [id, A] of Object.entries(CAR_ART)) artLink(id, A);
 const _artCv = { c: null };
 function artCanvas(W, H) {
   if (!_artCv.c) _artCv.c = document.createElement('canvas');
@@ -1786,6 +1788,249 @@ const TECHS_PLUS = [
   { id: 'eng_tune5',       cat: 'eng', name: 'Motoroptimierung V',    lvl: 35, cost: 6, req: ['eng_tune4'], desc: '+15 % PS für alle Motoren.', fx: { psMul: 0.15 } }
 ];
 for (const t of TECHS_PLUS) { TECHS.push(t); TECH[t.id] = t; }
+/* =============================================================================
+   Teil 2f: LEGENDEN – ikonische Autos als eigene Versionen (wie im GTA-Stil)
+   Die Formen erinnern an berühmte Vorbilder (80er-Keil-Supersportler, Mittelmotor-
+   Klassiker, Muscle-Cars, Flügeltürer, Kult-Kleinwagen …), Marken und Namen sind
+   frei erfunden. Koordinaten wie in Teil 2c: x = 0 Heck bis L Front, y = Höhe,
+   ca. 20 Einheiten pro Meter.
+   ============================================================================= */
+const LEGEND_ART = {
+  // ---------- Taurino Contessa: 80er-Keil, Scherentüren, NACA-Einlass, riesige Lufthutzen ----------
+  contessa: { R: 6.4, wr: 16.5, wf: 66,
+    body: [['M', 1.4, 3.2], ['L', 0, 4.6], ['L', 0, 12.6], ['L', 2.4, 14.4], ['L', 14, 16.8], ['L', 20, 18.4], ['L', 21, 20.4], ['L', 27.4, 20.4], ['L', 29.6, 21.2], ['L', 42.4, 21.4], ['L', 58.6, 13.2], ['L', 79.6, 8.6], ['Q', 83.4, 7.8, 84, 6.4], ['L', 84, 4.4], ['Q', 83.6, 3.2, 82, 3], ['L', 2, 3]],
+    glass: [['M', 31.4, 14.6], ['L', 31.6, 20.2], ['L', 42, 20.2], ['L', 55.6, 14.2], ['Z']],
+    pil: [[41.6, 0.7]],
+    head: [[[77.2, 7.6], [83.2, 6.4], [83.6, 7], [77.6, 8.4]]],
+    tail: [[[0, 9.4], [1.2, 9.4], [1.2, 12], [0, 12]]],
+    dark: [[[21.4, 19.6], [27, 19.6], [27, 20.2], [21.4, 20.2]], [[22.6, 13.4], [30.2, 14.4], [30.2, 8.6], [25.4, 8.2]], [[70, 3], [82, 3], [84, 4.4], [84, 5.2], [70.4, 4.4]],
+      [[0, 4.6], [1.4, 3.2], [11, 3], [11, 6.4], [0, 6.8]], [[39.6, 10.4], [48.6, 11.6], [48.6, 12.4], [41.4, 12.2]]],
+    seams: [[[31.2, 14.2], [31, 4.4]], [[56.6, 13.4], [57, 8.6], [56.4, 4.2]], [[14, 16.4], [20, 17.8]]],
+    hi: [[[58, 10.6], [68, 9.4], [78, 8]], [[31.6, 9.4], [44, 9.8], [56, 9.8]]],
+    handle: [], mirror: [52.2, 14.4] },
+  // ---------- Taurino Avventura: moderner Kanten-Hypercar, Y-Lichter, riesige Seiteneinlässe ----------
+  avventura: { R: 6.9, wr: 19, wf: 73.5,
+    body: [['M', 1.4, 2.6], ['L', 0.2, 3.8], ['L', 0, 11.8], ['L', 2, 15.2], ['L', 10, 16.4], ['Q', 26, 20.4, 38, 22.2], ['L', 46, 22.4], ['Q', 52, 20.6, 62, 14.8], ['L', 86, 10.4], ['Q', 93, 8.8, 95.6, 7.2], ['L', 96, 5.4], ['Q', 95.6, 3, 93.6, 2.6], ['L', 2, 2.4]],
+    glass: [['M', 33.4, 15.8], ['Q', 39, 20.4, 45, 21.2], ['Q', 51, 19.8, 59.4, 14.8], ['L', 36, 15.2]],
+    head: [[[85.4, 10], [93.6, 8.4], [95, 8], [94.4, 8.8], [86.6, 10.8]], [[89, 9.6], [90.4, 9.2], [90.8, 10.2], [89.6, 10.4]]],
+    tail: [[[0, 9.6], [1.6, 9.6], [1.4, 12.4], [0, 12.4]]],
+    dark: [[[23.4, 14], [33.6, 15.2], [33.2, 7], [27.6, 6.4]], [[84, 2.6], [93.6, 2.6], [96, 4], [95.8, 5.2], [84.4, 4]], [[0.2, 3.8], [1.4, 2.6], [16, 2.4], [16, 6], [0.2, 6.6]],
+      [[62.6, 8.4], [70, 8.4], [66, 5.6], [63, 5.8]]],
+    seams: [[[60, 14.6], [60.4, 9], [59.6, 4]], [[34.2, 14.6], [33.8, 7]], [[10, 15.4], [22, 17.6]]],
+    hi: [[[62, 11.8], [74, 10.4], [86, 8.8]], [[36, 10.2], [48, 11], [60, 10.6]]],
+    handle: [], mirror: [57, 15.4] },
+  // ---------- Taurino Mirabella: 60er-Mittelmotor-Schönheit, runde Formen, Lamellen-Heck ----------
+  mirabella: { R: 6, wr: 17, wf: 67,
+    body: [['M', 1.6, 3], ['L', 0.4, 4.2], ['L', 0, 11.6], ['Q', 0.2, 14, 2, 14.6], ['L', 12, 16], ['Q', 22, 19.2, 30, 20.6], ['Q', 36, 21.4, 42, 20.8], ['Q', 48, 19.4, 55, 15], ['Q', 66, 13.2, 74, 11.6], ['Q', 82, 10, 85.6, 7.8], ['Q', 87.2, 6.2, 86.6, 4.4], ['Q', 85.8, 3.2, 84, 3], ['L', 2.4, 3]],
+    glass: [['M', 31, 15.4], ['Q', 35, 19.6, 41, 19.8], ['Q', 47, 18.6, 52.8, 15], ['L', 33, 15.2]],
+    chrome: [[[80, 3.2], [86.4, 3.8], [86.6, 4.8], [80, 4.4]], [[-0.4, 6], [4, 6], [4, 7], [-0.4, 7]]],
+    dark: [[[22.4, 13.6], [29, 14.4], [28.6, 11.4], [23, 10.8]], [[84.6, 5], [86.8, 5], [86.6, 7], [84.8, 7.2]]],
+    head: [[[76, 10.4], [81.6, 9.4], [82.4, 9.8], [76.4, 11.2]]],
+    tail: [[[0, 9], [1, 9], [1, 11.4], [0, 11.4]]],
+    seams: [[[31.2, 15], [31, 4.4]], [[53, 14.8], [53.6, 9], [53, 4.4]], [[13, 16], [15, 15.2]], [[16, 16.6], [18, 15.8]], [[19, 17.4], [21, 16.6]], [[22, 18.2], [24, 17.4]], [[25, 19], [27, 18.2]]],
+    hi: [[[55, 12.4], [65, 11.6], [75, 10.4]]],
+    handle: [], mirror: [50.2, 16] },
+  // ---------- Cavallini Quaranta: Keil mit riesigem, angeformtem Heckflügel, NACA-Einlässe ----------
+  quaranta: { R: 6.3, wr: 17, wf: 66,
+    body: [['M', 1.4, 3], ['L', 0.2, 4.2], ['L', 0, 15.6], ['L', 0.4, 18.8], ['L', 2, 19.8], ['L', 6.4, 19.8], ['L', 7.4, 17.8], ['L', 14, 17.2], ['Q', 26, 19.8, 32, 21.6], ['L', 41, 22], ['Q', 45, 21.4, 49, 19], ['L', 56, 14.6], ['Q', 70, 12, 80, 9.6], ['Q', 85, 8.4, 86, 7], ['L', 86, 4.6], ['Q', 85.6, 3.2, 84, 3], ['L', 2, 3]],
+    glass: [['M', 34, 15.4], ['L', 34.6, 20.6], ['L', 41, 20.8], ['Q', 44.6, 20.4, 47.6, 18.6], ['L', 53.2, 14.8], ['Z']],
+    dark: [[[0.8, 17.4], [6.6, 17.4], [6.2, 18.2], [0.8, 18.2]], [[38.6, 11], [47, 11.8], [47, 12.6], [40.6, 12.4]], [[24, 14.2], [31.6, 15.2], [31, 10], [26, 9.6]], [[76, 3], [84, 3], [86, 4.6], [86, 5.4], [76.4, 4.4]],
+      [[0.2, 4.2], [1.4, 3], [12, 3], [12, 6.6], [0.2, 7]], [[66, 9.6], [72, 9.2], [71.2, 10.2], [66.4, 10.4]]],
+    head: [[[78.6, 8.2], [84.8, 7.2], [85.2, 7.8], [79, 8.8]]],
+    tail: [[[0, 11.8], [0.8, 11.8], [0.8, 14.4], [0, 14.4]]],
+    seams: [[[33.8, 15], [33.4, 4.4]], [[55.4, 14.6], [55.8, 9], [55.2, 4.2]], [[7.6, 17.8], [32, 21]], [[16, 17.6], [18, 18.4]], [[20, 18.4], [22, 19.2]], [[24, 19.2], [26, 20]]],
+    hi: [[[56, 11.6], [68, 10.6], [80, 8.6]]],
+    handle: [], mirror: [51, 15.6] },
+  // ---------- Cavallini Rossastra: flache 80er-Flunder mit langen Seitenlamellen ----------
+  rossastra: { R: 6.2, wr: 18, wf: 69,
+    body: [['M', 1.4, 3], ['L', 0.2, 4.2], ['L', 0, 14.8], ['L', 1.6, 16.4], ['L', 18, 17.6], ['L', 28, 20.6], ['Q', 31, 21.8, 34, 21.8], ['L', 44, 21.6], ['L', 55, 15.2], ['Q', 70, 12.6, 82, 10.2], ['Q', 88, 9, 89.6, 7.4], ['L', 90, 5], ['Q', 89.6, 3.2, 87.6, 3], ['L', 2, 3]],
+    glass: [['M', 30.6, 15.6], ['L', 33.4, 20.6], ['L', 43.4, 20.6], ['L', 52.6, 15.4], ['Z']],
+    pil: [[43, 0.6]],
+    dark: [[[25.6, 8.2], [45, 8.8], [45, 9.6], [25.8, 9.2]], [[25.4, 10.2], [45, 10.6], [45, 11.4], [25.6, 11.2]], [[25, 12.2], [45, 12.4], [45, 13.2], [25.2, 13.2]], [[25, 14.2], [30, 14.4], [30, 15], [25.2, 15]],
+      [[80, 3], [87.6, 3], [90, 4.4], [90, 5.2], [80.4, 4.4]], [[0.2, 4.2], [1.4, 3], [12, 3], [12, 6.4], [0.2, 6.8]]],
+    head: [[[81.6, 9.6], [88.6, 8.2], [89.4, 8.8], [82, 10.4]]],
+    tail: [[[0, 10.6], [1, 10.6], [1, 13.6], [0, 13.6]]],
+    seams: [[[30.4, 15.2], [30.2, 4.4]], [[54.6, 15], [55, 9], [54.4, 4.2]]],
+    hi: [[[55, 12.4], [70, 11.2], [84, 9.2]]],
+    handle: [], mirror: [50.6, 16.6] },
+  // ---------- Cavallini Fenice: Hypercar mit Formel-1-Nase und hochgezogenem Heck ----------
+  fenice: { R: 6.9, wr: 19, wf: 72,
+    body: [['M', 1.4, 2.6], ['L', 0.2, 3.8], ['L', 0, 13.2], ['Q', 0.6, 15.6, 3, 16.2], ['L', 6, 16.6], ['L', 7, 15.6], ['Q', 14, 16.6, 22, 17.8], ['Q', 32, 21.4, 40, 22.8], ['Q', 46, 23.2, 50, 22.2], ['Q', 56, 19.6, 63, 14.6], ['Q', 72, 13.4, 80, 12.2], ['Q', 89, 10.6, 93, 8], ['Q', 94.2, 6.6, 93.8, 4.6], ['Q', 93, 2.8, 91, 2.6], ['L', 2, 2.4]],
+    glass: [['M', 38, 17], ['Q', 42, 21.4, 47, 21.8], ['Q', 52, 21.2, 60, 15.2], ['L', 40, 16.4]],
+    dark: [[[26, 15.4], [36.4, 16.8], [34.6, 8.4], [28.8, 8]], [[82, 2.6], [91, 2.6], [93.8, 4.4], [93.6, 5.4], [82.4, 4.2]], [[0.2, 3.8], [1.4, 2.6], [16, 2.4], [16, 6.6], [0.2, 7.2]],
+      [[64, 10.4], [72, 10], [70, 7.6], [64.6, 7.8]]],
+    head: [[[84, 11], [91, 9.4], [92.6, 8.8], [92, 9.6], [85, 11.8]]],
+    tail: [[[0, 11], [1.2, 11], [1.2, 13.6], [0, 13.6]], [[3, 14.4], [5.6, 14.6], [5.4, 15.4], [3.2, 15.2]]],
+    seams: [[[60.6, 14.8], [61, 9], [60.4, 4]], [[37, 16.4], [36.6, 8]]],
+    hi: [[[63, 12], [75, 11.2], [86, 9.6]], [[38, 11.4], [50, 12], [61, 11.6]]],
+    handle: [], mirror: [58, 16] },
+  // ---------- Cavallini Classico 62: Frontmotor-Renn-GT, lange Haube, Kiemen, Abrisskante ----------
+  classico: { R: 5.9, wr: 18, wf: 66,
+    body: [['M', 1.6, 3.6], ['L', 0.4, 4.8], ['L', 0, 11.6], ['L', 0.6, 14.4], ['L', 3, 15.4], ['Q', 10, 17, 18, 19.6], ['Q', 24, 22.2, 29, 23.6], ['Q', 33, 24.3, 38, 24], ['Q', 42, 23.6, 45, 22.2], ['L', 52, 16.4], ['Q', 64, 15.4, 74, 13.8], ['Q', 83, 12.2, 86.4, 10], ['Q', 88, 8, 87.6, 5.8], ['Q', 87, 4, 85.4, 3.6], ['L', 2.4, 3.6]],
+    glass: [['M', 24.4, 16.8], ['Q', 28, 21.6, 33, 22.8], ['Q', 38, 23, 43.8, 21.4], ['L', 50.4, 16.4], ['L', 26, 16.4]],
+    pil: [[37, 0.8]],
+    dark: [[[84.6, 5], [87.6, 5.4], [87.6, 8.6], [85, 9]], [[51.6, 10], [52.8, 10.2], [52.6, 12.4], [51.6, 12.2]], [[54, 10.2], [55.2, 10.4], [55, 12.6], [54, 12.4]], [[56.4, 10.4], [57.6, 10.6], [57.4, 12.8], [56.4, 12.6]]],
+    chrome: [[[83, 4.2], [86.6, 4.4], [86.8, 5], [83, 4.8]]],
+    head: [[[78.6, 11], [83.6, 10.2], [84.2, 11.2], [79, 12]]],
+    tail: [[[0, 10.2], [1, 10.2], [1, 12.6], [0, 12.6]]],
+    seams: [[[33, 16.4], [33, 4.8]], [[50.6, 16.4], [51, 10], [50.6, 4.8]]],
+    hi: [[[50, 13], [60, 13.4], [70, 12.6], [80, 11]], [[3, 13], [12, 14.6], [20, 16.2]]],
+    handle: [[35, 14.6]], mirror: [48, 17.4] },
+  // ---------- Sternwerk 300 Flügeltür: 50er-Coupé mit Flügeltüren, Chromleiste, Augenbrauen ----------
+  fluegel: { R: 6, wr: 20, wf: 68,
+    body: [['M', 1.8, 3.6], ['L', 0.4, 5], ['L', 0, 11], ['Q', 0.4, 14.6, 3, 16], ['Q', 10, 17.6, 18, 19.6], ['Q', 24, 23, 30, 25], ['Q', 35, 26.2, 41, 25.8], ['Q', 46, 25, 50, 22.6], ['L', 56, 18], ['Q', 68, 18.4, 78, 16.6], ['Q', 87, 15, 89.8, 11.6], ['Q', 91, 9.6, 90.6, 6.6], ['Q', 90, 4.2, 88, 3.8], ['L', 2.6, 3.6]],
+    glass: [['M', 27, 18], ['Q', 30, 23, 35, 24.4], ['Q', 41, 25, 46.6, 23.4], ['L', 54, 17.6], ['L', 29, 17.6]],
+    pil: [[40, 0.8]],
+    chrome: [[[86, 3.6], [91, 4.2], [91.2, 5.4], [86, 5]], [[-0.4, 5], [4, 5], [4, 6.2], [-0.4, 6.2]], [[12, 10], [76, 10.6], [76, 11.2], [12, 10.6]], [[89.4, 6.6], [91, 7], [90.8, 10], [89.2, 10.4]]],
+    head: [[[84, 11.6], [88.4, 11], [89, 12.6], [84.6, 13.2]]],
+    tail: [[[0.2, 10.4], [1.4, 10.4], [1.4, 13], [0.4, 13]]],
+    seams: [[[29.6, 17.6], [29.6, 7.4]], [[53.6, 17.6], [53.8, 7.4]], [[29.6, 25], [52, 23.4]]],
+    hi: [[[60, 15], [64, 16.2], [72, 16.2], [76, 15]], [[8, 15.4], [14, 16.6], [22, 17]]],
+    handle: [[31.6, 15.6]], mirror: [55, 18.6] },
+  // ---------- Chronos DMX: Edelstahl-Keil mit Flügeltüren und Heck-Jalousie ----------
+  dmx: { R: 6, wr: 17, wf: 65,
+    body: [['M', 1.2, 3.4], ['L', 0, 4.6], ['L', 0, 15.2], ['L', 1, 16.4], ['L', 12, 17.4], ['L', 26, 22.4], ['L', 42, 22.6], ['L', 54, 16.2], ['L', 83, 13], ['Q', 84.8, 12.6, 85, 11.4], ['L', 85, 4.6], ['Q', 84.8, 3.6, 83.6, 3.4], ['L', 2, 3.4]],
+    glass: [['M', 24.2, 17.2], ['L', 27.4, 21.4], ['L', 41.4, 21.6], ['L', 51.4, 16.4], ['L', 26, 16.6]],
+    pil: [[32, 0.8]],
+    dark: [[[0, 4.6], [85, 4.6], [85, 6.6], [0, 6.6]], [[82, 7.6], [85, 7.6], [85, 10.2], [82.4, 10.2]], [[12.6, 17.6], [25, 22], [25, 22.6], [12.4, 18.2]]],
+    head: [[[80.6, 10.6], [85, 10.4], [85, 12.2], [80.8, 12.6]]],
+    tail: [[[0, 11], [1, 11], [1, 14.4], [0, 14.4]]],
+    seams: [[[27, 16.6], [27, 7]], [[51, 16.4], [51.4, 7]], [[14, 18.6], [24, 22]], [[16, 19.4], [24.4, 22.4]]],
+    hi: [[[54, 13.8], [68, 13], [82, 12]], [[2, 13.6], [26, 14], [50, 14]]],
+    handle: [], mirror: [50, 17] },
+  // ---------- Prairie Pony GT 68: Fastback-Pony-Car mit langer Haube und Seitenhutze ----------
+  pony: { R: 6.1, wr: 17, wf: 72,
+    body: [['M', 1.6, 3.8], ['L', 0.2, 5], ['L', 0, 14.6], ['L', 1, 16.6], ['L', 6, 17.4], ['L', 14, 18.6], ['Q', 22, 21.6, 30, 24.4], ['Q', 34, 25.4, 40, 25.2], ['Q', 44, 24.8, 46.6, 23.4], ['L', 55, 18], ['L', 86, 16.6], ['Q', 90.4, 16.2, 91.6, 14.6], ['L', 92, 7], ['Q', 91.6, 4, 89.6, 3.8], ['L', 2.6, 3.8]],
+    glass: [['M', 23.6, 18.4], ['Q', 28, 22.6, 33, 24], ['Q', 38, 24.4, 43.6, 23], ['L', 52.6, 18], ['L', 26, 18]],
+    pil: [[34.6, 0.7]],
+    dark: [[[23.6, 11.6], [28.6, 12.4], [28.4, 9.4], [24, 9.4]], [[90.6, 8.4], [92, 8.6], [92, 14], [90.6, 14]]],
+    chrome: [[[87.4, 4], [92.4, 4.6], [92.4, 6.6], [87.4, 6]], [[-0.4, 5.4], [5, 5.4], [5, 7], [-0.4, 7]]],
+    head: [[[90.6, 11], [91.8, 11], [91.8, 13.2], [90.6, 13.2]]],
+    tail: [[[0, 10.6], [1, 10.6], [1, 14.4], [0, 14.4]]],
+    seams: [[[35.6, 18], [35.6, 5.4]], [[54, 18], [54.4, 10], [54, 5.4]]],
+    hi: [[[56, 15], [70, 14.8], [86, 14.4]], [[6, 15.2], [20, 15.8]]],
+    handle: [[37.4, 16.4]], mirror: [52.6, 19] },
+  // ---------- Outlaw Brawler 69: langes Muscle-Car, Tunnel-Heck, Coke-Bottle-Linie ----------
+  brawler: { R: 6.6, wr: 21, wf: 80,
+    body: [['M', 1.8, 4], ['L', 0.2, 5.4], ['L', 0, 16], ['L', 1.6, 18], ['L', 18, 18.8], ['Q', 24, 19.4, 28, 21.6], ['L', 33, 25.4], ['Q', 35, 26.4, 38, 26.4], ['L', 50, 26.2], ['Q', 52, 25.8, 53.6, 24.6], ['L', 61, 19], ['L', 99, 17.8], ['Q', 103, 17.4, 103.6, 15.6], ['L', 104, 6.6], ['Q', 103.6, 4.2, 101.6, 4], ['L', 2.6, 4]],
+    glass: [['M', 30.8, 19.8], ['L', 34.6, 24.8], ['Q', 36, 25.2, 38, 25.2], ['L', 50, 25], ['Q', 51.4, 24.8, 52.4, 23.8], ['L', 58.6, 19], ['L', 32, 19]],
+    dark: [[[100.6, 8.8], [104, 9], [104, 15.2], [100.6, 15.4]], [[18.4, 18.8], [27.8, 21.6], [27.6, 22.4], [18.4, 19.4]]],
+    chrome: [[[98, 4.2], [104.4, 4.8], [104.4, 6.6], [98, 6.2]], [[-0.4, 5.6], [6, 5.6], [6, 7.2], [-0.4, 7.2]]],
+    head: [[[101.4, 7.2], [103.8, 7.2], [103.8, 8.2], [101.4, 8.2]]],
+    tail: [[[0, 12], [1.2, 12], [1.2, 15.6], [0, 15.6]]],
+    seams: [[[39, 19], [39, 5.8]], [[60.4, 18.8], [61, 10], [60.4, 5.8]]],
+    hi: [[[20, 15.8], [32, 15], [46, 14.6], [62, 14.8], [80, 15.6], [98, 15.4]]],
+    handle: [[41, 17.6]], mirror: [58.6, 20.2] },
+  // ---------- Stratosfera Rallye: kurzer Keil mit Rundum-Scheibe, Rallye-Ikone ----------
+  strato: { R: 5.9, wr: 15, wf: 59,
+    body: [['M', 1.2, 3.4], ['L', 0, 4.6], ['L', 0, 15], ['L', 2, 16.6], ['L', 10, 17.6], ['Q', 16, 19.4, 22, 21.4], ['Q', 26, 22.4, 32, 22.4], ['Q', 38, 22.2, 42, 20.2], ['Q', 46, 17, 50, 14], ['Q', 60, 11.4, 70, 9.2], ['Q', 73.6, 8.2, 74, 6.8], ['L', 74, 4.8], ['Q', 73.6, 3.6, 72, 3.4], ['L', 2, 3.4]],
+    glass: [['M', 24, 15.2], ['Q', 26, 20.4, 31, 21.2], ['Q', 37, 21.2, 40.6, 19.4], ['Q', 44, 16.6, 47, 14.6], ['L', 26, 14.8]],
+    dark: [[[2.6, 16.4], [18, 18.2], [18, 18.8], [2.6, 17]], [[63, 3.4], [72, 3.4], [74, 4.8], [74, 5.6], [63.4, 4.6]], [[0, 4.6], [1.2, 3.4], [9, 3.4], [9, 6.6], [0, 7]]],
+    head: [[[67.6, 8.2], [73, 7.4], [73.6, 8], [68, 8.8]]],
+    tail: [[[0, 11], [1, 11], [1, 14], [0, 14]]],
+    seams: [[[25.6, 14.8], [25, 4.6]], [[47, 14.6], [47.6, 8], [47, 4.6]]],
+    hi: [[[50, 11.6], [60, 10.4], [70, 8.6]]],
+    handle: [], mirror: [44.6, 15.8] },
+  // ---------- Solaris Uno: Dreisitzer-Supersportler mit Dach-Lufthutze ----------
+  uno: { R: 6.3, wr: 15, wf: 69,
+    body: [['M', 1.2, 3], ['L', 0, 4.2], ['L', 0, 12.6], ['Q', 0.4, 14.8, 2.6, 15.2], ['Q', 12, 16.4, 20, 18.2], ['Q', 26, 21, 30, 22], ['L', 31, 23.6], ['L', 37, 23.6], ['L', 38, 22.6], ['Q', 41, 22.8, 44, 22.4], ['Q', 50, 21, 56, 16.6], ['Q', 66, 13.2, 76, 11.2], ['Q', 84, 9.6, 85.8, 7.4], ['Q', 86.4, 5, 85.4, 3.6], ['L', 83.6, 3], ['L', 2, 3]],
+    glass: [['M', 34.6, 16.8], ['Q', 38, 21.4, 43, 21.6], ['Q', 49, 20.8, 54, 16.8], ['L', 36, 16.6]],
+    dark: [[[22, 14.6], [30, 15.6], [29.4, 9.2], [24, 8.8]], [[31.6, 23], [36.4, 23], [36.4, 23.4], [31.6, 23.4]], [[76, 3], [83.6, 3], [85.4, 3.6], [85.6, 4.6], [76.4, 4.2]], [[0, 4.2], [1.2, 3], [10, 3], [10, 6.4], [0, 6.8]]],
+    head: [[[78, 10], [84.4, 8.6], [85.2, 9.2], [78.6, 10.8]]],
+    tail: [[[0, 10], [1, 10], [1, 12.2], [0, 12.2]]],
+    seams: [[[33.6, 16.4], [31, 8], [34, 4.4]], [[55.4, 16.4], [56, 9], [55.4, 4.2]]],
+    hi: [[[56, 13.6], [66, 12], [78, 10.2]]],
+    handle: [], mirror: [53, 17.4] },
+  // ---------- Sternwerk Kasten G: kantiger Geländewagen-Klassiker ----------
+  kasten: { R: 8.2, wr: 17, wf: 74,
+    body: [['M', 1.2, 6.6], ['L', 0, 8], ['L', 0, 34], ['Q', 0, 36, 2, 36.2], ['L', 58, 36.4], ['Q', 59.6, 36.4, 60, 35.4], ['L', 63, 24.4], ['L', 88, 23.4], ['Q', 90.8, 23.2, 91.6, 21.6], ['L', 92, 9.4], ['Q', 92, 7.2, 90, 6.8], ['L', 2, 6.6]],
+    glass: [['M', 3, 24.6], ['L', 3, 34], ['L', 57, 34.2], ['L', 60.4, 24.6], ['Z']],
+    pil: [[18.4, 1.4], [36.6, 1.4], [52, 1]],
+    dark: [[[85.6, 6.8], [92.4, 7.2], [92.4, 11], [85.6, 11]], [[-0.4, 7.4], [6, 7.2], [6, 10.6], [-0.4, 10.6]], [[8, 15.8], [85, 15.6], [85, 17.4], [8, 17.6]], [[89.6, 12], [92, 12], [92, 16.4], [89.6, 16.4]]],
+    head: [[[88.6, 17.6], [91.6, 17.6], [91.8, 21], [88.8, 21]]],
+    tail: [[[0, 16.4], [1, 16.4], [1, 22], [0, 22]]],
+    seams: [[[20, 24], [20, 8]], [[38.4, 24], [38.4, 8]], [[60, 24], [60.4, 8]], [[1, 23.6], [62, 23.6]]],
+    hi: [[[62.6, 22.6], [90, 21.8]]],
+    handle: [[22, 22.4], [40.4, 22.4]], mirror: [61.4, 25.4] },
+  // ---------- Kugel 1300: rundes Kult-Auto mit Trittbrett ----------
+  kugel: { R: 6.1, wr: 16, wf: 64,
+    body: [['M', 1.6, 4.2], ['L', 0.4, 5.4], ['L', 0, 10], ['Q', 0.6, 15, 3, 18], ['Q', 6, 21, 10, 22.6], ['Q', 16, 27, 24, 29.2], ['Q', 32, 30.6, 40, 29.6], ['Q', 47, 28.2, 51, 24.6], ['L', 55, 20.4], ['Q', 68, 19.8, 76, 15], ['Q', 80.4, 11.4, 80.6, 6.6], ['Q', 80, 4.4, 78, 4.2], ['L', 2.4, 4.2]],
+    glass: [['M', 22.4, 21.2], ['Q', 27, 27, 34, 28.2], ['Q', 42, 28.2, 47, 25.6], ['L', 52.4, 20.6], ['L', 24, 20.6]],
+    pil: [[37.4, 1]],
+    chrome: [[[76, 4.4], [81.4, 5], [81.4, 6.6], [76, 6.2]], [[-0.6, 5.4], [4.4, 5.4], [4.4, 7], [-0.6, 7]], [[56, 12.6], [70, 13], [70, 13.4], [56, 13]]],
+    dark: [[[22, 4.2], [58, 4.2], [58, 5.8], [22, 5.8]]],
+    head: [[[73.2, 13], [77, 12], [77.8, 13.8], [73.8, 14.8]]],
+    tail: [[[1.2, 13], [3, 13.6], [2.6, 16], [1.2, 15.6]]],
+    seams: [[[37.4, 20.6], [37.4, 6.6]], [[53, 20.4], [53.4, 11], [53, 6.6]], [[6, 8], [10, 15], [20, 19]], [[56, 18.8], [66, 16], [72, 8]]],
+    hi: [[[58, 17.8], [66, 17.4], [74, 15]]],
+    handle: [[39.2, 18.8]], mirror: [52, 21.6] },
+  // ---------- Mignon Mk1: winziger Kult-Flitzer mit kurzen Überhängen ----------
+  mignon: { R: 5.1, wr: 10, wf: 51,
+    body: [['M', 1, 3.6], ['L', 0, 4.8], ['L', 0, 15.4], ['L', 1, 17], ['L', 2, 25.6], ['Q', 2.4, 26.8, 4, 26.8], ['L', 38, 26.8], ['Q', 39.4, 26.8, 40, 25.8], ['L', 43.4, 18.4], ['Q', 44.2, 17.6, 46, 17.6], ['L', 58, 16.8], ['Q', 60.6, 16.4, 61, 14.6], ['L', 61, 5.2], ['Q', 60.6, 3.8, 59.4, 3.6], ['L', 2, 3.6]],
+    glass: [['M', 3.4, 18], ['L', 3.8, 25.4], ['L', 38, 25.4], ['L', 41.6, 18], ['Z']],
+    pil: [[17, 1], [32.6, 0.8]],
+    chrome: [[[57.4, 4], [61.6, 4.4], [61.6, 6.2], [57.4, 5.8]], [[-0.6, 4.8], [3.4, 4.8], [3.4, 6.4], [-0.6, 6.4]], [[59.8, 7.6], [61, 7.8], [61, 12.6], [59.8, 12.8]]],
+    head: [[[57.4, 13.2], [60.4, 13], [60.6, 15.6], [57.6, 15.8]]],
+    tail: [[[0, 10.6], [1, 10.6], [1, 14], [0, 14]]],
+    seams: [[[18.4, 17.8], [18.2, 5]], [[41.2, 17.6], [41.6, 10], [41.2, 5]], [[1, 17], [43.4, 17.6]]],
+    hi: [[[44, 16.4], [52, 16], [60, 15.4]]],
+    handle: [[20, 16]], mirror: [43, 18.6] }
+};
+// Karosserie-Daten (Gewicht, Luftwiderstand, Kundenwerte) – Freischaltung über drei Legenden-Forschungen
+const LEGEND_BODIES = {
+  kugel:     { cls: 'small',  name: 'Kugelwagen 1300',        L: 81, drive: 'RWD', eng: 'rear',  w: 820,  cd: 0.48, area: 1.9,  safety: 30, comfort: 42, prac: 48, style: 74, cost: 3600,   tech: 'ch_classic' },
+  mignon:    { cls: 'small',  name: 'Mignon Mk1',             L: 61, drive: 'FWD', eng: 'front', w: 640,  cd: 0.45, area: 1.8,  safety: 28, comfort: 34, prac: 44, style: 76, cost: 3200,   tech: 'ch_classic' },
+  kasten:    { cls: 'suv',    name: 'Sternwerk Kasten G',     L: 92, drive: 'AWD', eng: 'front', w: 2300, cd: 0.54, area: 3.1,  safety: 72, comfort: 66, prac: 84, style: 86, cost: 16000,  tech: 'ch_classic', spare: true },
+  pony:      { cls: 'sport',  name: 'Prairie Pony GT 68',     L: 92, drive: 'RWD', eng: 'front', w: 1350, cd: 0.40, area: 2.0,  safety: 40, comfort: 52, prac: 40, style: 86, cost: 11000,  tech: 'ch_classic' },
+  brawler:   { cls: 'sport',  name: 'Outlaw Brawler 69',      L: 104, drive: 'RWD', eng: 'front', w: 1600, cd: 0.44, area: 2.2, safety: 40, comfort: 58, prac: 44, style: 90, cost: 12500,  tech: 'ch_classic' },
+  dmx:       { cls: 'sport',  name: 'Chronos DMX',            L: 85, drive: 'RWD', eng: 'rear',  w: 1230, cd: 0.38, area: 1.9,  safety: 48, comfort: 50, prac: 30, style: 88, cost: 10500,  tech: 'ch_classic' },
+  strato:    { cls: 'sport',  name: 'Stratosfera Rallye',     L: 74, drive: 'RWD', eng: 'mid',   w: 980,  cd: 0.36, area: 1.8,  safety: 44, comfort: 30, prac: 18, style: 90, cost: 14000,  tech: 'ch_classic' },
+  classico:  { cls: 'sport',  name: 'Cavallini Classico 62',  L: 88, drive: 'RWD', eng: 'front', w: 1000, cd: 0.34, area: 1.8,  safety: 34, comfort: 40, prac: 24, style: 97, cost: 18000,  tech: 'ch_legend' },
+  fluegel:   { cls: 'sport',  name: 'Sternwerk 300 Flügeltür', L: 91, drive: 'RWD', eng: 'front', w: 1300, cd: 0.38, area: 1.9, safety: 40, comfort: 56, prac: 26, style: 95, cost: 16000,  tech: 'ch_legend' },
+  contessa:  { cls: 'super',  name: 'Taurino Contessa',       L: 84, drive: 'RWD', eng: 'mid',   w: 1450, cd: 0.42, area: 1.9,  safety: 50, comfort: 38, prac: 12, style: 99, cost: 48000,  tech: 'ch_legend' },
+  mirabella: { cls: 'super',  name: 'Taurino Mirabella',      L: 87, drive: 'RWD', eng: 'mid',   w: 1100, cd: 0.36, area: 1.8,  safety: 42, comfort: 40, prac: 10, style: 99, cost: 50000,  tech: 'ch_legend' },
+  quaranta:  { cls: 'super',  name: 'Cavallini Quaranta',     L: 86, drive: 'RWD', eng: 'mid',   w: 1100, cd: 0.34, area: 1.85, safety: 52, comfort: 22, prac: 8,  style: 99, cost: 56000,  tech: 'ch_legend' },
+  rossastra: { cls: 'super',  name: 'Cavallini Rossastra',    L: 90, drive: 'RWD', eng: 'mid',   w: 1500, cd: 0.36, area: 1.95, safety: 56, comfort: 56, prac: 18, style: 95, cost: 50000,  tech: 'ch_legend' },
+  avventura: { cls: 'hyper',  name: 'Taurino Avventura',      L: 96, drive: 'AWD', eng: 'mid',   w: 1575, cd: 0.33, area: 1.95, safety: 66, comfort: 46, prac: 10, style: 99, cost: 170000, tech: 'ch_legend2' },
+  fenice:    { cls: 'hyper',  name: 'Cavallini Fenice',       L: 94, drive: 'RWD', eng: 'mid',   w: 1250, cd: 0.30, area: 1.9,  safety: 66, comfort: 44, prac: 8,  style: 100, cost: 185000, tech: 'ch_legend2' },
+  uno:       { cls: 'hyper',  name: 'Solaris Uno',            L: 86, drive: 'RWD', eng: 'mid',   w: 1140, cd: 0.32, area: 1.85, safety: 60, comfort: 50, prac: 14, style: 98, cost: 175000, tech: 'ch_legend2' }
+};
+for (const [id, D] of Object.entries(LEGEND_BODIES)) {
+  const A = LEGEND_ART[id], L = D.L, ys = A.body.flatMap(c => c.length > 2 ? [c[c.length - 1]] : []);
+  const maxY = Math.max(...ys), minY = Math.min(...ys);
+  // grobe Hilfskontur (wird beim Zeichnen durch die genaue Zeichnung ersetzt)
+  BODIES[id] = Object.assign({ legend: true, sharp: true, wr: A.wr, wf: A.wf,
+    top: [[0, minY + 8], [L * 0.4, maxY], [L * 0.6, maxY], [L, minY + 4]], bot: [[0, minY], [L, minY]], belt: 15, glass: [L * 0.3, L * 0.6], pillars: [], doors: [L * 0.4, L * 0.6],
+    head: [L - 6, 10, 5, 2], tail: [0, 11, 2, 3], grille: [L - 4, 4, 3, 3], wing: 5, mirror: L * 0.6 }, D);
+  CAR_ART[id] = A; artLink(id, A);
+}
+// Forschung: drei Legenden-Lizenzen
+for (const t of [
+  { id: 'ch_classic', cat: 'ch', name: 'Legenden: Klassiker', lvl: 10, cost: 2, req: ['ch_sport'], desc: 'Kult-Autos: Kugelwagen, Mignon, Kasten G, Pony GT, Brawler, DMX, Stratosfera.' },
+  { id: 'ch_legend', cat: 'ch', name: 'Legenden: Supersportler', lvl: 17, cost: 3, req: ['ch_super', 'ch_classic'], desc: 'Contessa, Mirabella, Quaranta, Rossastra, Classico 62 und 300 Flügeltür.' },
+  { id: 'ch_legend2', cat: 'ch', name: 'Legenden: Hypercars', lvl: 26, cost: 4, req: ['ch_hyper', 'ch_legend'], desc: 'Avventura, Fenice und Solaris Uno.' }
+]) { TECHS.push(t); TECH[t.id] = t; }
+// Neue Drag-Gegner mit Legenden-Autos (Zeiten passen zwischen die bisherigen Gegner)
+{
+  const ins = (afterId, o) => { const i = OPPONENTS.findIndex(x => x.id === afterId); OPPONENTS.splice(i + 1, 0, o); };
+  ins('pro', { id: 'muscle', name: 'Muscle Max', brand: 'Outlaw Brawler 69', lvl: 12, fee: 10000, prize: 45000, xp: 260, rep: 2.5, react: [0.12, 0.26], skill: 0.76,
+    design: oppDesign('sport', 'brawler', '#1a1c2c', '#f4f4f4', { stripe: 'racing', rim: 'five', rimColor: '#c8ccd4', tire: 5, ride: -1 }), engine: oppEngine('v8', 7.0, 'none', 'steel', 4) });
+  ins('legend', { id: 'contessa', name: 'Contessa Carla', brand: 'Taurino Contessa', lvl: 18, fee: 40000, prize: 180000, xp: 560, rep: 4, react: [0.08, 0.19], skill: 0.86,
+    design: oppDesign('super', 'contessa', '#f4f4f4', '#1a1c2c', { rim: 'five', rimColor: '#d8dce4', tire: 5, spoiler: 'gt', ride: -1 }), engine: oppEngine('v12', 5.2, 'none', 'alu', 5) });
+  ins('boss', { id: 'fenice', name: 'Fenice Fabio', brand: 'Cavallini Fenice', lvl: 25, fee: 150000, prize: 700000, xp: 1300, rep: 6, react: [0.05, 0.13], skill: 0.93,
+    design: oppDesign('hyper', 'fenice', '#c8202c', '#1a1c2c', { paint: 'metallic', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'slick', ride: -3, lip: 'carbon', diffuser: 'race' }), engine: oppEngine('v12', 6.3, 'none', 'titan', 7, 'small') });
+}
+// Typischer Look pro Legende (für „Legende nachbauen“ in der Garage)
+const LEGEND_LOOK = {
+  contessa: { color: '#ffcd75', spoiler: 'gt', rim: 'five', rimColor: '#d8dce4' }, mirabella: { color: '#ef7d57', rim: 'mesh', rimColor: '#d8dce4' },
+  quaranta: { color: '#c8202c', rim: 'star', rimColor: '#d8dce4' }, rossastra: { color: '#c8202c', rim: 'star', rimColor: '#d8dce4' },
+  avventura: { color: '#a7f070', paint: 'pearl', rim: 'forged', rimColor: '#1a1c2c', lip: 'carbon', diffuser: 'race' }, fenice: { color: '#c8202c', paint: 'metallic', rim: 'forged', rimColor: '#1a1c2c', diffuser: 'race' },
+  uno: { color: '#c8ccd4', paint: 'metallic', rim: 'multi', rimColor: '#d8dce4' }, classico: { color: '#b13e53', rim: 'mesh', rimColor: '#d8dce4', number: 3, numStyle: 'circle' },
+  fluegel: { color: '#c8ccd4', paint: 'metallic', rim: 'steel', rimColor: '#d8dce4' }, dmx: { color: '#c8ccd4', paint: 'satin', rim: 'steel', rimColor: '#c8ccd4' },
+  pony: { color: '#41a6f6', color2: '#f4f4f4', stripe: 'racing', rim: 'five', rimColor: '#c8ccd4' }, brawler: { color: '#1a1c2c', rim: 'five', rimColor: '#c8ccd4' },
+  strato: { color: '#f4f4f4', color2: '#38b764', sticker: 'racing', rim: 'five', rimColor: '#d8dce4', number: 1 }, kasten: { color: '#1a1c2c', rim: 'steel', rimColor: '#2a2a30', tire: 6 },
+  kugel: { color: '#41a6f6', rim: 'steel', rimColor: '#f4f4f4' }, mignon: { color: '#b13e53', color2: '#f4f4f4', rim: 'steel', rimColor: '#c8ccd4' }
+};
 /* =============================================================================
    Teil 3: Spielzustand, Speichern, Werte-Berechnung (Motor/Auto), Fahrphysik
    ============================================================================= */
@@ -3405,13 +3650,16 @@ function drawGarage(ctx, d, t, company) {
   // Auto + Hebebühne
   const eng = S ? getEngine(d.engineId) : null;
   const running = typeof REV !== 'undefined' && REV.on && REV.mode === 'design';
-  const s = renderCar(d, { brand: company, exh: eng ? eng.exh : 'stock', lights: running, sc: ctx.canvas._hd || CAR_SC });
+  // Nahaufnahme: Auto immer in 4-facher Pixeldichte; auf 3x-Bildschirmen dafür 1,33x grösser (1 Sprite-Pixel = 1 Bildpunkt)
+  const hd = ctx.canvas._hd || 3, q = 4, Z = q / hd;
+  const s = renderCar(d, { brand: company, exh: eng ? eng.exh : 'stock', lights: running, sc: q });
   const lift = 7 + Math.round(Math.sin(t * 1.2) * 0.6);
-  const cx = Math.round((W - s.W) / 2), cy = floorY + 6 - s.gy - lift;
+  const sW = s.W * Z, sH = s.H * Z, sgy = s.gy * Z;
+  const cx = Math.round((W - sW) / 2), cy = floorY + 6 - sgy - lift;
   // Spiegelung auf dem Boden
-  ctx.save(); ctx.globalAlpha = 0.13; ctx.translate(0, (cy + s.gy) * 2 + lift * 2 - 6); ctx.scale(1, -1); ctx.drawImage(s.cv, cx, cy, s.W, s.H); ctx.restore();
+  ctx.save(); ctx.globalAlpha = 0.13; ctx.translate(0, (cy + sgy) * 2 + lift * 2 - 6); ctx.scale(1, -1); ctx.drawImage(s.cv, cx, cy, sW, sH); ctx.restore();
   // Säulen der Hebebühne
-  const pL = cx + s.ox - 8, pR = cx + s.ox + s.L + 6;
+  const pL = Math.max(1, Math.round(cx + s.ox * Z - 8)), pR = Math.min(W - 6, Math.round(cx + (s.ox + s.L) * Z + 6));
   for (const px of [pL, pR]) {
     ctx.fillStyle = '#b13e53'; ctx.fillRect(px, 30, 5, floorY + 8 - 30);
     ctx.fillStyle = '#ef7d57'; ctx.fillRect(px, 30, 1, floorY + 8 - 30);
@@ -3419,20 +3667,20 @@ function drawGarage(ctx, d, t, company) {
     ctx.fillStyle = '#2a2b33'; ctx.fillRect(px - 1, 28, 7, 3); ctx.fillRect(px - 2, floorY + 6, 9, 3);
   }
   // Arme unter dem Schweller
-  const armY = cy + s.gy - Math.round(s.bot[Math.floor(s.L / 2)]) + 1;
-  ctx.fillStyle = '#3a3e48'; ctx.fillRect(pL + 5, armY, s.R * 2 + 10, 2); ctx.fillRect(pR - s.R * 2 - 10, armY, s.R * 2 + 10, 2);
-  ctx.fillStyle = '#ffcd75'; ctx.fillRect(pL + 5 + s.R * 2 + 8, armY - 1, 3, 1); ctx.fillRect(pR - s.R * 2 - 11, armY - 1, 3, 1);
-  ctx.drawImage(s.cv, cx, cy, s.W, s.H);
+  const armY = Math.round(cy + (s.gy - s.bot[Math.floor(s.L / 2)]) * Z) + 1, aw = s.R * 2 * Z + 10;
+  ctx.fillStyle = '#3a3e48'; ctx.fillRect(pL + 5, armY, aw, 2); ctx.fillRect(pR - aw, armY, aw, 2);
+  ctx.fillStyle = '#ffcd75'; ctx.fillRect(pL + 3 + aw, armY - 1, 3, 1); ctx.fillRect(pR - aw - 1, armY - 1, 3, 1);
+  ctx.drawImage(s.cv, cx, cy, sW, sH);
   // Motor läuft: Abgas, Fehlzündungs-Flammen, Scheinwerferkegel
   _gSmoke = _gSmoke.filter(p => (p.life -= 1 / 60) > 0);
   if (running) {
-    const ex = cx + s.exhaust.x, ey = cy + s.exhaust.y, u = REV.E ? REV.rpm / REV.E.red : 0;
+    const ex = cx + s.exhaust.x * Z, ey = cy + s.exhaust.y * Z, u = REV.E ? REV.rpm / REV.E.red : 0;
     if (Math.random() < 0.25 + u * 0.6) _gSmoke.push({ x: ex, y: ey, vx: -6 - u * 14 - Math.random() * 4, vy: -2 - Math.random() * 3, r: 0.8, life: 1.2, max: 1.2 });
     if (u > 0.93 && Math.random() < 0.35 || REV.thr === 0 && REV.lastFlame > 0) {
       for (let i = 0; i < 6; i++) { ctx.fillStyle = i < 2 ? '#fff4c0' : i < 4 ? '#ffcd75' : '#ef7d57'; ctx.fillRect(ex - 1 - i, ey - (i > 2 && Math.random() > 0.5 ? 1 : 0), 1, i < 3 ? 2 : 1); }
     }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const hx = cx + s.ox + s.L, hy = cy + s.gy - Math.round(BODIES[d.body].head[1] + (d.ride | 0) + 1);
+    const hx = cx + (s.ox + s.L) * Z, hy = cy + (s.gy - Math.round(BODIES[d.body].head[1] + (d.ride | 0) + 1)) * Z;
     for (let i = 0; i < 40; i++) { const h = 1 + i * 0.25; ctx.fillStyle = `rgba(255,244,200,${(0.18 * (1 - i / 40)).toFixed(3)})`; ctx.fillRect(hx + i, Math.round(hy - h / 2 + i * 0.15), 1, Math.round(h)); }
     ctx.restore();
   }
@@ -3442,7 +3690,7 @@ function drawGarage(ctx, d, t, company) {
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
   }
   // Schatten der Bühne
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(cx + s.ox - 4, floorY + 6, s.L + 8, 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(cx + s.ox * Z - 4, floorY + 6, s.L * Z + 8, 2);
 }
 
 // ---------- Motorraum (Motor-Designer) 192x108, Draufsicht, Front oben ----------
@@ -5138,6 +5386,8 @@ function garagePickHTML(where) {
   return `<h2 class="title">${ico(where === 'interior' ? 'seat' : 'car', 'big')} ${where === 'interior' ? 'Innenraum – welches Auto?' : 'Garage – welches Auto?'}</h2>
     <div class="flex gtool"><span class="hint" style="margin:0">Tippe ein Auto an. Änderungen sind sofort am Auto und werden gespeichert.</span><span class="sp"></span>
       ${S.models.length > 2 ? `<span class="lbl" style="margin:0">Sortieren</span><div class="opts">${GSORTS.map(([k, l]) => `<button class="btn sm ${(S.gsort || 'new') === k ? 'sel' : ''}" data-act="gsort" data-v="${k}">${l}</button>`).join('')}</div>` : ''}</div>
+    ${typeof legendRowHTML === 'function' && where !== 'interior' ? legendRowHTML() : ''}
+    <h3 class="title" style="margin-top:12px">${ico('car')} Deine Autos</h3>
     <div class="gpick">
       <div class="gcard gnew"><button class="gimg gplus" data-act="gnew">+</button>
         <div class="gname">Neues Auto</div><div class="gsub">Von Grund auf neu entwerfen. Fertig entwickeln kostet Geld und bringt viele XP.</div>
@@ -5238,7 +5488,7 @@ TABS.design = {
         ${DTAB === 'form' ? `        <div class="panel"><h3>${ico('car')}Klasse & Karosserie</h3>
           ${optBtns('dset', 'cls', CLASS_ORDER.map(c => [c, CLASSES[c].name, CLASSES[c].tech]), d.cls)}
           <div class="lbl">Karosserie (${CLASSES[d.cls].name})</div>
-          ${optBtns('dset', 'body', bodies.map(b => [b, BODIES[b].name, BODIES[b].tech]), d.body)}
+          ${optBtns('dset', 'body', bodies.map(b => [b, (BODIES[b].legend ? '★ ' : '') + BODIES[b].name, BODIES[b].tech]), d.body)}
           <div class="hint">${B.drive} · Basisgewicht ${B.w} kg · cW ${B.cd} · Platz ${B.prac}</div>
         </div>
         <div class="panel"><h3>${ico('engine')}Motor</h3>
@@ -12196,10 +12446,12 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 14;
+const NEWS_VER = 15;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('16 Legenden', 'Ikonische Autos als eigene Versionen (wie bei GTA): Taurino Contessa, Avventura und Mirabella, Cavallini Quaranta, Rossastra, Fenice und Classico 62, Solaris Uno, Sternwerk 300 Flügeltür und Kasten G, Chronos DMX, Prairie Pony GT, Outlaw Brawler, Stratosfera, Kugelwagen und Mignon. Garage → „Legende nachbauen“, drei Legenden-Forschungen.')}
+    ${li('Legenden auf der Strasse', 'Neue Drag-Gegner Muscle Max, Contessa Carla und Fenice Fabio, Legenden im Stadtverkehr und als Premium-Autos im Shop. Die Garage zeigt dein Auto jetzt grösser.')}
     ${li('Schönere Autos', 'Weichere Karosserie-Linien, echtes Studiolicht im Lack (Himmel oben, Horizontlinie, dunkler unten) und Glanzpunkte. Garage, Rennen, Tuning und Autoshow zeigen die Autos jetzt in voller Pixeldichte.')}
     ${li('Motoren wie die Garage', 'Garage → Motor: alle Motoren als Karten mit Bild. Bearbeiten speichert sofort, Rückgängig/Wiederholen über viele Schritte, „In … einbauen“ mit einem Tipp.')}
     ${li('Autos mit Bild wählen', 'Tuning, Drag Race, Karriere, Liga, Autoshow, Dirt-Track, Offene Welt und Fabrik-Linien: Auto antippen statt aus einer Liste suchen.')}
@@ -14495,8 +14747,9 @@ function drawTitleScene(ctx, t) {
   for (let i = 0; i < 12; i++) { ctx.fillStyle = '#e8d44d'; ctx.fillRect(Math.round(((i * 40 - t * 90) % 480 + 480) % 480 - 80), 124, 18, 1); }
   // vorbeifahrende Autos (Startbildschirm-Kamera fährt mit, Autos überholen langsam)
   if (!_ttlCars) {
-    const ds = [PREMIUM_CARS[0].design, Object.assign(defaultDesign(), { body: 's911', cls: 'sport', color: '#1f4fc8', rim: 'multi', rimColor: '#d8dce4', tire: 5, paint: 'candy' }),
-      Object.assign(defaultDesign(), { body: 'supra', cls: 'sport', color: '#e8e8ec', color2: '#d82838', sticker: 'racing', rim: 'forged', rimColor: '#2a2a30', tire: 6, spoiler: 'gt' })];
+    const lg = (body, color, x) => Object.assign(defaultDesign(), { body, cls: BODIES[body].cls, color, rim: 'forged', rimColor: '#d8dce4', tire: 6, paint: 'metallic' }, x || {});
+    const ds = [lg('contessa', '#ffcd75', { spoiler: 'gt' }), lg('quaranta', '#c8202c', { rim: 'star' }), lg('avventura', '#a7f070', { paint: 'pearl', rimColor: '#1a1c2c' }),
+      PREMIUM_CARS[0].design, lg('rossastra', '#f4f4f4'), Object.assign(defaultDesign(), { body: 'supra', cls: 'sport', color: '#e8e8ec', color2: '#d82838', sticker: 'racing', rim: 'forged', rimColor: '#2a2a30', tire: 6, spoiler: 'gt' })];
     _ttlCars = ds.map((d, i) => ({ d, lane: i % 2, ph: i * 0.37 }));
   }
   for (const c of _ttlCars.slice().sort((a, b) => a.lane - b.lane)) {
@@ -15011,6 +15264,55 @@ ACTIONS.nsGo = d => {
   else if (what === 'race') { RSEL.modelId = id; setTab('race'); }
   else if (what === 'tune') { TSEL = id; setTab('tuning'); }
 };
+
+// ---------- 8) Legenden im Spiel: Verkehr, Premium-Autos ----------
+TRAFFIC_IDS.push('kugel', 'mignon', 'kasten', 'pony', 'brawler', 'dmx', 'classico', 'contessa');
+PREMIUM_CARS.push(
+  { id: 'pc_dmx', name: 'Chronos DMX Zeitreise', price: 500, desc: 'Edelstahl-Flügeltürer mit Neon-Unterboden – wie aus der Zukunft.',
+    design: oppDesign('sport', 'dmx', '#c8ccd4', '#73eff7', { paint: 'satin', rim: 'steel', rimColor: '#c8ccd4', tire: 4, glow: '#73eff7' }), engine: oppEngine('v6', 2.9, 'turbo', 'alu', 5) },
+  { id: 'pc_quaranta', name: 'Quaranta Rosso', price: 1300, desc: 'Der Keil-Supersportler mit dem riesigen Heckflügel – Twin-Turbo-V8.',
+    design: oppDesign('super', 'quaranta', '#c8202c', '#1a1c2c', { rim: 'star', rimColor: '#d8dce4', tire: 6, ride: -2 }), engine: oppEngine('v8', 3.0, 'twin', 'titan', 6, 'small') },
+  { id: 'pc_avventura', name: 'Avventura Verde', price: 1900, desc: 'Allrad-V12-Hypercar mit Y-Lichtern und Perleffekt.',
+    design: oppDesign('hyper', 'avventura', '#a7f070', '#1a1c2c', { paint: 'pearl', rim: 'forged', rimColor: '#1a1c2c', tire: 6, ride: -3, lip: 'carbon', diffuser: 'race', tireType: 'semi' }), engine: oppEngine('v12', 6.5, 'none', 'titan', 7, 'small') }
+);
+
+// ---------- 9) Garage: „Legende nachbauen“ ----------
+function legendRowHTML() {
+  const ids = ['contessa', 'quaranta', 'avventura', 'fenice', 'rossastra', 'mirabella', 'uno', 'classico', 'fluegel', 'dmx', 'pony', 'brawler', 'strato', 'kasten', 'kugel', 'mignon'].filter(id => LEGEND_BODIES[id]);
+  const n = ids.filter(id => bodyUnlocked(id) && has(CLASSES[BODIES[id].cls].tech)).length;
+  return `<h3 class="title" style="margin-top:4px">${ico('trophy')} Legende nachbauen <span class="hint" style="margin:0">${n}/${ids.length} freigeschaltet</span></h3>
+    <div class="hint" style="margin:0 4px 8px">Ikonische Autos als eigene Versionen – antippen, und du startest ein neues Modell mit der berühmten Form und dem typischen Look.</div>
+    <div class="cpks lgrow">${ids.map(id => {
+      const B = BODIES[id], ok = bodyUnlocked(id) && has(CLASSES[B.cls].tech), d = Object.assign(defaultDesign(), { body: id, cls: B.cls }, LEGEND_LOOK[id] || {});
+      const why = !bodyUnlocked(id) ? 'Forschung: ' + techLabel(B.tech) : 'Klasse ' + CLASSES[B.cls].name + ' erforschen';
+      return `<button class="cpk ${ok ? '' : 'lk'}" data-act="glegend" data-v="${id}" title="${esc(B.name)}${ok ? '' : ' – ' + esc(why)}">
+        <img ${carThumbLazy(d, S.company)} alt=""><b>${esc(B.name)}</b><small>${CLASSES[B.cls].name}${ok ? '' : ' · ' + ico('lock') + ' gesperrt'}</small></button>`;
+    }).join('')}</div>`;
+}
+const LEGEND_ENGINE = { contessa: ['v12'], mirabella: ['v12'], avventura: ['v12', 'v16'], fenice: ['v12', 'v16'], uno: ['v12'], rossastra: ['v12', 'flat6'], classico: ['v12'],
+  quaranta: ['v8'], pony: ['v8'], brawler: ['v8'], kasten: ['v8'], fluegel: ['i6'], dmx: ['v6'], strato: ['v6'], kugel: ['flat6', 'i4'], mignon: ['i4', 'i3'] };
+ACTIONS.glegend = d => {
+  const B = BODIES[d.v]; if (!B) return;
+  if (!bodyUnlocked(d.v) || !has(CLASSES[B.cls].tech)) { toast(`${ico('lock')} „${esc(B.name)}“ braucht ${!bodyUnlocked(d.v) ? 'die Forschung <b>' + techLabel(B.tech) + '</b>' : 'die Klasse <b>' + CLASSES[B.cls].name + '</b>'}.`, 'bad'); return; }
+  const e = S.draft.engineId;
+  S.draft = Object.assign(defaultDesign(), { body: d.v, cls: B.cls, name: B.name.split(' ').slice(-2).join(' ').slice(0, 24) }, clone(LEGEND_LOOK[d.v] || {}));
+  S.draft.engineId = e; S.draft.id = null;
+  // passenden Motor aussuchen (stärkster eigener Motor der typischen Bauart), sonst Tipp
+  const want = LEGEND_ENGINE[d.v], fit = S.engines.filter(x => want && want.includes(x.type)).sort((a, b) => computeEngine(b).ps - computeEngine(a).ps)[0];
+  if (fit) S.draft.engineId = fit.id;
+  gbegin(); rerender(); $('#content').scrollTop = 0;
+  toast(`${ico('car')} ${esc(B.name)} – jetzt anpassen und „Modell entwickeln“.${fit ? ` Motor: <b>${esc(fit.name)}</b>.` : want ? ` Tipp: Ein <b>${ENGINE_TYPES[want[0]].name}</b> passt dazu (Motor-Designer).` : ''}`, 'good', 4500);
+};
+
+// ---------- 10) Gesichter und Sprüche der neuen Legenden-Gegner ----------
+Object.assign(OPP_INFO, {
+  muscle: { skin: '#e0a882', hair: '#3a2a20', style: 'slick', shirt: '#1a1c2c', glasses: 'sun', beard: true,
+    hi: ['Hubraum ist durch nichts zu ersetzen.', 'Hörst du den V8? Das ist Musik.'], win: ['Old School schlägt Hightech.'], lose: ['Na gut… ich bau einen Kompressor drauf.'] },
+  contessa: { skin: '#f4d0b0', hair: '#1a1c2c', style: 'long', shirt: '#f4f4f4', glasses: 'sun',
+    hi: ['Mein Keil ist älter als du – und schneller.', 'Scherentüren auf, Gegner weg.'], win: ['Stil und Tempo, cara mia.'], lose: ['Mamma mia… das war knapp.'] },
+  fenice: { skin: '#d8a880', hair: '#101014', style: 'short', shirt: '#c8202c', glasses: 'visor',
+    hi: ['Formel-1-Technik für die Strasse.', 'Der Phönix steigt immer wieder auf.'], win: ['Rosso corsa gewinnt.'], lose: ['Ich komme wieder – stärker.'] }
+});
 /* =============================================================================
    Teil 12: Start, Hauptschleife, Autospeichern
    ============================================================================= */

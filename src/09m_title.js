@@ -164,8 +164,9 @@ function drawTitleScene(ctx, t) {
   for (let i = 0; i < 12; i++) { ctx.fillStyle = '#e8d44d'; ctx.fillRect(Math.round(((i * 40 - t * 90) % 480 + 480) % 480 - 80), 124, 18, 1); }
   // vorbeifahrende Autos (Startbildschirm-Kamera fährt mit, Autos überholen langsam)
   if (!_ttlCars) {
-    const ds = [PREMIUM_CARS[0].design, Object.assign(defaultDesign(), { body: 's911', cls: 'sport', color: '#1f4fc8', rim: 'multi', rimColor: '#d8dce4', tire: 5, paint: 'candy' }),
-      Object.assign(defaultDesign(), { body: 'supra', cls: 'sport', color: '#e8e8ec', color2: '#d82838', sticker: 'racing', rim: 'forged', rimColor: '#2a2a30', tire: 6, spoiler: 'gt' })];
+    const lg = (body, color, x) => Object.assign(defaultDesign(), { body, cls: BODIES[body].cls, color, rim: 'forged', rimColor: '#d8dce4', tire: 6, paint: 'metallic' }, x || {});
+    const ds = [lg('contessa', '#ffcd75', { spoiler: 'gt' }), lg('quaranta', '#c8202c', { rim: 'star' }), lg('avventura', '#a7f070', { paint: 'pearl', rimColor: '#1a1c2c' }),
+      PREMIUM_CARS[0].design, lg('rossastra', '#f4f4f4'), Object.assign(defaultDesign(), { body: 'supra', cls: 'sport', color: '#e8e8ec', color2: '#d82838', sticker: 'racing', rim: 'forged', rimColor: '#2a2a30', tire: 6, spoiler: 'gt' })];
     _ttlCars = ds.map((d, i) => ({ d, lane: i % 2, ph: i * 0.37 }));
   }
   for (const c of _ttlCars.slice().sort((a, b) => a.lane - b.lane)) {

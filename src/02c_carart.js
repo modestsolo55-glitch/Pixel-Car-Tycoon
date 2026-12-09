@@ -131,8 +131,8 @@ const CAR_ART = {
     handle: [[45.7, 17.9]], mirror: [57.4, 20.5] }
 };
 // Konturen in die Karosserien einhängen; Fensterbereich, Gürtellinie, Räder und Spiegel aus der Zeichnung ableiten
-for (const [id, A] of Object.entries(CAR_ART)) {
-  const B = BODIES[id]; if (!B) continue;
+function artLink(id, A) {
+  const B = BODIES[id]; if (!B) return;
   const pts = cmds => cmds.flatMap(c => { const o = []; for (let i = 1; i < c.length; i += 2) o.push([c[i], c[i + 1]]); return o; });
   const gp = pts(A.glass), bp = pts(A.body);
   A.maxY = Math.max(...bp.map(p => p[1])); A.minY = Math.min(...bp.map(p => p[1]));
@@ -142,6 +142,7 @@ for (const [id, A] of Object.entries(CAR_ART)) {
   if (A.head) B.head = [B.head[0], Math.min(...A.head[0].map(p => p[1])), B.head[2], B.head[3]];
   B.pillars = (A.pil || []).map(p => Math.round(p[0]));
 }
+for (const [id, A] of Object.entries(CAR_ART)) artLink(id, A);
 const _artCv = { c: null };
 function artCanvas(W, H) {
   if (!_artCv.c) _artCv.c = document.createElement('canvas');

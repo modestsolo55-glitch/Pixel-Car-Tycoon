@@ -42,13 +42,16 @@ function drawGarage(ctx, d, t, company) {
   // Auto + Hebebühne
   const eng = S ? getEngine(d.engineId) : null;
   const running = typeof REV !== 'undefined' && REV.on && REV.mode === 'design';
-  const s = renderCar(d, { brand: company, exh: eng ? eng.exh : 'stock', lights: running, sc: ctx.canvas._hd || CAR_SC });
+  // Nahaufnahme: Auto immer in 4-facher Pixeldichte; auf 3x-Bildschirmen dafür 1,33x grösser (1 Sprite-Pixel = 1 Bildpunkt)
+  const hd = ctx.canvas._hd || 3, q = 4, Z = q / hd;
+  const s = renderCar(d, { brand: company, exh: eng ? eng.exh : 'stock', lights: running, sc: q });
   const lift = 7 + Math.round(Math.sin(t * 1.2) * 0.6);
-  const cx = Math.round((W - s.W) / 2), cy = floorY + 6 - s.gy - lift;
+  const sW = s.W * Z, sH = s.H * Z, sgy = s.gy * Z;
+  const cx = Math.round((W - sW) / 2), cy = floorY + 6 - sgy - lift;
   // Spiegelung auf dem Boden
-  ctx.save(); ctx.globalAlpha = 0.13; ctx.translate(0, (cy + s.gy) * 2 + lift * 2 - 6); ctx.scale(1, -1); ctx.drawImage(s.cv, cx, cy, s.W, s.H); ctx.restore();
+  ctx.save(); ctx.globalAlpha = 0.13; ctx.translate(0, (cy + sgy) * 2 + lift * 2 - 6); ctx.scale(1, -1); ctx.drawImage(s.cv, cx, cy, sW, sH); ctx.restore();
   // Säulen der Hebebühne
-  const pL = cx + s.ox - 8, pR = cx + s.ox + s.L + 6;
+  const pL = Math.max(1, Math.round(cx + s.ox * Z - 8)), pR = Math.min(W - 6, Math.round(cx + (s.ox + s.L) * Z + 6));
   for (const px of [pL, pR]) {
     ctx.fillStyle = '#b13e53'; ctx.fillRect(px, 30, 5, floorY + 8 - 30);
     ctx.fillStyle = '#ef7d57'; ctx.fillRect(px, 30, 1, floorY + 8 - 30);
@@ -56,20 +59,20 @@ function drawGarage(ctx, d, t, company) {
     ctx.fillStyle = '#2a2b33'; ctx.fillRect(px - 1, 28, 7, 3); ctx.fillRect(px - 2, floorY + 6, 9, 3);
   }
   // Arme unter dem Schweller
-  const armY = cy + s.gy - Math.round(s.bot[Math.floor(s.L / 2)]) + 1;
-  ctx.fillStyle = '#3a3e48'; ctx.fillRect(pL + 5, armY, s.R * 2 + 10, 2); ctx.fillRect(pR - s.R * 2 - 10, armY, s.R * 2 + 10, 2);
-  ctx.fillStyle = '#ffcd75'; ctx.fillRect(pL + 5 + s.R * 2 + 8, armY - 1, 3, 1); ctx.fillRect(pR - s.R * 2 - 11, armY - 1, 3, 1);
-  ctx.drawImage(s.cv, cx, cy, s.W, s.H);
+  const armY = Math.round(cy + (s.gy - s.bot[Math.floor(s.L / 2)]) * Z) + 1, aw = s.R * 2 * Z + 10;
+  ctx.fillStyle = '#3a3e48'; ctx.fillRect(pL + 5, armY, aw, 2); ctx.fillRect(pR - aw, armY, aw, 2);
+  ctx.fillStyle = '#ffcd75'; ctx.fillRect(pL + 3 + aw, armY - 1, 3, 1); ctx.fillRect(pR - aw - 1, armY - 1, 3, 1);
+  ctx.drawImage(s.cv, cx, cy, sW, sH);
   // Motor läuft: Abgas, Fehlzündungs-Flammen, Scheinwerferkegel
   _gSmoke = _gSmoke.filter(p => (p.life -= 1 / 60) > 0);
   if (running) {
-    const ex = cx + s.exhaust.x, ey = cy + s.exhaust.y, u = REV.E ? REV.rpm / REV.E.red : 0;
+    const ex = cx + s.exhaust.x * Z, ey = cy + s.exhaust.y * Z, u = REV.E ? REV.rpm / REV.E.red : 0;
     if (Math.random() < 0.25 + u * 0.6) _gSmoke.push({ x: ex, y: ey, vx: -6 - u * 14 - Math.random() * 4, vy: -2 - Math.random() * 3, r: 0.8, life: 1.2, max: 1.2 });
     if (u > 0.93 && Math.random() < 0.35 || REV.thr === 0 && REV.lastFlame > 0) {
       for (let i = 0; i < 6; i++) { ctx.fillStyle = i < 2 ? '#fff4c0' : i < 4 ? '#ffcd75' : '#ef7d57'; ctx.fillRect(ex - 1 - i, ey - (i > 2 && Math.random() > 0.5 ? 1 : 0), 1, i < 3 ? 2 : 1); }
     }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const hx = cx + s.ox + s.L, hy = cy + s.gy - Math.round(BODIES[d.body].head[1] + (d.ride | 0) + 1);
+    const hx = cx + (s.ox + s.L) * Z, hy = cy + (s.gy - Math.round(BODIES[d.body].head[1] + (d.ride | 0) + 1)) * Z;
     for (let i = 0; i < 40; i++) { const h = 1 + i * 0.25; ctx.fillStyle = `rgba(255,244,200,${(0.18 * (1 - i / 40)).toFixed(3)})`; ctx.fillRect(hx + i, Math.round(hy - h / 2 + i * 0.15), 1, Math.round(h)); }
     ctx.restore();
   }
@@ -79,7 +82,7 @@ function drawGarage(ctx, d, t, company) {
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
   }
   // Schatten der Bühne
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(cx + s.ox - 4, floorY + 6, s.L + 8, 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(cx + s.ox * Z - 4, floorY + 6, s.L * Z + 8, 2);
 }
 
 // ---------- Motorraum (Motor-Designer) 192x108, Draufsicht, Front oben ----------

@@ -173,3 +173,52 @@ ACTIONS.nsGo = d => {
   else if (what === 'race') { RSEL.modelId = id; setTab('race'); }
   else if (what === 'tune') { TSEL = id; setTab('tuning'); }
 };
+
+// ---------- 8) Legenden im Spiel: Verkehr, Premium-Autos ----------
+TRAFFIC_IDS.push('kugel', 'mignon', 'kasten', 'pony', 'brawler', 'dmx', 'classico', 'contessa');
+PREMIUM_CARS.push(
+  { id: 'pc_dmx', name: 'Chronos DMX Zeitreise', price: 500, desc: 'Edelstahl-Flügeltürer mit Neon-Unterboden – wie aus der Zukunft.',
+    design: oppDesign('sport', 'dmx', '#c8ccd4', '#73eff7', { paint: 'satin', rim: 'steel', rimColor: '#c8ccd4', tire: 4, glow: '#73eff7' }), engine: oppEngine('v6', 2.9, 'turbo', 'alu', 5) },
+  { id: 'pc_quaranta', name: 'Quaranta Rosso', price: 1300, desc: 'Der Keil-Supersportler mit dem riesigen Heckflügel – Twin-Turbo-V8.',
+    design: oppDesign('super', 'quaranta', '#c8202c', '#1a1c2c', { rim: 'star', rimColor: '#d8dce4', tire: 6, ride: -2 }), engine: oppEngine('v8', 3.0, 'twin', 'titan', 6, 'small') },
+  { id: 'pc_avventura', name: 'Avventura Verde', price: 1900, desc: 'Allrad-V12-Hypercar mit Y-Lichtern und Perleffekt.',
+    design: oppDesign('hyper', 'avventura', '#a7f070', '#1a1c2c', { paint: 'pearl', rim: 'forged', rimColor: '#1a1c2c', tire: 6, ride: -3, lip: 'carbon', diffuser: 'race', tireType: 'semi' }), engine: oppEngine('v12', 6.5, 'none', 'titan', 7, 'small') }
+);
+
+// ---------- 9) Garage: „Legende nachbauen“ ----------
+function legendRowHTML() {
+  const ids = ['contessa', 'quaranta', 'avventura', 'fenice', 'rossastra', 'mirabella', 'uno', 'classico', 'fluegel', 'dmx', 'pony', 'brawler', 'strato', 'kasten', 'kugel', 'mignon'].filter(id => LEGEND_BODIES[id]);
+  const n = ids.filter(id => bodyUnlocked(id) && has(CLASSES[BODIES[id].cls].tech)).length;
+  return `<h3 class="title" style="margin-top:4px">${ico('trophy')} Legende nachbauen <span class="hint" style="margin:0">${n}/${ids.length} freigeschaltet</span></h3>
+    <div class="hint" style="margin:0 4px 8px">Ikonische Autos als eigene Versionen – antippen, und du startest ein neues Modell mit der berühmten Form und dem typischen Look.</div>
+    <div class="cpks lgrow">${ids.map(id => {
+      const B = BODIES[id], ok = bodyUnlocked(id) && has(CLASSES[B.cls].tech), d = Object.assign(defaultDesign(), { body: id, cls: B.cls }, LEGEND_LOOK[id] || {});
+      const why = !bodyUnlocked(id) ? 'Forschung: ' + techLabel(B.tech) : 'Klasse ' + CLASSES[B.cls].name + ' erforschen';
+      return `<button class="cpk ${ok ? '' : 'lk'}" data-act="glegend" data-v="${id}" title="${esc(B.name)}${ok ? '' : ' – ' + esc(why)}">
+        <img ${carThumbLazy(d, S.company)} alt=""><b>${esc(B.name)}</b><small>${CLASSES[B.cls].name}${ok ? '' : ' · ' + ico('lock') + ' gesperrt'}</small></button>`;
+    }).join('')}</div>`;
+}
+const LEGEND_ENGINE = { contessa: ['v12'], mirabella: ['v12'], avventura: ['v12', 'v16'], fenice: ['v12', 'v16'], uno: ['v12'], rossastra: ['v12', 'flat6'], classico: ['v12'],
+  quaranta: ['v8'], pony: ['v8'], brawler: ['v8'], kasten: ['v8'], fluegel: ['i6'], dmx: ['v6'], strato: ['v6'], kugel: ['flat6', 'i4'], mignon: ['i4', 'i3'] };
+ACTIONS.glegend = d => {
+  const B = BODIES[d.v]; if (!B) return;
+  if (!bodyUnlocked(d.v) || !has(CLASSES[B.cls].tech)) { toast(`${ico('lock')} „${esc(B.name)}“ braucht ${!bodyUnlocked(d.v) ? 'die Forschung <b>' + techLabel(B.tech) + '</b>' : 'die Klasse <b>' + CLASSES[B.cls].name + '</b>'}.`, 'bad'); return; }
+  const e = S.draft.engineId;
+  S.draft = Object.assign(defaultDesign(), { body: d.v, cls: B.cls, name: B.name.split(' ').slice(-2).join(' ').slice(0, 24) }, clone(LEGEND_LOOK[d.v] || {}));
+  S.draft.engineId = e; S.draft.id = null;
+  // passenden Motor aussuchen (stärkster eigener Motor der typischen Bauart), sonst Tipp
+  const want = LEGEND_ENGINE[d.v], fit = S.engines.filter(x => want && want.includes(x.type)).sort((a, b) => computeEngine(b).ps - computeEngine(a).ps)[0];
+  if (fit) S.draft.engineId = fit.id;
+  gbegin(); rerender(); $('#content').scrollTop = 0;
+  toast(`${ico('car')} ${esc(B.name)} – jetzt anpassen und „Modell entwickeln“.${fit ? ` Motor: <b>${esc(fit.name)}</b>.` : want ? ` Tipp: Ein <b>${ENGINE_TYPES[want[0]].name}</b> passt dazu (Motor-Designer).` : ''}`, 'good', 4500);
+};
+
+// ---------- 10) Gesichter und Sprüche der neuen Legenden-Gegner ----------
+Object.assign(OPP_INFO, {
+  muscle: { skin: '#e0a882', hair: '#3a2a20', style: 'slick', shirt: '#1a1c2c', glasses: 'sun', beard: true,
+    hi: ['Hubraum ist durch nichts zu ersetzen.', 'Hörst du den V8? Das ist Musik.'], win: ['Old School schlägt Hightech.'], lose: ['Na gut… ich bau einen Kompressor drauf.'] },
+  contessa: { skin: '#f4d0b0', hair: '#1a1c2c', style: 'long', shirt: '#f4f4f4', glasses: 'sun',
+    hi: ['Mein Keil ist älter als du – und schneller.', 'Scherentüren auf, Gegner weg.'], win: ['Stil und Tempo, cara mia.'], lose: ['Mamma mia… das war knapp.'] },
+  fenice: { skin: '#d8a880', hair: '#101014', style: 'short', shirt: '#c8202c', glasses: 'visor',
+    hi: ['Formel-1-Technik für die Strasse.', 'Der Phönix steigt immer wieder auf.'], win: ['Rosso corsa gewinnt.'], lose: ['Ich komme wieder – stärker.'] }
+});

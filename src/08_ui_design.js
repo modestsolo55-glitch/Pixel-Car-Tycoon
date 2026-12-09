@@ -166,6 +166,8 @@ function garagePickHTML(where) {
   return `<h2 class="title">${ico(where === 'interior' ? 'seat' : 'car', 'big')} ${where === 'interior' ? 'Innenraum – welches Auto?' : 'Garage – welches Auto?'}</h2>
     <div class="flex gtool"><span class="hint" style="margin:0">Tippe ein Auto an. Änderungen sind sofort am Auto und werden gespeichert.</span><span class="sp"></span>
       ${S.models.length > 2 ? `<span class="lbl" style="margin:0">Sortieren</span><div class="opts">${GSORTS.map(([k, l]) => `<button class="btn sm ${(S.gsort || 'new') === k ? 'sel' : ''}" data-act="gsort" data-v="${k}">${l}</button>`).join('')}</div>` : ''}</div>
+    ${typeof legendRowHTML === 'function' && where !== 'interior' ? legendRowHTML() : ''}
+    <h3 class="title" style="margin-top:12px">${ico('car')} Deine Autos</h3>
     <div class="gpick">
       <div class="gcard gnew"><button class="gimg gplus" data-act="gnew">+</button>
         <div class="gname">Neues Auto</div><div class="gsub">Von Grund auf neu entwerfen. Fertig entwickeln kostet Geld und bringt viele XP.</div>
@@ -266,7 +268,7 @@ TABS.design = {
         ${DTAB === 'form' ? `        <div class="panel"><h3>${ico('car')}Klasse & Karosserie</h3>
           ${optBtns('dset', 'cls', CLASS_ORDER.map(c => [c, CLASSES[c].name, CLASSES[c].tech]), d.cls)}
           <div class="lbl">Karosserie (${CLASSES[d.cls].name})</div>
-          ${optBtns('dset', 'body', bodies.map(b => [b, BODIES[b].name, BODIES[b].tech]), d.body)}
+          ${optBtns('dset', 'body', bodies.map(b => [b, (BODIES[b].legend ? '★ ' : '') + BODIES[b].name, BODIES[b].tech]), d.body)}
           <div class="hint">${B.drive} · Basisgewicht ${B.w} kg · cW ${B.cd} · Platz ${B.prac}</div>
         </div>
         <div class="panel"><h3>${ico('engine')}Motor</h3>

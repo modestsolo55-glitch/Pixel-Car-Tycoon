@@ -11,6 +11,9 @@ step('design', () => { setTab('home'); setTab('design'); out.pick = !!$('.gpick'
 step('ux', () => { setTab('home'); setTab('engine'); out.epick = !!$('.gpick'); ACTIONS.eload({ v: S.engines[0].id }); const ex0 = S.engines[0].exh; ACTIONS.eset({ k: 'exh', v: ex0 === 'sport' ? 'stock' : 'sport' }); ACTIONS.eundo(); out.eundo = S.engines[0].exh === ex0;
   setTab('home'); out.adv = !!$('.adv'); _toastBg = true; toast('Test-Meldung'); _toastBg = false; ACTIONS.inbox(); out.inbox = document.querySelectorAll('.ibx').length; closeModal();
   setTab('tuning'); out.cpk = document.querySelectorAll('.cpk').length; ACTIONS.lpick({ v: 0 }); out.lpick = document.querySelectorAll('.lpgrid .cpk').length; closeModal(); ACTIONS.gfav({ v: S.models[0].id }); });
+// Legenden: alle zeichnen, eine nachbauen, Gegner vorhanden
+step('legends', () => { let n = 0; for (const id of Object.keys(LEGEND_BODIES)) { renderCar(Object.assign(defaultDesign(), { body: id, cls: BODIES[id].cls }, LEGEND_LOOK[id] || {}), {}); n++; } out.legends = n;
+  setTab('home'); setTab('design'); ACTIONS.glegend({ v: 'contessa' }); out.legendDraft = S.draft.body + '/' + (validateDesign(S.draft) || 'ok'); out.legendOpps = OPPONENTS.filter(o => ['muscle', 'contessa', 'fenice'].includes(o.id)).length; ACTIONS.gpick(); });
 // Tuning einbauen
 step('tuning', () => { setTab('tuning'); ACTIONS.tpick({ v: 'chip' }); ACTIONS.tbuy({ v: 'chip' }); out.tuned = (S.models[0].tune || {}).chip; });
 // Drag Race bis ins Ziel
