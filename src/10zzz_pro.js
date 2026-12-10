@@ -66,12 +66,24 @@ const exhLvlOf = eng => { const k = eng && eng.exh != null ? eng.exh : _sndExh; 
   };
   // Knallen hängt vom Auspuff ab: Serie kaum, Straight Pipe heftig
   const _bf = backfire, _cr = crackle;
+  // gemeinsames Knall-Budget: Mindestabstand + höchstens N Knaller pro Sekunde (Serie 1, Sport 3, Race 4, Straight Pipe 5)
+  let bfLast = 0, bfWin = [];
+  const bfOk = () => {
+    const t = performance.now(), X = EXH_CUR;
+    if (t - bfLast < 85) return false;
+    bfWin = bfWin.filter(x => t - x < 1000);
+    if (bfWin.length >= [1, 3, 4, 5][X]) return false;
+    bfLast = t; bfWin.push(t); return true;
+  };
   backfire = function (power = 0.6) {
     const X = EXH_CUR;
     if (X === 0 && Math.random() < 0.85) return;
-    return _bf(power * [0.6, 1, 1.18, 1.38][X]);
+    if (!bfOk()) return;
+    return _bf(power * [0.6, 1, 1.15, 1.3][X]);
   };
-  crackle = function (n = 4, power = 0.6) { return _cr(Math.max(1, Math.round(n * EXH_SND.pop[EXH_CUR])), power); };
+  crackle = function (n = 4, power = 0.6) { return _cr(Math.max(1, Math.round(n * [0.4, 0.75, 1, 1.25][EXH_CUR])), power); };
+  const _ps = popSound;
+  popSound = function (vol, freq) { if ((freq || 700) >= 250 && !bfOk()) return; return _ps(vol, freq); };   // tiefe „Klonks“ (Schalten, Anlasser) sind keine Knaller
 }
 // Soundtest: Auspuff wählbar
 {
