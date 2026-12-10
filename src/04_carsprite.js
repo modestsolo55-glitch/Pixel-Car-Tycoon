@@ -153,12 +153,13 @@ function drawCarSprite(d, opt) {
     if (minTop < 1e9 && R > Rmax) { R = Math.max(Rmax, R * 0.72); rimR = R * rimFrac; ra = R + (B.sharp ? 0.85 : 1.2) * Q; }
   } else {
     const fit = () => { let m = 1e9; for (const wx of [B.wr, B.wf]) for (let x = Math.max(0, Math.round(wx - R * 0.55)); x <= Math.min(L - 1, Math.round(wx + R * 0.55)); x++) if (top[x] > 0) m = Math.min(m, top[x]); return m; };
-    let minTop = fit(); const need = 2 * R + 2.5 * Q;
+    const wm = (B.art.tight ? 0.9 : 2.5) * Q;                // tight: Räder füllen die Radhäuser wie beim echten Vorbild
+    let minTop = fit(); const need = 2 * R + wm;
     if (minTop < need) {                                    // zuerst: nur so tief legen, wie das Rad Platz hat
       const by0 = Math.round(Math.max(0, 0.5 - B.art.minY) * Q), lift = Math.min(Math.ceil(need - minTop), Math.max(0, by0 - by));
       if (lift > 0) { by += lift; beltY = B.belt + by; ART = artRaster(B.art, Q, by, W, H, ox, gy); artTop(); minTop = fit(); }
     }
-    const Rmax = (minTop - 2.5 * Q) / 2;
+    const Rmax = (minTop - wm) / 2;
     if (minTop < 1e9 && R > Rmax) { R = Math.max(Rmax, R * 0.75); rimR = R * rimFrac; ra = R + (B.sharp ? 0.85 : 1.2) * Q; }
   }
   const row = k => gy - 1 - k;                         // lokale Zeile -> Bildschirmzeile
@@ -251,7 +252,7 @@ function drawCarSprite(d, opt) {
       if (inWell(x, k)) { put(x, k, Chex('#0b0b10'), M_WELL); continue; }
       const isGlass = ART ? ART.glass[(gy - 1 - k) * W + ox + x] === 1 : (x >= g0 && x <= g1 && yc > beltY && yc < top[x] - 0.8 * Q);
       if (isGlass) {
-        if (ART ? (B.art.pil || []).some(([p, w]) => x >= p * Q && x < (p + w) * Q) : B.pillars.some(p => x >= p && x < p + 2 * Q)) { put(x, k, Chex('#16161c'), M_TRIM); continue; }
+        if (ART ? (B.art.pil || []).some(([p, w]) => x >= p * Q && x < (p + w) * Q) : B.pillars.some(p => x >= p && x < p + 2 * Q)) { if (ART && B.art.pilBody) put(x, k, 0, M_BODY); else put(x, k, Chex('#16161c'), M_TRIM); continue; }
         put(x, k, 0, M_GLASS);
         continue;
       }

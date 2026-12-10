@@ -1907,6 +1907,32 @@ for (const t of TECHS_PLUS) { TECHS.push(t); TECH[t.id] = t; }
    ca. 20 Einheiten pro Meter.
    ============================================================================= */
 const LEGEND_ART = {
+  // ---------- Libertad GT6: Frontmotor-V8-Sportwagen (C6-Form), Proportionen aus der Nutzer-Vorlage gemessen ----------
+  gt6: { R: 7.4, wr: 17, wf: 71.7, tight: true, pilBody: true,
+    body: [['M', 1, 3.6], ['L', 0, 5], ['L', 0, 18.4], ['L', 0.6, 19.6], ['L', 8.4, 19.9], ['L', 12.4, 20.1], ['L', 24.4, 23.8], ['Q', 25.4, 24.3, 27, 24.4], ['L', 43.5, 24.4],
+      ['Q', 46, 24.2, 48, 23], ['L', 58, 17], ['L', 62, 16.4], ['Q', 72, 16.1, 76.6, 15], ['Q', 81.5, 13, 84.5, 11], ['Q', 87.4, 10, 88.6, 9], ['L', 89.2, 7.6], ['Q', 89.4, 5.4, 88.8, 3.4], ['L', 85, 2.4], ['L', 2, 2.6]],
+    glass: [['M', 12.8, 19.8], ['L', 24.3, 23.4], ['Q', 25.4, 23.9, 27, 23.95], ['L', 43.2, 23.95], ['Q', 45.6, 23.8, 47.4, 22.8], ['L', 56.6, 17.5], ['L', 30, 18.3], ['L', 13.6, 19.5]],
+    pil: [[26.5, 3.3]],
+    head: [[[78.6, 13.6], [84.2, 12.2], [86.6, 11], [86.4, 10.4], [83, 11.4], [78.8, 12.8]]],
+    tail: [[[0, 14.6], [0.8, 14.6], [0.8, 17.4], [0, 17.4]], [[7.4, 15], [9.2, 15], [9.2, 15.8], [7.4, 15.8]]],
+    dark: [[[86, 2.6], [89.2, 3.4], [89.2, 5.2], [86.4, 5.2]], [[0, 5], [1, 3.6], [12, 3], [12, 5.4], [0, 6]]],
+    chrome: [[[82, 8.7], [83.6, 8.7], [83.6, 9.4], [82, 9.4]]],
+    seams: [[[27.5, 18], [27.5, 3.6]], [[57.6, 16.8], [58.2, 9], [57.4, 3.4]], [[0.4, 18.8], [8.4, 19.2]]],
+    hi: [[[24, 11.6], [40, 11.4], [56, 11.2]], [[58, 13.6], [70, 13.4], [80, 12.4]]],
+    handle: [], mirror: [47.2, 16.4] },
+  // ---------- Libertad ZX8: Mittelmotor-Hypercar (C8-ZR1-Form): echte Masse 4,69 m, 1,23 m hoch, 2,72 m Radstand ----------
+  zx8: { R: 7, wr: 19.5, wf: 73.9, tight: true,
+    body: [['M', 1.2, 2.8], ['L', 0, 4.4], ['L', 0, 12.6], ['Q', 0.2, 16.8, 1.4, 18.6], ['L', 2.6, 19.8], ['L', 9, 19.6], ['Q', 14, 19.8, 20, 20.8], ['Q', 28, 22.8, 34, 24], ['Q', 38, 24.7, 42.4, 24.7],
+      ['Q', 46, 24.4, 48.2, 22.8], ['L', 60, 15.6], ['Q', 70, 14.6, 78, 12.8], ['Q', 87, 10.6, 92, 8], ['Q', 94, 6.8, 94, 5.8], ['L', 93.8, 4.4], ['Q', 93.4, 3, 92, 2.8], ['L', 2, 2.6]],
+    glass: [['M', 33.6, 17.2], ['Q', 37, 21.6, 41.6, 23.4], ['L', 45.6, 23.4], ['Q', 47, 23, 48, 22.2], ['L', 58.4, 16.2], ['Z']],
+    pil: [[40.4, 0.8]],
+    head: [[[83.6, 11.2], [91.8, 8.4], [93, 8.4], [92.2, 9.2], [84.6, 11.8]]],
+    tail: [[[0, 15.8], [2.6, 16.2], [2.6, 17.2], [0.2, 17]]],
+    dark: [[[28.6, 15.4], [37.6, 16.6], [35.6, 7.6], [31, 6.2], [28.8, 8.8]], [[38.4, 16.4], [42, 16.8], [41.4, 15.8], [38.6, 15.6]], [[86, 3], [93.6, 3.4], [93.8, 6], [87.6, 6.4]], [[0, 4], [1.2, 2.8], [14, 2.6], [14, 6.8], [0, 7.6]],
+      [[30, 2.6], [64, 2.6], [64, 4.2], [30, 4.4]], [[68, 3], [86, 3], [86, 4], [68, 3.8]]],
+    seams: [[[59.4, 15.8], [60.4, 9], [59.6, 4.4]], [[38, 17], [36.4, 8.4], [34, 4.4]], [[2.6, 19.8], [9, 19.6]], [[28.4, 15.6], [26, 17.8]]],
+    hi: [[[64, 12.2], [50, 11.2], [38, 11.8]], [[66, 13.2], [78, 12], [88, 9.6]], [[3, 17.6], [16, 18.4], [28, 20.6]]],
+    handle: [], mirror: [55.2, 17.2] },
   // ---------- Taurino Contessa: 80er-Keil, Scherentüren, NACA-Einlass, riesige Lufthutzen ----------
   contessa: { R: 6.4, wr: 16.5, wf: 66,
     body: [['M', 1.4, 3.2], ['L', 0, 4.6], ['L', 0, 12.6], ['L', 2.4, 14.4], ['L', 14, 16.8], ['L', 20, 18.4], ['L', 21, 20.4], ['L', 27.4, 20.4], ['L', 29.6, 21.2], ['L', 42.4, 21.4], ['L', 58.6, 13.2], ['L', 79.6, 8.6], ['Q', 83.4, 7.8, 84, 6.4], ['L', 84, 4.4], ['Q', 83.6, 3.2, 82, 3], ['L', 2, 3]],
@@ -2089,6 +2115,8 @@ const LEGEND_ART = {
 };
 // Karosserie-Daten (Gewicht, Luftwiderstand, Kundenwerte) – Freischaltung über drei Legenden-Forschungen
 const LEGEND_BODIES = {
+  gt6:       { cls: 'super',  name: 'Libertad GT6',           L: 89, drive: 'RWD', eng: 'front', w: 1450, cd: 0.34, area: 1.95, safety: 58, comfort: 54, prac: 26, style: 96, cost: 42000,  tech: 'ch_legend' },
+  zx8:       { cls: 'hyper',  name: 'Libertad ZX8',           L: 94, drive: 'RWD', eng: 'mid',   w: 1700, cd: 0.36, area: 2.0,  safety: 66, comfort: 48, prac: 14, style: 99, cost: 150000, tech: 'ch_legend2' },
   kugel:     { cls: 'small',  name: 'Kugelwagen 1300',        L: 81, drive: 'RWD', eng: 'rear',  w: 820,  cd: 0.48, area: 1.9,  safety: 30, comfort: 42, prac: 48, style: 74, cost: 3600,   tech: 'ch_classic' },
   mignon:    { cls: 'small',  name: 'Mignon Mk1',             L: 61, drive: 'FWD', eng: 'front', w: 640,  cd: 0.45, area: 1.8,  safety: 28, comfort: 34, prac: 44, style: 76, cost: 3200,   tech: 'ch_classic' },
   kasten:    { cls: 'suv',    name: 'Sternwerk Kasten G',     L: 92, drive: 'AWD', eng: 'front', w: 2300, cd: 0.54, area: 3.1,  safety: 72, comfort: 66, prac: 84, style: 86, cost: 16000,  tech: 'ch_classic', spare: true },
@@ -2118,8 +2146,8 @@ for (const [id, D] of Object.entries(LEGEND_BODIES)) {
 // Forschung: drei Legenden-Lizenzen
 for (const t of [
   { id: 'ch_classic', cat: 'ch', name: 'Legenden: Klassiker', lvl: 10, cost: 2, req: ['ch_sport'], desc: 'Kult-Autos: Kugelwagen, Mignon, Kasten G, Pony GT, Brawler, DMX, Stratosfera.' },
-  { id: 'ch_legend', cat: 'ch', name: 'Legenden: Supersportler', lvl: 17, cost: 3, req: ['ch_super', 'ch_classic'], desc: 'Contessa, Mirabella, Quaranta, Rossastra, Classico 62 und 300 Flügeltür.' },
-  { id: 'ch_legend2', cat: 'ch', name: 'Legenden: Hypercars', lvl: 26, cost: 4, req: ['ch_hyper', 'ch_legend'], desc: 'Avventura, Fenice und Solaris Uno.' }
+  { id: 'ch_legend', cat: 'ch', name: 'Legenden: Supersportler', lvl: 17, cost: 3, req: ['ch_super', 'ch_classic'], desc: 'Contessa, Mirabella, Quaranta, Rossastra, Libertad GT6, Classico 62 und 300 Flügeltür.' },
+  { id: 'ch_legend2', cat: 'ch', name: 'Legenden: Hypercars', lvl: 26, cost: 4, req: ['ch_hyper', 'ch_legend'], desc: 'Avventura, Fenice, Libertad ZX8 und Solaris Uno.' }
 ]) { TECHS.push(t); TECH[t.id] = t; }
 // Neue Drag-Gegner mit Legenden-Autos (Zeiten passen zwischen die bisherigen Gegner)
 {
@@ -2133,6 +2161,8 @@ for (const t of [
 }
 // Typischer Look pro Legende (für „Legende nachbauen“ in der Garage)
 const LEGEND_LOOK = {
+  gt6: { color: '#1f4fd8', paint: 'metallic', rim: 'multi', rimColor: '#d8dce4', tire: 6, tint: 3 },
+  zx8: { color: '#e3b52a', paint: 'metallic', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'semi', spoiler: 'swan', lip: 'carbon', skirts: 'carbon', diffuser: 'race' },
   contessa: { color: '#ffcd75', spoiler: 'gt', rim: 'five', rimColor: '#d8dce4' }, mirabella: { color: '#ef7d57', rim: 'mesh', rimColor: '#d8dce4' },
   quaranta: { color: '#c8202c', rim: 'star', rimColor: '#d8dce4' }, rossastra: { color: '#c8202c', rim: 'star', rimColor: '#d8dce4' },
   avventura: { color: '#a7f070', paint: 'pearl', rim: 'forged', rimColor: '#1a1c2c', lip: 'carbon', diffuser: 'race' }, fenice: { color: '#c8202c', paint: 'metallic', rim: 'forged', rimColor: '#1a1c2c', diffuser: 'race' },
@@ -2153,7 +2183,7 @@ const REAL_BODY_W = {
   gti: 800, e30: 1050, evo: 1250, f100: 1550, rx7: 1100, z240: 950, supra: 1300, r34: 1350, s911: 1250, c6: 1300, fordgt: 1300,
   agera: 1250, chiron: 1700, muscle60: 1350, kei: 700, rally: 1050, van90: 1350,
   kugel: 700, mignon: 560, kasten: 2100, pony: 1200, brawler: 1400, dmx: 1100, strato: 850, classico: 880, fluegel: 1150,
-  contessa: 1250, mirabella: 950, quaranta: 900, rossastra: 1300, avventura: 1350, fenice: 1050, uno: 960
+  gt6: 1280, zx8: 1420, contessa: 1250, mirabella: 950, quaranta: 900, rossastra: 1300, avventura: 1350, fenice: 1050, uno: 960
 };
 for (const [k, w] of Object.entries(REAL_BODY_W)) if (BODIES[k]) BODIES[k].w = w;
 // Luftwiderstand inkl. Kühlluft, Räder und Spiegel (echte Autos verlieren bei Tempo mehr als die reine cW-Fläche)
@@ -2739,12 +2769,13 @@ function drawCarSprite(d, opt) {
     if (minTop < 1e9 && R > Rmax) { R = Math.max(Rmax, R * 0.72); rimR = R * rimFrac; ra = R + (B.sharp ? 0.85 : 1.2) * Q; }
   } else {
     const fit = () => { let m = 1e9; for (const wx of [B.wr, B.wf]) for (let x = Math.max(0, Math.round(wx - R * 0.55)); x <= Math.min(L - 1, Math.round(wx + R * 0.55)); x++) if (top[x] > 0) m = Math.min(m, top[x]); return m; };
-    let minTop = fit(); const need = 2 * R + 2.5 * Q;
+    const wm = (B.art.tight ? 0.9 : 2.5) * Q;                // tight: Räder füllen die Radhäuser wie beim echten Vorbild
+    let minTop = fit(); const need = 2 * R + wm;
     if (minTop < need) {                                    // zuerst: nur so tief legen, wie das Rad Platz hat
       const by0 = Math.round(Math.max(0, 0.5 - B.art.minY) * Q), lift = Math.min(Math.ceil(need - minTop), Math.max(0, by0 - by));
       if (lift > 0) { by += lift; beltY = B.belt + by; ART = artRaster(B.art, Q, by, W, H, ox, gy); artTop(); minTop = fit(); }
     }
-    const Rmax = (minTop - 2.5 * Q) / 2;
+    const Rmax = (minTop - wm) / 2;
     if (minTop < 1e9 && R > Rmax) { R = Math.max(Rmax, R * 0.75); rimR = R * rimFrac; ra = R + (B.sharp ? 0.85 : 1.2) * Q; }
   }
   const row = k => gy - 1 - k;                         // lokale Zeile -> Bildschirmzeile
@@ -2837,7 +2868,7 @@ function drawCarSprite(d, opt) {
       if (inWell(x, k)) { put(x, k, Chex('#0b0b10'), M_WELL); continue; }
       const isGlass = ART ? ART.glass[(gy - 1 - k) * W + ox + x] === 1 : (x >= g0 && x <= g1 && yc > beltY && yc < top[x] - 0.8 * Q);
       if (isGlass) {
-        if (ART ? (B.art.pil || []).some(([p, w]) => x >= p * Q && x < (p + w) * Q) : B.pillars.some(p => x >= p && x < p + 2 * Q)) { put(x, k, Chex('#16161c'), M_TRIM); continue; }
+        if (ART ? (B.art.pil || []).some(([p, w]) => x >= p * Q && x < (p + w) * Q) : B.pillars.some(p => x >= p && x < p + 2 * Q)) { if (ART && B.art.pilBody) put(x, k, 0, M_BODY); else put(x, k, Chex('#16161c'), M_TRIM); continue; }
         put(x, k, 0, M_GLASS);
         continue;
       }
@@ -12746,10 +12777,11 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 19;
+const NEWS_VER = 20;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Zwei neue Legenden', '<b>Libertad GT6</b> – der V8-Frontmotor-Sportwagen mit Targa-Dach (Form der 6. Generation des amerikanischen Klassikers), und <b>Libertad ZX8</b> – das Mittelmotor-Hypercar mit riesigem Seiteneinlass, Carbon und Heckflügel. Garage → Legende nachbauen (ganz vorne).')}
     ${li('Neuer Look überall', 'Menüs, Knöpfe, Karten und Fenster im modernen Stil mit klarer Schrift. Im Designer bleibt die linke Seite stehen, nur die Teile-Auswahl scrollt.')}
     ${li('Rennen: Meldungen & Ergebnis', 'Meldungen wie „PERFEKTER START“ erscheinen als saubere Einblendung. Das Ergebnis zeigt dich und den Gegner Wert für Wert (Reaktion, 1/8, Ziel, Endtempo), Geld und XP zählen hoch.')}
     ${li('Satterer Motorsound', 'Tiefes Grundbrummen, Getriebe-Heulen, Turbo-„Pssht“ beim Gaswegnehmen und Auspuff-Knallen im Schiebebetrieb.')}
@@ -15577,7 +15609,7 @@ ACTIONS.nsGo = d => {
 };
 
 // ---------- 8) Legenden im Spiel: Verkehr, Premium-Autos ----------
-TRAFFIC_IDS.push('kugel', 'mignon', 'kasten', 'pony', 'brawler', 'dmx', 'classico', 'contessa');
+TRAFFIC_IDS.push('gt6', 'kugel', 'mignon', 'kasten', 'pony', 'brawler', 'dmx', 'classico', 'contessa');
 PREMIUM_CARS.push(
   { id: 'pc_dmx', name: 'Chronos DMX Zeitreise', price: 500, desc: 'Edelstahl-Flügeltürer mit Neon-Unterboden – wie aus der Zukunft.',
     design: oppDesign('sport', 'dmx', '#c8ccd4', '#73eff7', { paint: 'satin', rim: 'steel', rimColor: '#c8ccd4', tire: 4, glow: '#73eff7' }), engine: oppEngine('v6', 2.9, 'turbo', 'alu', 5) },
@@ -15589,7 +15621,7 @@ PREMIUM_CARS.push(
 
 // ---------- 9) Garage: „Legende nachbauen“ ----------
 function legendRowHTML() {
-  const ids = ['contessa', 'quaranta', 'avventura', 'fenice', 'rossastra', 'mirabella', 'uno', 'classico', 'fluegel', 'dmx', 'pony', 'brawler', 'strato', 'kasten', 'kugel', 'mignon'].filter(id => LEGEND_BODIES[id]);
+  const ids = ['zx8', 'gt6', 'contessa', 'quaranta', 'avventura', 'fenice', 'rossastra', 'mirabella', 'uno', 'classico', 'fluegel', 'dmx', 'pony', 'brawler', 'strato', 'kasten', 'kugel', 'mignon'].filter(id => LEGEND_BODIES[id]);
   const n = ids.filter(id => bodyUnlocked(id) && has(CLASSES[BODIES[id].cls].tech)).length;
   return `<h3 class="title" style="margin-top:4px">${ico('trophy')} Legende nachbauen <span class="hint" style="margin:0">${n}/${ids.length} freigeschaltet</span></h3>
     <div class="hint" style="margin:0 4px 8px">Ikonische Autos als eigene Versionen – antippen, und du startest ein neues Modell mit der berühmten Form und dem typischen Look.</div>
@@ -15600,7 +15632,7 @@ function legendRowHTML() {
         <img ${carThumbLazy(d, S.company)} alt=""><b>${esc(B.name)}</b><small>${CLASSES[B.cls].name}${ok ? '' : ' · ' + ico('lock') + ' gesperrt'}</small></button>`;
     }).join('')}</div>`;
 }
-const LEGEND_ENGINE = { contessa: ['v12'], mirabella: ['v12'], avventura: ['v12', 'v16'], fenice: ['v12', 'v16'], uno: ['v12'], rossastra: ['v12', 'flat6'], classico: ['v12'],
+const LEGEND_ENGINE = { gt6: ['v8'], zx8: ['v8'], contessa: ['v12'], mirabella: ['v12'], avventura: ['v12', 'v16'], fenice: ['v12', 'v16'], uno: ['v12'], rossastra: ['v12', 'flat6'], classico: ['v12'],
   quaranta: ['v8'], pony: ['v8'], brawler: ['v8'], kasten: ['v8'], fluegel: ['i6'], dmx: ['v6'], strato: ['v6'], kugel: ['flat6', 'i4'], mignon: ['i4', 'i3'] };
 ACTIONS.glegend = d => {
   const B = BODIES[d.v]; if (!B) return;

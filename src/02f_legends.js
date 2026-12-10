@@ -6,6 +6,32 @@
    ca. 20 Einheiten pro Meter.
    ============================================================================= */
 const LEGEND_ART = {
+  // ---------- Libertad GT6: Frontmotor-V8-Sportwagen (C6-Form), Proportionen aus der Nutzer-Vorlage gemessen ----------
+  gt6: { R: 7.4, wr: 17, wf: 71.7, tight: true, pilBody: true,
+    body: [['M', 1, 3.6], ['L', 0, 5], ['L', 0, 18.4], ['L', 0.6, 19.6], ['L', 8.4, 19.9], ['L', 12.4, 20.1], ['L', 24.4, 23.8], ['Q', 25.4, 24.3, 27, 24.4], ['L', 43.5, 24.4],
+      ['Q', 46, 24.2, 48, 23], ['L', 58, 17], ['L', 62, 16.4], ['Q', 72, 16.1, 76.6, 15], ['Q', 81.5, 13, 84.5, 11], ['Q', 87.4, 10, 88.6, 9], ['L', 89.2, 7.6], ['Q', 89.4, 5.4, 88.8, 3.4], ['L', 85, 2.4], ['L', 2, 2.6]],
+    glass: [['M', 12.8, 19.8], ['L', 24.3, 23.4], ['Q', 25.4, 23.9, 27, 23.95], ['L', 43.2, 23.95], ['Q', 45.6, 23.8, 47.4, 22.8], ['L', 56.6, 17.5], ['L', 30, 18.3], ['L', 13.6, 19.5]],
+    pil: [[26.5, 3.3]],
+    head: [[[78.6, 13.6], [84.2, 12.2], [86.6, 11], [86.4, 10.4], [83, 11.4], [78.8, 12.8]]],
+    tail: [[[0, 14.6], [0.8, 14.6], [0.8, 17.4], [0, 17.4]], [[7.4, 15], [9.2, 15], [9.2, 15.8], [7.4, 15.8]]],
+    dark: [[[86, 2.6], [89.2, 3.4], [89.2, 5.2], [86.4, 5.2]], [[0, 5], [1, 3.6], [12, 3], [12, 5.4], [0, 6]]],
+    chrome: [[[82, 8.7], [83.6, 8.7], [83.6, 9.4], [82, 9.4]]],
+    seams: [[[27.5, 18], [27.5, 3.6]], [[57.6, 16.8], [58.2, 9], [57.4, 3.4]], [[0.4, 18.8], [8.4, 19.2]]],
+    hi: [[[24, 11.6], [40, 11.4], [56, 11.2]], [[58, 13.6], [70, 13.4], [80, 12.4]]],
+    handle: [], mirror: [47.2, 16.4] },
+  // ---------- Libertad ZX8: Mittelmotor-Hypercar (C8-ZR1-Form): echte Masse 4,69 m, 1,23 m hoch, 2,72 m Radstand ----------
+  zx8: { R: 7, wr: 19.5, wf: 73.9, tight: true,
+    body: [['M', 1.2, 2.8], ['L', 0, 4.4], ['L', 0, 12.6], ['Q', 0.2, 16.8, 1.4, 18.6], ['L', 2.6, 19.8], ['L', 9, 19.6], ['Q', 14, 19.8, 20, 20.8], ['Q', 28, 22.8, 34, 24], ['Q', 38, 24.7, 42.4, 24.7],
+      ['Q', 46, 24.4, 48.2, 22.8], ['L', 60, 15.6], ['Q', 70, 14.6, 78, 12.8], ['Q', 87, 10.6, 92, 8], ['Q', 94, 6.8, 94, 5.8], ['L', 93.8, 4.4], ['Q', 93.4, 3, 92, 2.8], ['L', 2, 2.6]],
+    glass: [['M', 33.6, 17.2], ['Q', 37, 21.6, 41.6, 23.4], ['L', 45.6, 23.4], ['Q', 47, 23, 48, 22.2], ['L', 58.4, 16.2], ['Z']],
+    pil: [[40.4, 0.8]],
+    head: [[[83.6, 11.2], [91.8, 8.4], [93, 8.4], [92.2, 9.2], [84.6, 11.8]]],
+    tail: [[[0, 15.8], [2.6, 16.2], [2.6, 17.2], [0.2, 17]]],
+    dark: [[[28.6, 15.4], [37.6, 16.6], [35.6, 7.6], [31, 6.2], [28.8, 8.8]], [[38.4, 16.4], [42, 16.8], [41.4, 15.8], [38.6, 15.6]], [[86, 3], [93.6, 3.4], [93.8, 6], [87.6, 6.4]], [[0, 4], [1.2, 2.8], [14, 2.6], [14, 6.8], [0, 7.6]],
+      [[30, 2.6], [64, 2.6], [64, 4.2], [30, 4.4]], [[68, 3], [86, 3], [86, 4], [68, 3.8]]],
+    seams: [[[59.4, 15.8], [60.4, 9], [59.6, 4.4]], [[38, 17], [36.4, 8.4], [34, 4.4]], [[2.6, 19.8], [9, 19.6]], [[28.4, 15.6], [26, 17.8]]],
+    hi: [[[64, 12.2], [50, 11.2], [38, 11.8]], [[66, 13.2], [78, 12], [88, 9.6]], [[3, 17.6], [16, 18.4], [28, 20.6]]],
+    handle: [], mirror: [55.2, 17.2] },
   // ---------- Taurino Contessa: 80er-Keil, Scherentüren, NACA-Einlass, riesige Lufthutzen ----------
   contessa: { R: 6.4, wr: 16.5, wf: 66,
     body: [['M', 1.4, 3.2], ['L', 0, 4.6], ['L', 0, 12.6], ['L', 2.4, 14.4], ['L', 14, 16.8], ['L', 20, 18.4], ['L', 21, 20.4], ['L', 27.4, 20.4], ['L', 29.6, 21.2], ['L', 42.4, 21.4], ['L', 58.6, 13.2], ['L', 79.6, 8.6], ['Q', 83.4, 7.8, 84, 6.4], ['L', 84, 4.4], ['Q', 83.6, 3.2, 82, 3], ['L', 2, 3]],
@@ -188,6 +214,8 @@ const LEGEND_ART = {
 };
 // Karosserie-Daten (Gewicht, Luftwiderstand, Kundenwerte) – Freischaltung über drei Legenden-Forschungen
 const LEGEND_BODIES = {
+  gt6:       { cls: 'super',  name: 'Libertad GT6',           L: 89, drive: 'RWD', eng: 'front', w: 1450, cd: 0.34, area: 1.95, safety: 58, comfort: 54, prac: 26, style: 96, cost: 42000,  tech: 'ch_legend' },
+  zx8:       { cls: 'hyper',  name: 'Libertad ZX8',           L: 94, drive: 'RWD', eng: 'mid',   w: 1700, cd: 0.36, area: 2.0,  safety: 66, comfort: 48, prac: 14, style: 99, cost: 150000, tech: 'ch_legend2' },
   kugel:     { cls: 'small',  name: 'Kugelwagen 1300',        L: 81, drive: 'RWD', eng: 'rear',  w: 820,  cd: 0.48, area: 1.9,  safety: 30, comfort: 42, prac: 48, style: 74, cost: 3600,   tech: 'ch_classic' },
   mignon:    { cls: 'small',  name: 'Mignon Mk1',             L: 61, drive: 'FWD', eng: 'front', w: 640,  cd: 0.45, area: 1.8,  safety: 28, comfort: 34, prac: 44, style: 76, cost: 3200,   tech: 'ch_classic' },
   kasten:    { cls: 'suv',    name: 'Sternwerk Kasten G',     L: 92, drive: 'AWD', eng: 'front', w: 2300, cd: 0.54, area: 3.1,  safety: 72, comfort: 66, prac: 84, style: 86, cost: 16000,  tech: 'ch_classic', spare: true },
@@ -217,8 +245,8 @@ for (const [id, D] of Object.entries(LEGEND_BODIES)) {
 // Forschung: drei Legenden-Lizenzen
 for (const t of [
   { id: 'ch_classic', cat: 'ch', name: 'Legenden: Klassiker', lvl: 10, cost: 2, req: ['ch_sport'], desc: 'Kult-Autos: Kugelwagen, Mignon, Kasten G, Pony GT, Brawler, DMX, Stratosfera.' },
-  { id: 'ch_legend', cat: 'ch', name: 'Legenden: Supersportler', lvl: 17, cost: 3, req: ['ch_super', 'ch_classic'], desc: 'Contessa, Mirabella, Quaranta, Rossastra, Classico 62 und 300 Flügeltür.' },
-  { id: 'ch_legend2', cat: 'ch', name: 'Legenden: Hypercars', lvl: 26, cost: 4, req: ['ch_hyper', 'ch_legend'], desc: 'Avventura, Fenice und Solaris Uno.' }
+  { id: 'ch_legend', cat: 'ch', name: 'Legenden: Supersportler', lvl: 17, cost: 3, req: ['ch_super', 'ch_classic'], desc: 'Contessa, Mirabella, Quaranta, Rossastra, Libertad GT6, Classico 62 und 300 Flügeltür.' },
+  { id: 'ch_legend2', cat: 'ch', name: 'Legenden: Hypercars', lvl: 26, cost: 4, req: ['ch_hyper', 'ch_legend'], desc: 'Avventura, Fenice, Libertad ZX8 und Solaris Uno.' }
 ]) { TECHS.push(t); TECH[t.id] = t; }
 // Neue Drag-Gegner mit Legenden-Autos (Zeiten passen zwischen die bisherigen Gegner)
 {
@@ -232,6 +260,8 @@ for (const t of [
 }
 // Typischer Look pro Legende (für „Legende nachbauen“ in der Garage)
 const LEGEND_LOOK = {
+  gt6: { color: '#1f4fd8', paint: 'metallic', rim: 'multi', rimColor: '#d8dce4', tire: 6, tint: 3 },
+  zx8: { color: '#e3b52a', paint: 'metallic', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'semi', spoiler: 'swan', lip: 'carbon', skirts: 'carbon', diffuser: 'race' },
   contessa: { color: '#ffcd75', spoiler: 'gt', rim: 'five', rimColor: '#d8dce4' }, mirabella: { color: '#ef7d57', rim: 'mesh', rimColor: '#d8dce4' },
   quaranta: { color: '#c8202c', rim: 'star', rimColor: '#d8dce4' }, rossastra: { color: '#c8202c', rim: 'star', rimColor: '#d8dce4' },
   avventura: { color: '#a7f070', paint: 'pearl', rim: 'forged', rimColor: '#1a1c2c', lip: 'carbon', diffuser: 'race' }, fenice: { color: '#c8202c', paint: 'metallic', rim: 'forged', rimColor: '#1a1c2c', diffuser: 'race' },
