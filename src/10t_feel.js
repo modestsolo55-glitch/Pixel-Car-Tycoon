@@ -242,10 +242,18 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 21;
+const NEWS_VER = 22;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Auspuff im Tuning', 'Neues Tuningteil Auspuffanlage: Sport, Rennauspuff oder Straight Pipe – man hört den Unterschied (Serie gedämpft, Straight Pipe brutal laut). Der Prüfstand spielt jetzt den echten Motorklang. Im Soundtest kannst du den Auspuff wählen.')}
+    ${li('Begrenzer & Flammen', 'Am Begrenzer stottert der Motor hart und die Nadel flattert, beim Schalten setzt die Zündung kurz aus. Kleine Pixel-Flammen gibt es nur bei starken Autos mit offenem Auspuff – nicht beim Serienauspuff und nie bei E-Autos.')}
+    ${li('Geist-Rennen', 'Dein Geist fährt als blaues Hologramm mit. Oben siehst du live, wie weit du vorne oder hinten bist, an jedem Messpunkt die Zwischenzeit (grün schneller, rot langsamer) und im Ergebnis die ganze Tabelle.')}
+    ${li('Wochen-Events mit Rangliste', 'Jede Woche drei Events mit eigenen Regeln (z. B. Heckschleuder bis 300 PS, nur V8, nur Legenden) und einer Rangliste mit 24 Fahrern. Am Wochenende gibt es Geld und Diamanten für Platz 1, Top 3 und Top 10.')}
+    ${li('Getriebe abstimmen', 'Mit Sportgetriebe kannst du in der Tuning-Werkstatt jeden Gang und den Achsantrieb einstellen – mit Zugkraft-Diagramm, Drehzahl-Säge und Knopf „Optimal“ für 1/8, 1/4 oder 1/2 Meile.')}
+    ${li('Nitro neu', 'Nitro hat jetzt eine Flasche mit Füllstand: halten (Taste N) bzw. am Handy antippen zum Ein- und Ausschalten. An der Linie kannst du die Leitung spülen. Lachgas-Kit jetzt bis Stufe 3.')}
+    ${li('Fünf neue Legenden', 'Kaze Hachi 86, Raijin NS1, Kaiju GT-R 35, Outlaw Mamba GTS (V10 mit Seitenrohren) und Albion LM1 – nach echten Massen gezeichnet.')}
+    ${li('Handy', 'NOS-Knopf überdeckt nichts mehr, keine Einblendungen mehr über dem Rennbild (landen im Postfach), Ladedruck-Anzeige nicht mehr über den Zahlen.')}
     ${li('Neuer Motorklang', 'Motoren klingen jetzt aus echten Zündpulsen statt Synthesizer-Tönen: jeder Zylinder ein eigener Auspuffstoss mit Resonanz. Der V8 blubbert mit echter ungleichmässiger Zündfolge über zwei Zylinderbänke und unruhigem Leerlauf, unter Last wird er rau und aggressiv, im Schiebebetrieb knallt er. Jeder Motortyp hat seinen eigenen Charakter.')}
     ${li('Zwei neue Legenden', '<b>Libertad GT6</b> – der V8-Frontmotor-Sportwagen mit Targa-Dach (Form der 6. Generation des amerikanischen Klassikers), und <b>Libertad ZX8</b> – das Mittelmotor-Hypercar mit riesigem Seiteneinlass, Carbon und Heckflügel. Garage → Legende nachbauen (ganz vorne).')}
     ${li('Neuer Look überall', 'Menüs, Knöpfe, Karten und Fenster im modernen Stil mit klarer Schrift. Im Designer bleibt die linke Seite stehen, nur die Teile-Auswahl scrollt.')}

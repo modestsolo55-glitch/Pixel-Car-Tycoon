@@ -210,7 +210,71 @@ const LEGEND_ART = {
     tail: [[[0, 10.6], [1, 10.6], [1, 14], [0, 14]]],
     seams: [[[18.4, 17.8], [18.2, 5]], [[41.2, 17.6], [41.6, 10], [41.2, 5]], [[1, 17], [43.4, 17.6]]],
     hi: [[[44, 16.4], [52, 16], [60, 15.4]]],
-    handle: [[20, 16]], mirror: [43, 18.6] }
+    handle: [[20, 16]], mirror: [43, 18.6] },
+  // ---------- Kaze Hachi 86: 80er-Drift-Ikone, Schrägheck, Klappscheinwerfer (4,21 m, 1,34 m hoch, 2,40 m Radstand) ----------
+  hachi: { R: 5.9, wr: 19.6, wf: 67.6,
+    body: [['M', 1.2, 3.2], ['L', 0, 4.4], ['L', 0, 14.6], ['L', 0.8, 16], ['L', 3, 18.6], ['Q', 14, 22.6, 25, 25.8], ['Q', 28, 26.7, 31, 26.7], ['L', 47, 26.6], ['Q', 49, 26.4, 50, 25.6],
+      ['L', 60.4, 19], ['Q', 61.4, 18.5, 63, 18.4], ['L', 79, 17.2], ['Q', 81.6, 16.9, 82.8, 15.6], ['L', 83.8, 13.2], ['L', 84, 6], ['Q', 83.8, 4, 82.4, 3.4], ['L', 2.4, 3.2]],
+    glass: [['M', 6.6, 18.8], ['Q', 15, 22, 25.4, 25], ['Q', 28.2, 25.7, 31, 25.7], ['L', 46.6, 25.6], ['Q', 48.4, 25.4, 49.4, 24.6], ['L', 58.6, 19], ['L', 8, 18.6]],
+    pil: [[34.6, 2.2]],
+    head: [[[82.6, 11.4], [83.9, 11.2], [83.9, 12.8], [82.8, 13]]],
+    tail: [[[0, 11.6], [0.9, 11.6], [0.9, 14.4], [0, 14.4]]],
+    dark: [[[0, 4.4], [1.2, 3.2], [11, 3.2], [11, 7.4], [0, 7.6]], [[76, 3.4], [82.4, 3.4], [84, 6], [84, 9], [76.2, 8.2]], [[12, 8.6], [76, 8.4], [76, 9.4], [12, 9.6]],
+      [[79.4, 17.1], [82.4, 15.8], [82.6, 16.2], [79.6, 17.5]]],
+    seams: [[[36, 18.6], [36.4, 4]], [[58.4, 18.9], [59, 9.6], [58.4, 4]], [[0.8, 16], [3, 18.6]]],
+    hi: [[[60, 17.6], [70, 17.2], [80, 16.4]], [[4, 14.6], [30, 15.2], [58, 15.2]]],
+    handle: [[38, 15.8]], mirror: [56.6, 19.8] },
+  // ---------- Raijin NS1: 90er-Mittelmotor aus Japan, flaches Heck, Glaskuppel, Klappscheinwerfer (4,41 m, 1,17 m) ----------
+  raijin: { R: 6.3, wr: 18, wf: 68.6, tight: true,
+    body: [['M', 1.2, 3.4], ['L', 0, 4.6], ['L', 0, 14.2], ['Q', 0.2, 16, 1.6, 16.4], ['L', 14, 16.8], ['Q', 22, 17.4, 27, 18.6], ['Q', 31, 21.8, 36, 23], ['Q', 40, 23.5, 45, 23.4], ['Q', 48, 23.2, 50, 22.2],
+      ['L', 60, 16.6], ['Q', 70, 15, 80, 12.8], ['Q', 85.6, 11.4, 87.4, 9.2], ['Q', 88.2, 7.4, 88, 5.4], ['Q', 87.6, 3.6, 85.6, 3.4], ['L', 2.4, 3.2]],
+    glass: [['M', 29.4, 18.4], ['Q', 32.6, 21.4, 36.4, 22.4], ['Q', 40, 22.9, 45, 22.8], ['Q', 47.6, 22.6, 49.4, 21.6], ['L', 58.4, 16.8], ['L', 31, 17.4]],
+    pil: [[37.4, 1.2]],
+    head: [[[86.4, 7.4], [88, 7.2], [88, 8.6], [86.6, 8.8]]],
+    tail: [[[0, 11], [2.6, 11.2], [2.6, 13.6], [0, 13.6]]],
+    dark: [[[24, 10.4], [29.4, 11], [29, 14.8], [25.2, 14.4]], [[0, 4.6], [1.2, 3.4], [12, 3.2], [12, 6], [0, 6.6]], [[80, 3.4], [85.6, 3.4], [88, 5.4], [88, 6.2], [80.4, 5.2]],
+      [[80.4, 12.6], [85.6, 11.2], [85.8, 11.6], [80.6, 13]], [[2, 16.4], [14, 16.8], [14, 17.2], [2, 16.9]]],
+    seams: [[[31, 17.4], [30.8, 4.4]], [[58.8, 16.8], [59.4, 9], [58.8, 4.2]], [[14, 16.8], [26, 18]]],
+    hi: [[[60, 14.6], [72, 13.2], [82, 11.4]], [[2, 13], [30, 13.6], [58, 13.4]]],
+    handle: [[33, 14.4]], mirror: [56.6, 17.4] },
+  // ---------- Kaiju GT-R 35: Allrad-Biturbo-Coupé, Haifischflosse am C-Holm, hohes Heck (4,71 m, 1,37 m, 2,78 m) ----------
+  kaiju: { R: 6.9, wr: 18.6, wf: 74.2, tight: true,
+    body: [['M', 1.4, 3.4], ['L', 0, 4.8], ['L', 0, 15.8], ['L', 0.6, 19.6], ['L', 2, 20.6], ['L', 6, 20.8], ['Q', 16, 23.4, 26, 26.4], ['Q', 30, 27.4, 34, 27.4], ['L', 50, 27.2], ['Q', 53, 26.8, 55, 25.4],
+      ['L', 64.6, 19.6], ['Q', 67, 18.8, 70, 18.6], ['Q', 80, 17.8, 86, 16.4], ['Q', 91.6, 14.8, 93.2, 12.4], ['L', 94, 9.4], ['Q', 94.2, 5.6, 93, 4], ['L', 91, 3.4], ['L', 2.4, 3.4]],
+    glass: [['M', 27.4, 20.3], ['L', 28.2, 22.8], ['L', 30.4, 23.4], ['Q', 33, 25.8, 36.6, 26.3], ['L', 49.6, 26.4], ['Q', 52.4, 26, 54.2, 24.9], ['L', 63, 19.9], ['L', 29, 20.1]],
+    pil: [[38.6, 2.0]],
+    head: [[[84.6, 15.6], [91.6, 13.8], [92.8, 12.6], [91.4, 12.8], [85.2, 14.6]]],
+    tail: [[[0, 15], [1.2, 15.2], [1.2, 18.4], [0.4, 18.4]]],
+    dark: [[[86, 3.6], [93, 4], [94, 6.4], [90, 7], [86.4, 5.4]], [[0, 4.8], [1.4, 3.4], [14, 3.4], [14, 6.6], [0, 7.2]], [[60.6, 10.6], [64.6, 11.2], [64, 13.6], [60.4, 13]],
+      [[18, 3.4], [64, 3.4], [64, 4.6], [18, 4.8]], [[89, 7.6], [93.8, 7.4], [93.8, 9.2], [89.4, 9.4]]],
+    seams: [[[38.6, 20], [38.8, 4.8]], [[63.6, 19.6], [64.6, 10], [63.6, 4.6]], [[1, 20.4], [8.4, 20.8]], [[8, 21.2], [27, 22.6]]],
+    hi: [[[64, 16.8], [76, 16.2], [88, 14.2]], [[6, 13.6], [34, 14], [62, 14]], [[20, 8.4], [40, 8.2], [62, 8.6]]],
+    handle: [[41, 17.4]], mirror: [61.4, 20.8] },
+  // ---------- Outlaw Mamba GTS: V10-Coupé mit Doppelblasen-Dach, Seitenrohren und langer Haube (4,49 m, 1,19 m) ----------
+  mamba: { R: 6.6, wr: 17, wf: 65.8, tight: true,
+    body: [['M', 1.4, 3.6], ['L', 0, 5], ['L', 0, 13.6], ['Q', 0.4, 16, 2, 16.6], ['L', 4, 16.8], ['Q', 12, 18, 20, 20.4], ['Q', 26, 22.8, 31, 23.6], ['Q', 34, 23.9, 37, 23.8], ['Q', 41, 23.4, 43.4, 21.8],
+      ['L', 52, 16.8], ['Q', 62, 15.8, 72, 14.6], ['Q', 82, 13.2, 87.4, 10.8], ['Q', 89.8, 9.4, 90, 7], ['Q', 90, 4.6, 88.4, 3.8], ['L', 2.4, 3.6]],
+    glass: [['M', 24, 17.4], ['Q', 27.6, 21.2, 31.4, 22.6], ['Q', 34.4, 23, 37, 22.9], ['Q', 40.6, 22.4, 42.8, 21], ['L', 50.6, 16.9], ['L', 26, 16.9]],
+    pil: [[36.8, 1.0]],
+    head: [[[80.6, 13.6], [86.6, 11.6], [87.6, 10.6], [86.4, 10.8], [81, 12.6]]],
+    tail: [[[0, 11.2], [1, 11.2], [1, 13.4], [0, 13.4]]],
+    dark: [[[53.4, 9.6], [57.6, 10.6], [57.2, 13.2], [53.2, 12.4]], [[83, 3.8], [88.4, 3.8], [90, 6], [89.8, 7], [84, 6.2]], [[0, 5], [1.4, 3.6], [10, 3.6], [10, 6.2], [0, 6.6]]],
+    chrome: [[[25, 4.2], [49, 4.2], [49, 5.8], [25, 5.8]]],
+    seams: [[[25.4, 16.9], [25, 6.4]], [[51, 16.8], [51.4, 10], [50.6, 6.4]], [[25, 5.0], [49, 5.0]]],
+    hi: [[[52, 14.4], [64, 13.6], [76, 12.6], [84, 11]], [[4, 14.6], [14, 15.8], [24, 16]]],
+    handle: [], mirror: [48.4, 17.6] },
+  // ---------- Albion LM1: 90er-V12-Hypercar, Mittelsitz-Kuppel mit Dachhutze, Flügeltüren (4,29 m, 1,14 m, 2,72 m) ----------
+  albion: { R: 6.3, wr: 14.6, wf: 69, tight: true,
+    body: [['M', 1.2, 3.4], ['L', 0, 4.6], ['L', 0, 13.4], ['Q', 0.4, 15.6, 2.4, 16.2], ['L', 8, 16.8], ['Q', 18, 18.4, 26, 20.4], ['L', 28.6, 22.4], ['L', 33, 22.6], ['Q', 38, 23.2, 44, 22.8], ['Q', 49, 21.8, 52, 19.6],
+      ['L', 60, 15], ['Q', 70, 13.2, 78, 11.4], ['Q', 84, 9.8, 85.8, 7.8], ['Q', 86.4, 5.8, 85.6, 4.2], ['L', 84, 3.4], ['L', 2.4, 3.4]],
+    glass: [['M', 33.4, 16.4], ['Q', 36, 20.4, 40, 21.8], ['Q', 44, 22.2, 47.6, 21.2], ['Q', 50, 20.2, 51.6, 19], ['L', 57.8, 15.3], ['L', 35, 15.7]],
+    head: [[[78.4, 11.2], [84, 9.6], [84.8, 8.6], [83.6, 8.8], [78.6, 10.4]]],
+    tail: [[[0, 10.6], [1, 10.6], [1, 12.8], [0, 12.8]]],
+    dark: [[[20, 9], [31, 10.2], [31, 15], [23, 14.6]], [[29, 21], [30.6, 21], [30.6, 22.2], [29, 22.2]], [[78, 3.4], [84, 3.4], [85.6, 4.2], [85.8, 5], [78.4, 4.8]],
+      [[0, 4.6], [1.2, 3.4], [12, 3.4], [12, 6.4], [0, 6.8]], [[62, 6], [68, 6], [67, 8], [62.4, 8]]],
+    seams: [[[33, 15.7], [32, 6]], [[58.6, 15.3], [59, 9], [58.4, 4.4]], [[8, 16.6], [24, 19.4]]],
+    hi: [[[60, 13], [70, 12], [80, 10]], [[34, 11.2], [46, 11.6], [58, 11.2]]],
+    handle: [], mirror: [56, 16] }
 };
 // Karosserie-Daten (Gewicht, Luftwiderstand, Kundenwerte) – Freischaltung über drei Legenden-Forschungen
 const LEGEND_BODIES = {
@@ -231,7 +295,12 @@ const LEGEND_BODIES = {
   rossastra: { cls: 'super',  name: 'Cavallini Rossastra',    L: 90, drive: 'RWD', eng: 'mid',   w: 1500, cd: 0.36, area: 1.95, safety: 56, comfort: 56, prac: 18, style: 95, cost: 50000,  tech: 'ch_legend' },
   avventura: { cls: 'hyper',  name: 'Taurino Avventura',      L: 96, drive: 'AWD', eng: 'mid',   w: 1575, cd: 0.33, area: 1.95, safety: 66, comfort: 46, prac: 10, style: 99, cost: 170000, tech: 'ch_legend2' },
   fenice:    { cls: 'hyper',  name: 'Cavallini Fenice',       L: 94, drive: 'RWD', eng: 'mid',   w: 1250, cd: 0.30, area: 1.9,  safety: 66, comfort: 44, prac: 8,  style: 100, cost: 185000, tech: 'ch_legend2' },
-  uno:       { cls: 'hyper',  name: 'Solaris Uno',            L: 86, drive: 'RWD', eng: 'mid',   w: 1140, cd: 0.32, area: 1.85, safety: 60, comfort: 50, prac: 14, style: 98, cost: 175000, tech: 'ch_legend2' }
+  uno:       { cls: 'hyper',  name: 'Solaris Uno',            L: 86, drive: 'RWD', eng: 'mid',   w: 1140, cd: 0.32, area: 1.85, safety: 60, comfort: 50, prac: 14, style: 98, cost: 175000, tech: 'ch_legend2' },
+  hachi:     { cls: 'sport',  name: 'Kaze Hachi 86',          L: 84, drive: 'RWD', eng: 'front', w: 940,  cd: 0.38, area: 1.8,  safety: 34, comfort: 44, prac: 46, style: 90, cost: 9000,   tech: 'ch_classic' },
+  raijin:    { cls: 'super',  name: 'Raijin NS1',             L: 88, drive: 'RWD', eng: 'mid',   w: 1365, cd: 0.32, area: 1.8,  safety: 50, comfort: 58, prac: 22, style: 95, cost: 38000,  tech: 'ch_legend' },
+  kaiju:     { cls: 'super',  name: 'Kaiju GT-R 35',          L: 94, drive: 'AWD', eng: 'front', w: 1740, cd: 0.27, area: 2.1,  safety: 74, comfort: 62, prac: 40, style: 92, cost: 45000,  tech: 'ch_legend' },
+  mamba:     { cls: 'super',  name: 'Outlaw Mamba GTS',       L: 90, drive: 'RWD', eng: 'front', w: 1530, cd: 0.39, area: 1.9,  safety: 38, comfort: 34, prac: 20, style: 95, cost: 40000,  tech: 'ch_legend' },
+  albion:    { cls: 'hyper',  name: 'Albion LM1',             L: 86, drive: 'RWD', eng: 'mid',   w: 1140, cd: 0.32, area: 1.8,  safety: 60, comfort: 50, prac: 18, style: 99, cost: 160000, tech: 'ch_legend2' },
 };
 for (const [id, D] of Object.entries(LEGEND_BODIES)) {
   const A = LEGEND_ART[id], L = D.L, ys = A.body.flatMap(c => c.length > 2 ? [c[c.length - 1]] : []);
@@ -244,9 +313,9 @@ for (const [id, D] of Object.entries(LEGEND_BODIES)) {
 }
 // Forschung: drei Legenden-Lizenzen
 for (const t of [
-  { id: 'ch_classic', cat: 'ch', name: 'Legenden: Klassiker', lvl: 10, cost: 2, req: ['ch_sport'], desc: 'Kult-Autos: Kugelwagen, Mignon, Kasten G, Pony GT, Brawler, DMX, Stratosfera.' },
-  { id: 'ch_legend', cat: 'ch', name: 'Legenden: Supersportler', lvl: 17, cost: 3, req: ['ch_super', 'ch_classic'], desc: 'Contessa, Mirabella, Quaranta, Rossastra, Libertad GT6, Classico 62 und 300 Flügeltür.' },
-  { id: 'ch_legend2', cat: 'ch', name: 'Legenden: Hypercars', lvl: 26, cost: 4, req: ['ch_hyper', 'ch_legend'], desc: 'Avventura, Fenice, Libertad ZX8 und Solaris Uno.' }
+  { id: 'ch_classic', cat: 'ch', name: 'Legenden: Klassiker', lvl: 10, cost: 2, req: ['ch_sport'], desc: 'Kult-Autos: Kugelwagen, Mignon, Kasten G, Pony GT, Brawler, DMX, Stratosfera, Hachi 86.' },
+  { id: 'ch_legend', cat: 'ch', name: 'Legenden: Supersportler', lvl: 17, cost: 3, req: ['ch_super', 'ch_classic'], desc: 'Contessa, Mirabella, Quaranta, Rossastra, Libertad GT6, Classico 62, 300 Flügeltür, Raijin NS1, Kaiju GT-R 35 und Mamba GTS.' },
+  { id: 'ch_legend2', cat: 'ch', name: 'Legenden: Hypercars', lvl: 26, cost: 4, req: ['ch_hyper', 'ch_legend'], desc: 'Avventura, Fenice, Libertad ZX8, Solaris Uno und Albion LM1.' }
 ]) { TECHS.push(t); TECH[t.id] = t; }
 // Neue Drag-Gegner mit Legenden-Autos (Zeiten passen zwischen die bisherigen Gegner)
 {
@@ -260,6 +329,11 @@ for (const t of [
 }
 // Typischer Look pro Legende (für „Legende nachbauen“ in der Garage)
 const LEGEND_LOOK = {
+  hachi: { color: '#f4f4f4', paint: 'gloss', rim: 'star', rimColor: '#c8ccd4', tire: 4 },
+  raijin: { color: '#c8202c', paint: 'gloss', rim: 'multi', rimColor: '#d8dce4', tire: 5 },
+  kaiju: { color: '#8a8f98', paint: 'metallic', rim: 'forged', rimColor: '#2a2c34', tire: 6, spoiler: 'gt' },
+  mamba: { color: '#2a4ab8', color2: '#f4f4f4', paint: 'metallic', stripe: 'racing', rim: 'five', rimColor: '#d8dce4', tire: 6 },
+  albion: { color: '#e8752a', paint: 'gloss', rim: 'five', rimColor: '#d8c070', tire: 5, diffuser: 'race' },
   gt6: { color: '#1f4fd8', paint: 'metallic', rim: 'multi', rimColor: '#d8dce4', tire: 6, tint: 3 },
   zx8: { color: '#e3b52a', paint: 'metallic', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'semi', spoiler: 'swan', lip: 'carbon', skirts: 'carbon', diffuser: 'race' },
   contessa: { color: '#ffcd75', spoiler: 'gt', rim: 'five', rimColor: '#d8dce4' }, mirabella: { color: '#ef7d57', rim: 'mesh', rimColor: '#d8dce4' },

@@ -16,7 +16,7 @@ const distOK = () => S.level >= distOf(RSEL.dist).lvl || (RSEL.dist = 'quarter')
 function distTime(car, k) {
   if (k === 'eighth') return car.t18;
   if (k === 'quarter' || !DISTS[k]) return car.t14;
-  const ck = [k, car.ps, car.nm, car.weight, car.cd, car.grip, car.E.red, car.E.gears, car.top, car.launchU].join('|');
+  const ck = [k, car.ps, car.nm, car.weight, car.cd, car.grip, car.E.red, car.E.gears, car.E.final, car.E.ratios.join(','), car.nos ? car.nos.mul : 0, car.top, car.launchU].join('|');
   if (_distCache.has(ck)) return _distCache.get(ck);
   const res = distTimeRaw(car, k); if (_distCache.size > 400) _distCache.clear(); _distCache.set(ck, res); return res;
 }

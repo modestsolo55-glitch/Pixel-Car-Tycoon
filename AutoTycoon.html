@@ -218,8 +218,8 @@ table.t tr:nth-child(even) td{background:rgba(255,255,255,.035)}
 /* Handy quer: grössere Daumen-Flächen */
 @media (orientation:landscape) and (max-height:520px){
   #race .rctl [data-hold=clutch]{left:1%;width:10.5%;height:31%} #race .rctl [data-hold=brake]{left:12%;width:10.5%;height:31%}
-  #race .rctl [data-hold=gas]{right:1%;width:9.5%;height:44%} #race .rctl #rb-nos{right:11.5%;height:17%}
-  #race .rctl .rbtn.shift{height:21%}
+  #race .rctl [data-hold=gas]{right:1%;width:9.5%;height:44%} #race .rctl #rb-nos{right:10.4%;height:14.5%;bottom:4%}
+  #race .rctl .rbtn.shift{height:20%}
   #race .rctl.pl #rb-up,#race .rctl:not(.pl) #rb-down,#race .rctl.pl #cr-gu,#race .rctl:not(.pl) #cr-gd{left:23.5%}
   #race .rctl.cr [data-hold=brake]{left:1%}
 }
@@ -2111,7 +2111,71 @@ const LEGEND_ART = {
     tail: [[[0, 10.6], [1, 10.6], [1, 14], [0, 14]]],
     seams: [[[18.4, 17.8], [18.2, 5]], [[41.2, 17.6], [41.6, 10], [41.2, 5]], [[1, 17], [43.4, 17.6]]],
     hi: [[[44, 16.4], [52, 16], [60, 15.4]]],
-    handle: [[20, 16]], mirror: [43, 18.6] }
+    handle: [[20, 16]], mirror: [43, 18.6] },
+  // ---------- Kaze Hachi 86: 80er-Drift-Ikone, Schrägheck, Klappscheinwerfer (4,21 m, 1,34 m hoch, 2,40 m Radstand) ----------
+  hachi: { R: 5.9, wr: 19.6, wf: 67.6,
+    body: [['M', 1.2, 3.2], ['L', 0, 4.4], ['L', 0, 14.6], ['L', 0.8, 16], ['L', 3, 18.6], ['Q', 14, 22.6, 25, 25.8], ['Q', 28, 26.7, 31, 26.7], ['L', 47, 26.6], ['Q', 49, 26.4, 50, 25.6],
+      ['L', 60.4, 19], ['Q', 61.4, 18.5, 63, 18.4], ['L', 79, 17.2], ['Q', 81.6, 16.9, 82.8, 15.6], ['L', 83.8, 13.2], ['L', 84, 6], ['Q', 83.8, 4, 82.4, 3.4], ['L', 2.4, 3.2]],
+    glass: [['M', 6.6, 18.8], ['Q', 15, 22, 25.4, 25], ['Q', 28.2, 25.7, 31, 25.7], ['L', 46.6, 25.6], ['Q', 48.4, 25.4, 49.4, 24.6], ['L', 58.6, 19], ['L', 8, 18.6]],
+    pil: [[34.6, 2.2]],
+    head: [[[82.6, 11.4], [83.9, 11.2], [83.9, 12.8], [82.8, 13]]],
+    tail: [[[0, 11.6], [0.9, 11.6], [0.9, 14.4], [0, 14.4]]],
+    dark: [[[0, 4.4], [1.2, 3.2], [11, 3.2], [11, 7.4], [0, 7.6]], [[76, 3.4], [82.4, 3.4], [84, 6], [84, 9], [76.2, 8.2]], [[12, 8.6], [76, 8.4], [76, 9.4], [12, 9.6]],
+      [[79.4, 17.1], [82.4, 15.8], [82.6, 16.2], [79.6, 17.5]]],
+    seams: [[[36, 18.6], [36.4, 4]], [[58.4, 18.9], [59, 9.6], [58.4, 4]], [[0.8, 16], [3, 18.6]]],
+    hi: [[[60, 17.6], [70, 17.2], [80, 16.4]], [[4, 14.6], [30, 15.2], [58, 15.2]]],
+    handle: [[38, 15.8]], mirror: [56.6, 19.8] },
+  // ---------- Raijin NS1: 90er-Mittelmotor aus Japan, flaches Heck, Glaskuppel, Klappscheinwerfer (4,41 m, 1,17 m) ----------
+  raijin: { R: 6.3, wr: 18, wf: 68.6, tight: true,
+    body: [['M', 1.2, 3.4], ['L', 0, 4.6], ['L', 0, 14.2], ['Q', 0.2, 16, 1.6, 16.4], ['L', 14, 16.8], ['Q', 22, 17.4, 27, 18.6], ['Q', 31, 21.8, 36, 23], ['Q', 40, 23.5, 45, 23.4], ['Q', 48, 23.2, 50, 22.2],
+      ['L', 60, 16.6], ['Q', 70, 15, 80, 12.8], ['Q', 85.6, 11.4, 87.4, 9.2], ['Q', 88.2, 7.4, 88, 5.4], ['Q', 87.6, 3.6, 85.6, 3.4], ['L', 2.4, 3.2]],
+    glass: [['M', 29.4, 18.4], ['Q', 32.6, 21.4, 36.4, 22.4], ['Q', 40, 22.9, 45, 22.8], ['Q', 47.6, 22.6, 49.4, 21.6], ['L', 58.4, 16.8], ['L', 31, 17.4]],
+    pil: [[37.4, 1.2]],
+    head: [[[86.4, 7.4], [88, 7.2], [88, 8.6], [86.6, 8.8]]],
+    tail: [[[0, 11], [2.6, 11.2], [2.6, 13.6], [0, 13.6]]],
+    dark: [[[24, 10.4], [29.4, 11], [29, 14.8], [25.2, 14.4]], [[0, 4.6], [1.2, 3.4], [12, 3.2], [12, 6], [0, 6.6]], [[80, 3.4], [85.6, 3.4], [88, 5.4], [88, 6.2], [80.4, 5.2]],
+      [[80.4, 12.6], [85.6, 11.2], [85.8, 11.6], [80.6, 13]], [[2, 16.4], [14, 16.8], [14, 17.2], [2, 16.9]]],
+    seams: [[[31, 17.4], [30.8, 4.4]], [[58.8, 16.8], [59.4, 9], [58.8, 4.2]], [[14, 16.8], [26, 18]]],
+    hi: [[[60, 14.6], [72, 13.2], [82, 11.4]], [[2, 13], [30, 13.6], [58, 13.4]]],
+    handle: [[33, 14.4]], mirror: [56.6, 17.4] },
+  // ---------- Kaiju GT-R 35: Allrad-Biturbo-Coupé, Haifischflosse am C-Holm, hohes Heck (4,71 m, 1,37 m, 2,78 m) ----------
+  kaiju: { R: 6.9, wr: 18.6, wf: 74.2, tight: true,
+    body: [['M', 1.4, 3.4], ['L', 0, 4.8], ['L', 0, 15.8], ['L', 0.6, 19.6], ['L', 2, 20.6], ['L', 6, 20.8], ['Q', 16, 23.4, 26, 26.4], ['Q', 30, 27.4, 34, 27.4], ['L', 50, 27.2], ['Q', 53, 26.8, 55, 25.4],
+      ['L', 64.6, 19.6], ['Q', 67, 18.8, 70, 18.6], ['Q', 80, 17.8, 86, 16.4], ['Q', 91.6, 14.8, 93.2, 12.4], ['L', 94, 9.4], ['Q', 94.2, 5.6, 93, 4], ['L', 91, 3.4], ['L', 2.4, 3.4]],
+    glass: [['M', 27.4, 20.3], ['L', 28.2, 22.8], ['L', 30.4, 23.4], ['Q', 33, 25.8, 36.6, 26.3], ['L', 49.6, 26.4], ['Q', 52.4, 26, 54.2, 24.9], ['L', 63, 19.9], ['L', 29, 20.1]],
+    pil: [[38.6, 2.0]],
+    head: [[[84.6, 15.6], [91.6, 13.8], [92.8, 12.6], [91.4, 12.8], [85.2, 14.6]]],
+    tail: [[[0, 15], [1.2, 15.2], [1.2, 18.4], [0.4, 18.4]]],
+    dark: [[[86, 3.6], [93, 4], [94, 6.4], [90, 7], [86.4, 5.4]], [[0, 4.8], [1.4, 3.4], [14, 3.4], [14, 6.6], [0, 7.2]], [[60.6, 10.6], [64.6, 11.2], [64, 13.6], [60.4, 13]],
+      [[18, 3.4], [64, 3.4], [64, 4.6], [18, 4.8]], [[89, 7.6], [93.8, 7.4], [93.8, 9.2], [89.4, 9.4]]],
+    seams: [[[38.6, 20], [38.8, 4.8]], [[63.6, 19.6], [64.6, 10], [63.6, 4.6]], [[1, 20.4], [8.4, 20.8]], [[8, 21.2], [27, 22.6]]],
+    hi: [[[64, 16.8], [76, 16.2], [88, 14.2]], [[6, 13.6], [34, 14], [62, 14]], [[20, 8.4], [40, 8.2], [62, 8.6]]],
+    handle: [[41, 17.4]], mirror: [61.4, 20.8] },
+  // ---------- Outlaw Mamba GTS: V10-Coupé mit Doppelblasen-Dach, Seitenrohren und langer Haube (4,49 m, 1,19 m) ----------
+  mamba: { R: 6.6, wr: 17, wf: 65.8, tight: true,
+    body: [['M', 1.4, 3.6], ['L', 0, 5], ['L', 0, 13.6], ['Q', 0.4, 16, 2, 16.6], ['L', 4, 16.8], ['Q', 12, 18, 20, 20.4], ['Q', 26, 22.8, 31, 23.6], ['Q', 34, 23.9, 37, 23.8], ['Q', 41, 23.4, 43.4, 21.8],
+      ['L', 52, 16.8], ['Q', 62, 15.8, 72, 14.6], ['Q', 82, 13.2, 87.4, 10.8], ['Q', 89.8, 9.4, 90, 7], ['Q', 90, 4.6, 88.4, 3.8], ['L', 2.4, 3.6]],
+    glass: [['M', 24, 17.4], ['Q', 27.6, 21.2, 31.4, 22.6], ['Q', 34.4, 23, 37, 22.9], ['Q', 40.6, 22.4, 42.8, 21], ['L', 50.6, 16.9], ['L', 26, 16.9]],
+    pil: [[36.8, 1.0]],
+    head: [[[80.6, 13.6], [86.6, 11.6], [87.6, 10.6], [86.4, 10.8], [81, 12.6]]],
+    tail: [[[0, 11.2], [1, 11.2], [1, 13.4], [0, 13.4]]],
+    dark: [[[53.4, 9.6], [57.6, 10.6], [57.2, 13.2], [53.2, 12.4]], [[83, 3.8], [88.4, 3.8], [90, 6], [89.8, 7], [84, 6.2]], [[0, 5], [1.4, 3.6], [10, 3.6], [10, 6.2], [0, 6.6]]],
+    chrome: [[[25, 4.2], [49, 4.2], [49, 5.8], [25, 5.8]]],
+    seams: [[[25.4, 16.9], [25, 6.4]], [[51, 16.8], [51.4, 10], [50.6, 6.4]], [[25, 5.0], [49, 5.0]]],
+    hi: [[[52, 14.4], [64, 13.6], [76, 12.6], [84, 11]], [[4, 14.6], [14, 15.8], [24, 16]]],
+    handle: [], mirror: [48.4, 17.6] },
+  // ---------- Albion LM1: 90er-V12-Hypercar, Mittelsitz-Kuppel mit Dachhutze, Flügeltüren (4,29 m, 1,14 m, 2,72 m) ----------
+  albion: { R: 6.3, wr: 14.6, wf: 69, tight: true,
+    body: [['M', 1.2, 3.4], ['L', 0, 4.6], ['L', 0, 13.4], ['Q', 0.4, 15.6, 2.4, 16.2], ['L', 8, 16.8], ['Q', 18, 18.4, 26, 20.4], ['L', 28.6, 22.4], ['L', 33, 22.6], ['Q', 38, 23.2, 44, 22.8], ['Q', 49, 21.8, 52, 19.6],
+      ['L', 60, 15], ['Q', 70, 13.2, 78, 11.4], ['Q', 84, 9.8, 85.8, 7.8], ['Q', 86.4, 5.8, 85.6, 4.2], ['L', 84, 3.4], ['L', 2.4, 3.4]],
+    glass: [['M', 33.4, 16.4], ['Q', 36, 20.4, 40, 21.8], ['Q', 44, 22.2, 47.6, 21.2], ['Q', 50, 20.2, 51.6, 19], ['L', 57.8, 15.3], ['L', 35, 15.7]],
+    head: [[[78.4, 11.2], [84, 9.6], [84.8, 8.6], [83.6, 8.8], [78.6, 10.4]]],
+    tail: [[[0, 10.6], [1, 10.6], [1, 12.8], [0, 12.8]]],
+    dark: [[[20, 9], [31, 10.2], [31, 15], [23, 14.6]], [[29, 21], [30.6, 21], [30.6, 22.2], [29, 22.2]], [[78, 3.4], [84, 3.4], [85.6, 4.2], [85.8, 5], [78.4, 4.8]],
+      [[0, 4.6], [1.2, 3.4], [12, 3.4], [12, 6.4], [0, 6.8]], [[62, 6], [68, 6], [67, 8], [62.4, 8]]],
+    seams: [[[33, 15.7], [32, 6]], [[58.6, 15.3], [59, 9], [58.4, 4.4]], [[8, 16.6], [24, 19.4]]],
+    hi: [[[60, 13], [70, 12], [80, 10]], [[34, 11.2], [46, 11.6], [58, 11.2]]],
+    handle: [], mirror: [56, 16] }
 };
 // Karosserie-Daten (Gewicht, Luftwiderstand, Kundenwerte) – Freischaltung über drei Legenden-Forschungen
 const LEGEND_BODIES = {
@@ -2132,7 +2196,12 @@ const LEGEND_BODIES = {
   rossastra: { cls: 'super',  name: 'Cavallini Rossastra',    L: 90, drive: 'RWD', eng: 'mid',   w: 1500, cd: 0.36, area: 1.95, safety: 56, comfort: 56, prac: 18, style: 95, cost: 50000,  tech: 'ch_legend' },
   avventura: { cls: 'hyper',  name: 'Taurino Avventura',      L: 96, drive: 'AWD', eng: 'mid',   w: 1575, cd: 0.33, area: 1.95, safety: 66, comfort: 46, prac: 10, style: 99, cost: 170000, tech: 'ch_legend2' },
   fenice:    { cls: 'hyper',  name: 'Cavallini Fenice',       L: 94, drive: 'RWD', eng: 'mid',   w: 1250, cd: 0.30, area: 1.9,  safety: 66, comfort: 44, prac: 8,  style: 100, cost: 185000, tech: 'ch_legend2' },
-  uno:       { cls: 'hyper',  name: 'Solaris Uno',            L: 86, drive: 'RWD', eng: 'mid',   w: 1140, cd: 0.32, area: 1.85, safety: 60, comfort: 50, prac: 14, style: 98, cost: 175000, tech: 'ch_legend2' }
+  uno:       { cls: 'hyper',  name: 'Solaris Uno',            L: 86, drive: 'RWD', eng: 'mid',   w: 1140, cd: 0.32, area: 1.85, safety: 60, comfort: 50, prac: 14, style: 98, cost: 175000, tech: 'ch_legend2' },
+  hachi:     { cls: 'sport',  name: 'Kaze Hachi 86',          L: 84, drive: 'RWD', eng: 'front', w: 940,  cd: 0.38, area: 1.8,  safety: 34, comfort: 44, prac: 46, style: 90, cost: 9000,   tech: 'ch_classic' },
+  raijin:    { cls: 'super',  name: 'Raijin NS1',             L: 88, drive: 'RWD', eng: 'mid',   w: 1365, cd: 0.32, area: 1.8,  safety: 50, comfort: 58, prac: 22, style: 95, cost: 38000,  tech: 'ch_legend' },
+  kaiju:     { cls: 'super',  name: 'Kaiju GT-R 35',          L: 94, drive: 'AWD', eng: 'front', w: 1740, cd: 0.27, area: 2.1,  safety: 74, comfort: 62, prac: 40, style: 92, cost: 45000,  tech: 'ch_legend' },
+  mamba:     { cls: 'super',  name: 'Outlaw Mamba GTS',       L: 90, drive: 'RWD', eng: 'front', w: 1530, cd: 0.39, area: 1.9,  safety: 38, comfort: 34, prac: 20, style: 95, cost: 40000,  tech: 'ch_legend' },
+  albion:    { cls: 'hyper',  name: 'Albion LM1',             L: 86, drive: 'RWD', eng: 'mid',   w: 1140, cd: 0.32, area: 1.8,  safety: 60, comfort: 50, prac: 18, style: 99, cost: 160000, tech: 'ch_legend2' },
 };
 for (const [id, D] of Object.entries(LEGEND_BODIES)) {
   const A = LEGEND_ART[id], L = D.L, ys = A.body.flatMap(c => c.length > 2 ? [c[c.length - 1]] : []);
@@ -2145,9 +2214,9 @@ for (const [id, D] of Object.entries(LEGEND_BODIES)) {
 }
 // Forschung: drei Legenden-Lizenzen
 for (const t of [
-  { id: 'ch_classic', cat: 'ch', name: 'Legenden: Klassiker', lvl: 10, cost: 2, req: ['ch_sport'], desc: 'Kult-Autos: Kugelwagen, Mignon, Kasten G, Pony GT, Brawler, DMX, Stratosfera.' },
-  { id: 'ch_legend', cat: 'ch', name: 'Legenden: Supersportler', lvl: 17, cost: 3, req: ['ch_super', 'ch_classic'], desc: 'Contessa, Mirabella, Quaranta, Rossastra, Libertad GT6, Classico 62 und 300 Flügeltür.' },
-  { id: 'ch_legend2', cat: 'ch', name: 'Legenden: Hypercars', lvl: 26, cost: 4, req: ['ch_hyper', 'ch_legend'], desc: 'Avventura, Fenice, Libertad ZX8 und Solaris Uno.' }
+  { id: 'ch_classic', cat: 'ch', name: 'Legenden: Klassiker', lvl: 10, cost: 2, req: ['ch_sport'], desc: 'Kult-Autos: Kugelwagen, Mignon, Kasten G, Pony GT, Brawler, DMX, Stratosfera, Hachi 86.' },
+  { id: 'ch_legend', cat: 'ch', name: 'Legenden: Supersportler', lvl: 17, cost: 3, req: ['ch_super', 'ch_classic'], desc: 'Contessa, Mirabella, Quaranta, Rossastra, Libertad GT6, Classico 62, 300 Flügeltür, Raijin NS1, Kaiju GT-R 35 und Mamba GTS.' },
+  { id: 'ch_legend2', cat: 'ch', name: 'Legenden: Hypercars', lvl: 26, cost: 4, req: ['ch_hyper', 'ch_legend'], desc: 'Avventura, Fenice, Libertad ZX8, Solaris Uno und Albion LM1.' }
 ]) { TECHS.push(t); TECH[t.id] = t; }
 // Neue Drag-Gegner mit Legenden-Autos (Zeiten passen zwischen die bisherigen Gegner)
 {
@@ -2161,6 +2230,11 @@ for (const t of [
 }
 // Typischer Look pro Legende (für „Legende nachbauen“ in der Garage)
 const LEGEND_LOOK = {
+  hachi: { color: '#f4f4f4', paint: 'gloss', rim: 'star', rimColor: '#c8ccd4', tire: 4 },
+  raijin: { color: '#c8202c', paint: 'gloss', rim: 'multi', rimColor: '#d8dce4', tire: 5 },
+  kaiju: { color: '#8a8f98', paint: 'metallic', rim: 'forged', rimColor: '#2a2c34', tire: 6, spoiler: 'gt' },
+  mamba: { color: '#2a4ab8', color2: '#f4f4f4', paint: 'metallic', stripe: 'racing', rim: 'five', rimColor: '#d8dce4', tire: 6 },
+  albion: { color: '#e8752a', paint: 'gloss', rim: 'five', rimColor: '#d8c070', tire: 5, diffuser: 'race' },
   gt6: { color: '#1f4fd8', paint: 'metallic', rim: 'multi', rimColor: '#d8dce4', tire: 6, tint: 3 },
   zx8: { color: '#e3b52a', paint: 'metallic', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'semi', spoiler: 'swan', lip: 'carbon', skirts: 'carbon', diffuser: 'race' },
   contessa: { color: '#ffcd75', spoiler: 'gt', rim: 'five', rimColor: '#d8dce4' }, mirabella: { color: '#ef7d57', rim: 'mesh', rimColor: '#d8dce4' },
@@ -2183,7 +2257,8 @@ const REAL_BODY_W = {
   gti: 800, e30: 1050, evo: 1250, f100: 1550, rx7: 1100, z240: 950, supra: 1300, r34: 1350, s911: 1250, c6: 1300, fordgt: 1300,
   agera: 1250, chiron: 1700, muscle60: 1350, kei: 700, rally: 1050, van90: 1350,
   kugel: 700, mignon: 560, kasten: 2100, pony: 1200, brawler: 1400, dmx: 1100, strato: 850, classico: 880, fluegel: 1150,
-  gt6: 1280, zx8: 1420, contessa: 1250, mirabella: 950, quaranta: 900, rossastra: 1300, avventura: 1350, fenice: 1050, uno: 960
+  gt6: 1280, zx8: 1420, contessa: 1250, mirabella: 950, quaranta: 900, rossastra: 1300, avventura: 1350, fenice: 1050, uno: 960,
+  hachi: 820, raijin: 1150, kaiju: 1480, mamba: 1180, albion: 900
 };
 for (const [k, w] of Object.entries(REAL_BODY_W)) if (BODIES[k]) BODIES[k].w = w;
 // Luftwiderstand inkl. Kühlluft, Räder und Spiegel (echte Autos verlieren bei Tempo mehr als die reine cW-Fläche)
@@ -9946,13 +10021,13 @@ function drawRaceCar(ctx, who, v, frontX, groundY) {
   // Abgasflammen (Schalten) & NOS
   const ex = x0 + s.exhaust.x, ey = y0 + s.exhaust.y + (v.zR || 0);
   const fl = who === 'p' ? R.flame.p : R.flame.o;
-  if (fl > 0 || (v.limiterT > 0.05 && Math.random() > 0.6)) {
-    const len = 4 + Math.round(Math.random() * 5);
-    for (let i = 0; i < len; i++) { ctx.fillStyle = i < 2 ? '#fff4c0' : i < 4 ? '#ffcd75' : '#ef7d57'; ctx.fillRect(ex - i, ey - (i > 2 ? (Math.random() > 0.5 ? 1 : 0) : 0), 1, i < 3 ? 2 : 1); }
+  const fk = typeof flameK === 'function' ? flameK(who, fl) : 1;                         // 0 = nie (E-Auto, Serienauspuff, wenig Leistung) … 1 = starker Motor mit offenem Auspuff
+  if (fk > 0 && ((fl > 0 && R._flS[who]) || (v.limiterT > 0.05 && Math.random() < 0.22 * fk))) {
+    const len = fl > 0 ? 3 + 5.5 * fk * Math.min(1, fl / 0.1) : 2.5 + 3 * fk * Math.random();
+    if (typeof drawExhaustFlame === 'function') drawExhaustFlame(ctx, ex, ey, len, 'fire');
   }
   if (v.nosT > 0) {
-    const len = 10 + Math.round(Math.random() * 8);
-    for (let i = 0; i < len; i++) { ctx.fillStyle = i < 3 ? '#ffffff' : i < 8 ? '#73eff7' : '#3b5dc9'; ctx.fillRect(ex - i, ey - 1 + Math.round(Math.random() * 1.2), 1, i < 6 ? 3 : 2); }
+    if (typeof drawExhaustFlame === 'function') drawExhaustFlame(ctx, ex, ey, 6 + Math.random() * 3, 'nos');
     // Geschwindigkeitslinien
     if (who === 'p') for (let i = 0; i < 6; i++) { ctx.fillStyle = 'rgba(244,244,244,0.5)'; ctx.fillRect(Math.round(Math.random() * RW_), 60 + Math.round(Math.random() * 60), 14, 1); }
   }
@@ -10150,7 +10225,7 @@ function drawHUD(ctx) {
   // Zahlen in den Instrumenten
   cxText(ctx, String(Math.round(rpm / 10) * 10), HUD_RPM.x, cy + 9, lim ? '#ff4b55' : zone ? '#a7f070' : '#e8ecf2', 1, 'c');
   cxText(ctx, String(Math.round(kmh)), HUD_SPD.x, cy + 9, '#73eff7', 1, 'c');
-  if (E.lag) cxText(ctx, (v.boost * (E.indMul - 1) * 2.2).toFixed(1) + ' BAR', HUD_RPM.x, cy - 8, v.boost > 0.5 ? '#73eff7' : '#566c86', 1, 'c');
+  if (E.lag) cxText(ctx, (v.boost * (E.indMul - 1) * 2.2).toFixed(1) + ' BAR', 124, y0 - 6, v.boost > 0.5 ? '#73eff7' : '#94b0c2', 1, 'r', '#000');   // links neben den Schaltlichtern
   // Schaltlichter über den Instrumenten
   for (let i = 0; i < 10; i++) {
     const on = u >= 0.7 + i * (SHIFT_PERFECT - 0.7) / 10;
@@ -10167,7 +10242,8 @@ function drawHUD(ctx) {
   else if (v.launched || R.p.et) cxText(ctx, (R.p.et || el).toFixed(2) + ' S', 216, y0 + 4, '#a7f070', 1, 'l', '#000');
   // NOS nur, wenn eingebaut
   if (c.nos) {
-    const fill = v.nosUsed ? clamp(v.nosT / c.nos.dur, 0, 1) : 1;
+    const fill = typeof nosFill === 'function' ? nosFill(v) : v.nosUsed ? clamp(v.nosT / c.nos.dur, 0, 1) : 1;
+    { const nb = $('#rb-nos'); if (nb && nb._f !== Math.round(fill * 40)) { nb._f = Math.round(fill * 40); nb.style.setProperty('--nf', (fill * 100).toFixed(0) + '%'); nb.classList.toggle('empty', fill <= 0); } }
     ctx.fillStyle = '#05060c'; ctx.fillRect(216, y0 + 13, 26, 5);
     ctx.fillStyle = v.nosT > 0 ? (Math.floor(R.t * 10) % 2 ? '#73eff7' : '#3b5dc9') : '#3b5dc9'; ctx.fillRect(217, y0 + 14, Math.round(fill * 24), 3);
     cxText(ctx, 'NOS', 245, y0 + 13, fill > 0 ? '#73eff7' : '#566c86', 1, 'l');
@@ -10857,7 +10933,7 @@ const distOK = () => S.level >= distOf(RSEL.dist).lvl || (RSEL.dist = 'quarter')
 function distTime(car, k) {
   if (k === 'eighth') return car.t18;
   if (k === 'quarter' || !DISTS[k]) return car.t14;
-  const ck = [k, car.ps, car.nm, car.weight, car.cd, car.grip, car.E.red, car.E.gears, car.top, car.launchU].join('|');
+  const ck = [k, car.ps, car.nm, car.weight, car.cd, car.grip, car.E.red, car.E.gears, car.E.final, car.E.ratios.join(','), car.nos ? car.nos.mul : 0, car.top, car.launchU].join('|');
   if (_distCache.has(ck)) return _distCache.get(ck);
   const res = distTimeRaw(car, k); if (_distCache.size > 400) _distCache.clear(); _distCache.set(ck, res); return res;
 }
@@ -12777,10 +12853,18 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 21;
+const NEWS_VER = 22;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Auspuff im Tuning', 'Neues Tuningteil Auspuffanlage: Sport, Rennauspuff oder Straight Pipe – man hört den Unterschied (Serie gedämpft, Straight Pipe brutal laut). Der Prüfstand spielt jetzt den echten Motorklang. Im Soundtest kannst du den Auspuff wählen.')}
+    ${li('Begrenzer & Flammen', 'Am Begrenzer stottert der Motor hart und die Nadel flattert, beim Schalten setzt die Zündung kurz aus. Kleine Pixel-Flammen gibt es nur bei starken Autos mit offenem Auspuff – nicht beim Serienauspuff und nie bei E-Autos.')}
+    ${li('Geist-Rennen', 'Dein Geist fährt als blaues Hologramm mit. Oben siehst du live, wie weit du vorne oder hinten bist, an jedem Messpunkt die Zwischenzeit (grün schneller, rot langsamer) und im Ergebnis die ganze Tabelle.')}
+    ${li('Wochen-Events mit Rangliste', 'Jede Woche drei Events mit eigenen Regeln (z. B. Heckschleuder bis 300 PS, nur V8, nur Legenden) und einer Rangliste mit 24 Fahrern. Am Wochenende gibt es Geld und Diamanten für Platz 1, Top 3 und Top 10.')}
+    ${li('Getriebe abstimmen', 'Mit Sportgetriebe kannst du in der Tuning-Werkstatt jeden Gang und den Achsantrieb einstellen – mit Zugkraft-Diagramm, Drehzahl-Säge und Knopf „Optimal“ für 1/8, 1/4 oder 1/2 Meile.')}
+    ${li('Nitro neu', 'Nitro hat jetzt eine Flasche mit Füllstand: halten (Taste N) bzw. am Handy antippen zum Ein- und Ausschalten. An der Linie kannst du die Leitung spülen. Lachgas-Kit jetzt bis Stufe 3.')}
+    ${li('Fünf neue Legenden', 'Kaze Hachi 86, Raijin NS1, Kaiju GT-R 35, Outlaw Mamba GTS (V10 mit Seitenrohren) und Albion LM1 – nach echten Massen gezeichnet.')}
+    ${li('Handy', 'NOS-Knopf überdeckt nichts mehr, keine Einblendungen mehr über dem Rennbild (landen im Postfach), Ladedruck-Anzeige nicht mehr über den Zahlen.')}
     ${li('Neuer Motorklang', 'Motoren klingen jetzt aus echten Zündpulsen statt Synthesizer-Tönen: jeder Zylinder ein eigener Auspuffstoss mit Resonanz. Der V8 blubbert mit echter ungleichmässiger Zündfolge über zwei Zylinderbänke und unruhigem Leerlauf, unter Last wird er rau und aggressiv, im Schiebebetrieb knallt er. Jeder Motortyp hat seinen eigenen Charakter.')}
     ${li('Zwei neue Legenden', '<b>Libertad GT6</b> – der V8-Frontmotor-Sportwagen mit Targa-Dach (Form der 6. Generation des amerikanischen Klassikers), und <b>Libertad ZX8</b> – das Mittelmotor-Hypercar mit riesigem Seiteneinlass, Carbon und Heckflügel. Garage → Legende nachbauen (ganz vorne).')}
     ${li('Neuer Look überall', 'Menüs, Knöpfe, Karten und Fenster im modernen Stil mit klarer Schrift. Im Designer bleibt die linke Seite stehen, nur die Teile-Auswahl scrollt.')}
@@ -15610,7 +15694,7 @@ ACTIONS.nsGo = d => {
 };
 
 // ---------- 8) Legenden im Spiel: Verkehr, Premium-Autos ----------
-TRAFFIC_IDS.push('gt6', 'kugel', 'mignon', 'kasten', 'pony', 'brawler', 'dmx', 'classico', 'contessa');
+TRAFFIC_IDS.push('gt6', 'hachi', 'kaiju', 'kugel', 'mignon', 'kasten', 'pony', 'brawler', 'dmx', 'classico', 'contessa');
 PREMIUM_CARS.push(
   { id: 'pc_dmx', name: 'Chronos DMX Zeitreise', price: 500, desc: 'Edelstahl-Flügeltürer mit Neon-Unterboden – wie aus der Zukunft.',
     design: oppDesign('sport', 'dmx', '#c8ccd4', '#73eff7', { paint: 'satin', rim: 'steel', rimColor: '#c8ccd4', tire: 4, glow: '#73eff7' }), engine: oppEngine('v6', 2.9, 'turbo', 'alu', 5) },
@@ -15622,7 +15706,7 @@ PREMIUM_CARS.push(
 
 // ---------- 9) Garage: „Legende nachbauen“ ----------
 function legendRowHTML() {
-  const ids = ['zx8', 'gt6', 'contessa', 'quaranta', 'avventura', 'fenice', 'rossastra', 'mirabella', 'uno', 'classico', 'fluegel', 'dmx', 'pony', 'brawler', 'strato', 'kasten', 'kugel', 'mignon'].filter(id => LEGEND_BODIES[id]);
+  const ids = ['zx8', 'gt6', 'kaiju', 'albion', 'raijin', 'mamba', 'hachi', 'contessa', 'quaranta', 'avventura', 'fenice', 'rossastra', 'mirabella', 'uno', 'classico', 'fluegel', 'dmx', 'pony', 'brawler', 'strato', 'kasten', 'kugel', 'mignon'].filter(id => LEGEND_BODIES[id]);
   const n = ids.filter(id => bodyUnlocked(id) && has(CLASSES[BODIES[id].cls].tech)).length;
   return `<h3 class="title" style="margin-top:4px">${ico('trophy')} Legende nachbauen <span class="hint" style="margin:0">${n}/${ids.length} freigeschaltet</span></h3>
     <div class="hint" style="margin:0 4px 8px">Ikonische Autos als eigene Versionen – antippen, und du startest ein neues Modell mit der berühmten Form und dem typischen Look.</div>
@@ -15633,7 +15717,7 @@ function legendRowHTML() {
         <img ${carThumbLazy(d, S.company)} alt=""><b>${esc(B.name)}</b><small>${CLASSES[B.cls].name}${ok ? '' : ' · ' + ico('lock') + ' gesperrt'}</small></button>`;
     }).join('')}</div>`;
 }
-const LEGEND_ENGINE = { gt6: ['v8'], zx8: ['v8'], contessa: ['v12'], mirabella: ['v12'], avventura: ['v12', 'v16'], fenice: ['v12', 'v16'], uno: ['v12'], rossastra: ['v12', 'flat6'], classico: ['v12'],
+const LEGEND_ENGINE = { gt6: ['v8'], zx8: ['v8'], hachi: ['i4'], raijin: ['v6'], kaiju: ['v6'], mamba: ['v10', 'v8'], albion: ['v12'], contessa: ['v12'], mirabella: ['v12'], avventura: ['v12', 'v16'], fenice: ['v12', 'v16'], uno: ['v12'], rossastra: ['v12', 'flat6'], classico: ['v12'],
   quaranta: ['v8'], pony: ['v8'], brawler: ['v8'], kasten: ['v8'], fluegel: ['i6'], dmx: ['v6'], strato: ['v6'], kugel: ['flat6', 'i4'], mignon: ['i4', 'i3'] };
 ACTIONS.glegend = d => {
   const B = BODIES[d.v]; if (!B) return;
@@ -15903,6 +15987,717 @@ const engDriveCurve = () => { if (_engCurve) return _engCurve; const n = 1024, c
     if (!mute && over && Math.random() < (F.lope ? 0.09 : 0.05) && typeof popSound === 'function') popSound(0.07 + Math.random() * 0.07, 380 + Math.random() * 520);   // Knallen im Schiebebetrieb
   };
 }
+/* =============================================================================
+   Teil 10zzz: Profi-Paket
+   1) Auspuffanlagen mit hörbarem Klang (Serie → Sport → Race → Straight Pipe)
+   2) Begrenzer-Stottern, Zündunterbrechung beim Schalten, echte Auspuffflammen
+   3) Geist-Rennen mit Zwischenzeiten
+   4) Wochen-Events mit Rangliste
+   5) Getriebe-Abstimmung mit Zugkraft-Diagramm
+   6) Nitro zum Halten mit Füllstand, Spülen an der Linie, Zischen
+   ============================================================================= */
+
+// ---------- 1) Auspuff: Klang-Stufen ----------
+EXHAUSTS.straight = { name: 'Straight Pipe', mul: 1.08, w: -8, cost: 3000, rel: 1, comfort: -9, tech: 'tun_exhaust' };
+// 0 = Serie (gedämpft), 1 = Sport, 2 = Race/Titan, 3 = Straight Pipe (ohne Dämpfer)
+const EXH_LVL = { stock: 0, sport: 1, race: 2, titan: 2, straight: 3 };
+const EXH_SND = {
+  muf:  [1250, 2600, 4600, 9500],     // Dämpfer: obere Grenzfrequenz
+  gain: [0.8, 1, 1.08, 1.16],        // Lautstärke
+  agg:  [0.72, 1, 1.2, 1.38],         // Verzerrung unter Last
+  low:  [0, 2, 4, 6.5],               // Bass-Anhebung (dB)
+  pop:  [0.35, 1, 1.5, 2.1]           // Knallen im Schiebebetrieb
+};
+let _sndExh = 'sport';                // Auswahl im Soundtest (dort gibt es keinen echten Motor)
+let EXH_CUR = 1;                      // Auspuff-Stufe des gerade hörbaren eigenen Autos
+const exhLvlOf = eng => { const k = eng && eng.exh != null ? eng.exh : _sndExh; return EXH_LVL[k] != null ? EXH_LVL[k] : 1; };
+{
+  const _mv = makeVoice, _vu = voiceUpdate;
+  makeVoice = function (car, eng, vol, pan) {
+    const V = _mv(car, eng, vol, pan);
+    if (!V || !V.cyc || !V.bite) return V;
+    try {
+      const X = exhLvlOf(eng);
+      V.X = X; V.F = Object.assign({}, V.F, { agg: V.F.agg * EXH_SND.agg[X] });
+      // Kette neu: … → Biss → Dämpfer → Bass → Zündunterbrechung (Schalten) → Begrenzer-Stottern → Lautstärke → Ausgang
+      const muf = AUD.createBiquadFilter(); muf.type = 'lowpass'; muf.frequency.value = EXH_SND.muf[X]; muf.Q.value = 0.6;
+      const low = AUD.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 150; low.gain.value = EXH_SND.low[X];
+      const cut = AUD.createGain(); cut.gain.value = 1;
+      const chop = AUD.createGain(); chop.gain.value = 1;
+      const lvl = AUD.createGain(); lvl.gain.value = EXH_SND.gain[X];
+      V.bite.disconnect(); V.bite.connect(muf); muf.connect(low); low.connect(cut); cut.connect(chop); chop.connect(lvl); lvl.connect(V.out);
+      // Begrenzer: Zündung wird 15–20 mal pro Sekunde abgeschaltet → hartes „Brrrrap“
+      const lfo = AUD.createOscillator(), lfoG = AUD.createGain(); lfo.type = 'square'; lfo.frequency.value = 17; lfoG.gain.value = 0;
+      lfo.connect(lfoG); lfoG.connect(chop.gain); lfo.start(); V.nodes.push(lfo);
+      V.cut = cut; V.lim = { o: lfo, g: lfoG }; V.muf = muf;
+    } catch (e) { /* alte Kette bleibt */ }
+    return V;
+  };
+  voiceUpdate = function (V, veh, thr, mute, now) {
+    _vu(V, veh, thr, mute, now);
+    if (!V || !V.cyc || !V.lim) return;
+    const E = veh.c.E, rpm = veh.rpm || 0, u = rpm / (E.red || 7000), load = clamp(thr, 0, 1);
+    const mine = V.vol >= 0.05;                                                         // eigenes Auto (Gegner ist leiser)
+    if (mine) EXH_CUR = V.X;
+    // Begrenzer
+    const lim = (veh.limiterT || 0) > 0.02 || ((veh.limiterT == null || !veh.launched) && u >= 0.955 && load > 0.6);   // im Rennen nur echter Begrenzer
+    V.lim.g.gain.setTargetAtTime(lim && !mute ? 0.62 : 0, now, 0.01);
+    if (lim) V.lim.o.frequency.setTargetAtTime(15 + Math.random() * 5, now, 0.02);
+    // Schalten: Zündung kurz aus
+    const sh = (veh.shiftT || 0) > 0;
+    V.cut.gain.setTargetAtTime(sh ? 0.28 : 1, now, sh ? 0.008 : 0.03);
+    // Ausserhalb des Rennens (Garage, Prüfstand, Soundtest) knallt es hier – im Rennen macht das der Renn-Code
+    if (!mine || mute || RACE || E.isEV) { V._lt = load; return; }
+    const lt = V._ltX == null ? load : V._ltX; V._ltX = load;
+    if (lt > 0.6 && load < 0.25 && u > 0.5) crackle(2 + Math.round(Math.random() * 2), 0.5 + u * 0.3);
+    else if (load < 0.2 && u > 0.35 && Math.random() < 0.025 * EXH_SND.pop[V.X]) backfire(0.3 + V.X * 0.12);
+    if (lim && Math.random() < 0.05 * EXH_SND.pop[V.X]) backfire(0.35 + V.X * 0.1);
+  };
+  // Knallen hängt vom Auspuff ab: Serie kaum, Straight Pipe heftig
+  const _bf = backfire, _cr = crackle;
+  backfire = function (power = 0.6) {
+    const X = EXH_CUR;
+    if (X === 0 && Math.random() < 0.85) return;
+    return _bf(power * [0.6, 1, 1.18, 1.38][X]);
+  };
+  crackle = function (n = 4, power = 0.6) { return _cr(Math.max(1, Math.round(n * EXH_SND.pop[EXH_CUR])), power); };
+}
+// Soundtest: Auspuff wählbar
+{
+  const _html = soundTestHTML;
+  soundTestHTML = function () {
+    const h = _html();
+    const ex = `<div class="opts" style="margin:4px 0">${[['stock', 'Serie'], ['sport', 'Sport'], ['race', 'Race'], ['straight', 'Straight Pipe']].map(([v, l]) => `<button class="btn sm ${_sndExh === v ? 'sel' : ''}" data-act="sndExh" data-v="${v}">${l}</button>`).join('')}</div>`;
+    return h.replace('<div class="opts" style="margin:0">', ex + '<div class="opts" style="margin:0">');
+  };
+  ACTIONS.sndExh = d => { _sndExh = d.v; if (typeof _setRefresh === 'function') _setRefresh(); };
+}
+// Tuning: Auspuffanlage als Teil (gilt fürs Rennen; Serienmotor bleibt)
+// Lachgas-Kit bis Stufe 3
+TUNE_PARTS.nitro.max = 3; TUNE_PARTS.nitro.cost.push(0.2); TUNE_PARTS.nitro.lvl.push(20); TUNE_PARTS.nitro.nos.push('triple');
+{ const _tx = TUNE_PARTS.nitro.txt; TUNE_PARTS.nitro.txt = l => l === 2 ? 'NOS Stufe 3 (+80 %)' : _tx(l); }
+TUNE_PARTS.exhaust = { name: 'Auspuffanlage', max: 3, cost: [0.025, 0.06, 0.1], lvl: [2, 6, 11], exh: ['sport', 'race', 'straight'], noEV: true,
+  txt: l => ['Sportauspuff: +3 %, kerniger Klang', 'Rennauspuff: +6 %, laut, knallt', 'Straight Pipe: +8 %, brutal laut, Flammen'][l] };
+{
+  const _at = applyTune;
+  applyTune = function (d, e, tune) {
+    const r = _at(d, e, tune);
+    const l = tune ? tune.exhaust | 0 : 0;
+    if (l && r.e && r.e.type !== 'ev') { const want = TUNE_PARTS.exhaust.exh[l - 1]; if ((EXH_LVL[want] || 0) >= (EXH_LVL[r.e.exh] || 0)) r.e.exh = want; }
+    return r;
+  };
+}
+
+// ---------- Prüfstand mit echtem Motorklang (statt Pieptönen) ----------
+let _dynoSnd = null;
+function dynoSoundStop() { if (!_dynoSnd) return; clearInterval(_dynoSnd.iv); const V = _dynoSnd.V; try { V.out.gain.setTargetAtTime(0, AUD.currentTime, 0.08); setTimeout(() => V.nodes.forEach(n => { try { n.stop(); } catch (e) { /* egal */ } }), 400); } catch (e) { /* egal */ } _dynoSnd = null; }
+function dynoSound(car, eng) {
+  dynoSoundStop();
+  if (!SFX.on) return;
+  try { AUD = AUD || new (window.AudioContext || window.webkitAudioContext)(); if (AUD.state === 'suspended') AUD.resume(); } catch (e) { return; }
+  const E = car.E, V = makeVoice(E, eng, 0.085, 0); if (!V) return;
+  if (typeof engineGrit === 'function') engineGrit(V);
+  const veh = { c: { E }, rpm: E.idle || 0, limiterT: 0 }, t0 = performance.now(), idle = E.isEV ? 0 : E.idle;
+  const iv = setInterval(() => {
+    const t = (performance.now() - t0) / 1000;
+    let thr;
+    if (t < 0.4) { thr = 0.12; veh.rpm = idle; }
+    else if (t < 4.6) { const run = clamp((t - 0.4) / 4.2, 0, 1); thr = 1; veh.rpm = idle + (0.15 + 0.85 * run) * (E.red - idle); veh.limiterT = run >= 0.99 ? 0.05 : 0; }
+    else if (t < 5.6) { thr = 0.04; veh.limiterT = 0; veh.rpm = lerp(veh.rpm, idle, 0.06); }
+    else { dynoSoundStop(); return; }
+    voiceUpdate(V, veh, thr, !SFX.on || curTab !== 'tuning', AUD.currentTime);
+  }, 25);
+  _dynoSnd = { V, iv };
+}
+{
+  const _td = ACTIONS.tdyno;
+  ACTIONS.tdyno = d => {
+    const on = SFX.on; SFX.on = false;                 // alte Piep-Töne aus
+    try { _td(d); } finally { SFX.on = on; }
+    const T = tuneTarget(TSEL); if (!T || !DYNO) return;
+    const tt = applyTune(T.design, T.engine, T.obj.tune);
+    dynoSound(DYNO.car, tt.e);
+  };
+}
+
+// ---------- 2) Auspuffflammen: echte Flammen statt Pixelstriche ----------
+const _flameCache = new Map();
+/** Flammen-Sprite: echte Feuerzunge – schmal am Rohr, bauchig, züngelnde Spitzen, Funken. kind 'fire' | 'nos', k = Flacker-Variante */
+function flameSprite(len, kind, k) {
+  const key = len + kind + k; if (_flameCache.has(key)) return _flameCache.get(key);
+  const sc = 6, W = Math.ceil(len + 3), H = Math.max(7, Math.round(len * 0.55)), cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc;
+  const g = cv.getContext('2d'); g.scale(sc, sc);
+  let seed = len * 131 + k * 977 + (kind === 'nos' ? 7 : 0); const rnd = () => ((seed = (seed * 16807 + 11) % 2147483647) / 2147483647);
+  const cy = H / 2, x0 = W - 0.5;                                   // x0 = Rohrende (rechts), Flamme läuft nach links
+  const nos = kind === 'nos';
+  // eine Zunge: schmal am Rohr, Bauch bei ~35 %, Spitze leicht nach oben gebogen und gewellt
+  const tongue = (L, w, bend, cols, wob) => {
+    const tipX = x0 - L, tipY = cy - bend * L * 0.18, belly = x0 - L * 0.36;
+    const gr = g.createLinearGradient(x0, 0, tipX, 0); cols.forEach(([o, c]) => gr.addColorStop(o, c));
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x0, cy - w * 0.18);
+    g.quadraticCurveTo(belly + L * 0.12, cy - w * 0.62, belly, cy - w * 0.5);
+    g.quadraticCurveTo(x0 - L * 0.7, cy - w * (0.42 + wob * 0.2), tipX + L * 0.12, tipY - w * 0.12);
+    g.quadraticCurveTo(tipX - L * 0.04, tipY - w * 0.05, tipX, tipY);
+    g.quadraticCurveTo(tipX + L * 0.2, tipY + w * 0.16, x0 - L * 0.72, cy + w * (0.3 + wob * 0.15));
+    g.quadraticCurveTo(belly, cy + w * 0.56, belly + L * 0.14, cy + w * 0.46);
+    g.quadraticCurveTo(x0 - L * 0.08, cy + w * 0.3, x0, cy + w * 0.18);
+    g.closePath(); g.fill();
+  };
+  const w0 = H * 0.86, wob = () => rnd() - 0.5;
+  if (nos) {
+    g.globalCompositeOperation = 'lighter';
+    tongue(len, w0 * 0.75, wob() * 0.4, [[0, 'rgba(120,170,255,0.75)'], [0.6, 'rgba(60,90,255,0.35)'], [1, 'rgba(40,60,255,0)']], wob());
+    tongue(len * 0.8, w0 * 0.48, wob() * 0.3, [[0, 'rgba(220,245,255,0.95)'], [0.5, 'rgba(120,200,255,0.7)'], [1, 'rgba(80,140,255,0)']], wob());
+    tongue(len * 0.45, w0 * 0.22, 0, [[0, '#ffffff'], [1, 'rgba(200,240,255,0)']], 0);
+    // Schockringe (Mach-Diamanten)
+    for (let i = 1; i <= 3; i++) { const x = x0 - len * (0.14 + i * 0.16); g.fillStyle = `rgba(255,255,255,${0.55 - i * 0.12})`; g.beginPath(); g.ellipse(x, cy, 0.7, w0 * (0.16 - i * 0.025), 0, 0, Math.PI * 2); g.fill(); }
+  } else {
+    // dunkelroter Rand + Rauch, oranger Körper, gelber Kern, weissblau am Rohr
+    tongue(len, w0, wob() * 1.2, [[0, 'rgba(255,90,20,0.85)'], [0.55, 'rgba(210,40,10,0.65)'], [0.85, 'rgba(120,20,10,0.35)'], [1, 'rgba(60,20,20,0)']], wob());
+    tongue(len * 0.62, w0 * 0.55, wob() * 1.6, [[0, 'rgba(255,120,20,0.0)'], [0.4, 'rgba(255,140,40,0.8)'], [1, 'rgba(255,90,20,0)']], wob());   // zweite Zunge, eigene Richtung
+    tongue(len * 0.8, w0 * 0.68, wob() * 0.8, [[0, 'rgba(255,210,90,1)'], [0.6, 'rgba(255,150,40,0.85)'], [1, 'rgba(255,100,20,0)']], wob());
+    tongue(len * 0.46, w0 * 0.36, 0, [[0, '#fffbe8'], [0.5, 'rgba(255,240,170,0.95)'], [1, 'rgba(255,220,120,0)']], 0);
+    g.fillStyle = 'rgba(140,190,255,0.9)'; g.beginPath(); g.ellipse(x0 - 0.9, cy, 1.1, w0 * 0.14, 0, 0, Math.PI * 2); g.fill();   // blauer Kern direkt am Rohr
+    for (let i = 0; i < 4; i++) { const x = x0 - len * (0.5 + rnd() * 0.6), y = cy + (rnd() - 0.6) * w0 * 0.9; g.fillStyle = rnd() > 0.5 ? '#ffe08a' : '#ff9a40'; g.fillRect(x, y, 0.7, 0.7); }   // Funken
+  }
+  const out = { cv: flamePixelize(cv, W, H, nos), W, H };
+  _flameCache.set(key, out); if (_flameCache.size > 160) _flameCache.delete(_flameCache.keys().next().value);
+  return out;
+}
+/** Weiche Flamme → Pixel-Art im Auto-Raster (3 Pixel pro Einheit): feste Feuerfarben, geordnetes Dithering an den Rändern */
+const FLAME_PAL = {
+  fire: [[96, 18, 14], [168, 34, 16], [226, 70, 20], [255, 122, 32], [255, 176, 56], [255, 222, 110], [255, 246, 200], [255, 255, 255]],
+  nos: [[24, 30, 120], [40, 64, 200], [60, 110, 240], [96, 160, 255], [150, 205, 255], [205, 236, 255], [255, 255, 255]]
+};
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function flamePixelize(src, W, H, nos) {
+  const P = 3, w = Math.round(W * P), h = Math.round(H * P);
+  const sm = document.createElement('canvas'); sm.width = w; sm.height = h;
+  const g = sm.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(src, 0, 0, w, h);
+  const id = g.getImageData(0, 0, w, h), d = id.data, pal = FLAME_PAL[nos ? 'nos' : 'fire'];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, a = d[i + 3] / 255; if (!a) continue;
+    const th = (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+    if (a < th * 0.9) { d[i + 3] = 0; continue; }                                     // Rand: gerastert ausfransen statt weich ausblenden
+    const lum = (d[i] * 0.45 + d[i + 1] * 0.45 + d[i + 2] * 0.1) / 255 * Math.min(1, a * 1.3);
+    let k = lum * (pal.length - 1) + (th - 0.5) * 0.9; k = Math.max(0, Math.min(pal.length - 1, Math.round(k)));
+    const c = pal[k]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  return sm;
+}
+/** Flamme am Auspuffende zeichnen (ex/ey = Rohrende, Flamme zeigt nach hinten = links) */
+function drawExhaustFlame(ctx, ex, ey, len, kind) {
+  if (len < 1) return;
+  const L = Math.max(4, Math.round(len)), s = flameSprite(L, kind, Math.floor(Math.random() * 6));
+  ctx.save();
+  // Lichtschein auf Auto und Strasse
+  const gr = ctx.createRadialGradient(ex - L * 0.35, ey, 0, ex - L * 0.35, ey, L * 0.95 + 5);
+  gr.addColorStop(0, kind === 'nos' ? 'rgba(90,150,255,0.32)' : 'rgba(255,140,40,0.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(ex - L * 1.35 - 5, ey - L - 5, L * 2 + 10, L * 2 + 10);
+  ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
+  const fx = Math.round((ex - s.W + 0.5) * 3) / 3, fy = Math.round((ey - s.H / 2 + 0.3) * 3) / 3;   // aufs Pixelraster der Autos einrasten
+  ctx.drawImage(s.cv, fx, fy, s.W, s.H);
+  ctx.restore();
+}
+/** Wie stark/oft ein Auto Flammen spuckt (0..1): E-Auto nie, Serienauspuff nie, sonst Auspuff × Leistung pro Tonne */
+function flameK(who, fl) {
+  const R = RACE; if (!R) return 0;
+  const c = who === 'p' ? R.pc : R.oc; if (!c || c.isEV || c.E.isEV) return 0;
+  const X = raceExhLvl(who), ex = [0, 0.45, 0.8, 1][X];
+  if (!ex) return 0;
+  const pw = c.ps / Math.max(0.5, c.weight / 1000);                       // PS pro Tonne
+  const k = clamp(ex * (clamp((pw - 140) / 260, 0, 1) * 0.85 + (c.E.lag ? 0.15 : 0) + (c.E.red > 7800 ? 0.1 : 0)), 0, 1);
+  // pro Schaltvorgang einmal würfeln, ob es diesmal knallt
+  R._flS = R._flS || {};
+  if (fl != null) { const last = R._flS[who + 'v'] || 0; R._flS[who + 'v'] = fl; if (fl > last + 0.005) R._flS[who] = Math.random() < k * 1.1 ? 1 : 0; }
+  return k;
+}
+{
+  const _fx = fxExhaust;
+  fxExhaust = function (who, kind) {
+    const R = RACE; if (!R) return;
+    const c = who === 'p' ? R.pc : R.oc; if (c && (c.isEV || c.E.isEV)) return;   // E-Autos: kein Auspuff
+    if (kind === 'pop' && flameK(who) < 0.2) return _fx(who, 'puff');               // Serie/schwach: nur ein Rauchwölkchen, keine Funken
+    return _fx(who, kind);
+  };
+}
+/** Flammenlänge aus Auspuff-Stufe (Rennen) */
+function raceExhLvl(who) { const R = RACE; if (!R) return 1; const e = who === 'p' ? R.cfg.player.engine : R.cfg.opp.engine; return EXH_LVL[(e || {}).exh] != null ? EXH_LVL[e.exh] : 1; }
+
+// ---------- 2b) Begrenzer: Nadel springt, Leistung setzt aus · Nitro zum Halten ----------
+{
+  const _step = Vehicle.prototype.step;
+  Vehicle.prototype.step = function (dt, inp) {
+    const c = this.c;
+    // Nitro: solange gehalten und Flasche nicht leer (Spieler); Gegner zünden weiter ganz (fireNos)
+    if (c.nos && this.nosHold) {
+      if (this.nosLeft == null) this.nosLeft = c.nos.dur;
+      if (this.launched && this.nosLeft > 0) { this.nosT = Math.max(this.nosT, dt + 0.03); this.nosLeft = Math.max(0, this.nosLeft - dt); this.nosUsed = true; }
+    }
+    _step.call(this, dt, inp);
+    if (this.limiterT > 0 && !c.E.isEV) this.rpm = c.E.red * (0.962 + 0.038 * Math.abs(Math.cos(this.limiterT * 52)));   // Zündung aus/an → Nadel flattert
+  };
+}
+function nosFill(v) { const c = v.c; if (!c.nos) return 0; if (v.nosLeft != null) return clamp(v.nosLeft / c.nos.dur, 0, 1); return v.nosUsed ? clamp(v.nosT / c.nos.dur, 0, 1) : 1; }
+/** Zischen beim Öffnen des Nitro-Ventils bzw. beim Spülen an der Linie */
+function nosHiss(vol = 0.09, dur = 0.5, purge = false) {
+  if (!AUD || (RACE && RACE.muted)) return;
+  try {
+    const s = AUD.createBufferSource(), f = AUD.createBiquadFilter(), g = AUD.createGain(), now = AUD.currentTime;
+    s.buffer = noiseBuffer(); f.type = 'bandpass'; f.Q.value = 0.7;
+    f.frequency.setValueAtTime(purge ? 5200 : 3800, now); f.frequency.exponentialRampToValueAtTime(purge ? 2200 : 6000, now + dur);
+    g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(vol, now + 0.02); g.gain.setValueAtTime(vol * 0.8, now + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    s.connect(f); f.connect(g); g.connect(AUD.destination); s.start(now, Math.random() * 0.4, dur + 0.05);
+  } catch (e) { /* egal */ }
+}
+let _nosPtr = null;
+raceNos = function () {
+  const R = RACE; if (!R || !R.pc.nos || R.p.fin) return;
+  const pv = R.pv;
+  if (!pv.launched) {                                                   // an der Linie: Leitung spülen (Show + Geräusch), kostet etwas Füllung
+    if (pv.nosLeft == null) pv.nosLeft = R.pc.nos.dur;
+    if (pv.nosLeft <= R.pc.nos.dur * 0.5 || (R.purgeT && R.t - R.purgeT < 0.6)) return;
+    R.purgeT = R.t; pv.nosLeft -= 0.12; audioStart(); nosHiss(0.1, 0.55, true); nosPurgeFx(R);
+    return;
+  }
+  if (pv.nosHold) return;
+  if (pv.nosLeft == null) pv.nosLeft = R.pc.nos.dur;
+  if (pv.nosLeft <= 0) { raceMsg('NITRO LEER', '#566c86', 0.8); return; }
+  pv.nosHold = true; nosHiss(0.11, 0.35);
+  if (!R.nosMsg) { R.nosMsg = true; raceMsg('NITRO!', '#73eff7', 0.9); }
+  R.shake = Math.max(R.shake, 2.5);
+  const b = $('#rb-nos'); if (b) b.classList.add('on');
+};
+function raceNosOff() { const R = RACE; if (!R) return; R.pv.nosHold = false; _nosPtr = null; const b = $('#rb-nos'); if (b) b.classList.remove('on'); }
+function nosPurgeFx(R) {
+  const s = R.sprites && R.sprites.p, v = R.pv; if (!s) return;
+  for (let i = 0; i < 9; i++) R.parts.push({ who: 'p', kind: 'puff', v: randi(0, 3), x: v.x - rand(0.2, 0.9), y: -rand(4, 9), vx: rand(1, 6), vy: -rand(18, 42), r: rand(1.2, 2.2), grow: rand(6, 10), life: rand(0.6, 1.1), max: 1.1 });
+}
+// Maus: halten. Touch: antippen = an, nochmal antippen = aus (der rechte Daumen bleibt auf dem Gas)
+let _nosTouch = false;
+document.addEventListener('pointerdown', e => {
+  if (!(e.target && e.target.closest && e.target.closest('#rb-nos'))) return;
+  if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+    _nosTouch = true;
+    if (RACE && RACE.pv.nosHold) { e.stopImmediatePropagation(); e.preventDefault(); raceNosOff(); return; }
+    _nosPtr = null; return;
+  }
+  _nosTouch = false; _nosPtr = e.pointerId;
+}, true);
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => { if (_nosPtr != null && e.pointerId === _nosPtr) raceNosOff(); }, true));
+// Touch-Nitro geht aus, wenn die Flasche leer ist
+{
+  const _st = Vehicle.prototype.step;
+  Vehicle.prototype.step = function (dt, inp) { _st.call(this, dt, inp); if (this.nosHold && this.nosLeft != null && this.nosLeft <= 0 && RACE && this === RACE.pv) raceNosOff(); };
+}
+// Während des Rennens keine Einblendungen über dem Bild – sie landen im Postfach (Glocke)
+{
+  const _t = toast;
+  toast = function (html, type, ms) {
+    if (RACE && !RACE.resultShown && typeof inboxAdd === 'function') { inboxAdd(html, type, true); return; }
+    return _t(html, type, ms);
+  };
+  const _sr = startRace;
+  startRace = function (cfg) { const b = $('#toasts'); if (b) b.innerHTML = ''; return _sr(cfg); };
+}
+window.addEventListener('keyup', e => { if ((e.key === 'n' || e.key === 'N') && RACE) raceNosOff(); });
+window.addEventListener('blur', () => { if (RACE) raceNosOff(); });
+
+// ---------- 3) Geist-Rennen: Zwischenzeiten, Live-Abstand, Hologramm ----------
+const GHOST_MARKS = [[18.29, '60 FT'], [100.58, '330 FT'], [201.17, '1/8 MEILE'], [304.8, '1000 FT'], [402.34, '1/4 MEILE']];
+/** Zeit (ab Grün), zu der der Geist die Stelle x erreicht hat */
+function ghostTimeAt(g, x) {
+  const xs = g.xs; if (!xs || !xs.length) return null;
+  if (x <= xs[0]) return 0;
+  let lo = 0, hi = xs.length - 1;
+  if (xs[hi] < x) return g.total != null && x >= xs[hi] - 0.01 ? g.total : null;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (xs[m] >= x) hi = m; else lo = m; }
+  const a = xs[lo], b = xs[hi], f = b > a ? (x - a) / (b - a) : 0;
+  return (lo + f) / GHOST_HZ;
+}
+function ghostMarks(R) { const D = R.D, out = GHOST_MARKS.filter(([m]) => m < D - 1); out.push([D, 'ZIEL']); return out; }
+const fmtD = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d).toFixed(3);
+{
+  const _rec = ghostRecord;
+  ghostRecord = function (R) {
+    _rec(R);
+    const g = R.ghost; if (!g || R.greenT == null || R.t < R.greenT || R.cfg.cruise) return;
+    const st = $('#race .rstage'); if (!st) return;
+    let gd = $('#gdelta'); if (!gd) { st.insertAdjacentHTML('beforeend', '<div id="gdelta" class="gdelta"></div><div id="gsplit" class="gsplit"></div>'); gd = $('#gdelta'); }
+    const pv = R.pv, now = R.t - R.greenT;
+    // Zwischenzeiten an den Messpunkten
+    R.gSplits = R.gSplits || {};
+    if (pv.launched && !R.p.foul) for (const [m, name] of ghostMarks(R)) {
+      if (R.gSplits[name] != null || pv.x < m) continue;
+      const tg = ghostTimeAt(g, m); if (tg == null) { R.gSplits[name] = NaN; continue; }
+      const d = now - tg; R.gSplits[name] = d;
+      const sp = $('#gsplit'); if (sp) { sp.innerHTML = `<span>${name}</span><b>${fmtD(d)}</b>`; sp.className = 'gsplit vis ' + (d <= 0 ? 'fast' : 'slow'); void sp.offsetWidth; sp.classList.add('pop'); clearTimeout(sp._t); sp._t = setTimeout(() => sp.classList.remove('vis'), 1700); }
+    }
+    // Live-Abstand (ca. 10x pro Sekunde)
+    if (R.t - (R._gdT || 0) > 0.1) {
+      R._gdT = R.t;
+      if (pv.launched && !R.p.fin && pv.x > 2) {
+        const tg = ghostTimeAt(g, pv.x);
+        if (tg != null) { const d = now - tg; gd.innerHTML = `<i>GEIST</i> ${fmtD(d)} s`; gd.className = 'gdelta vis ' + (d <= 0 ? 'fast' : 'slow'); }
+      } else if (!pv.launched) { gd.innerHTML = `<i>GEIST</i> Bestzeit ${g.total.toFixed(3)} s`; gd.className = 'gdelta vis'; }
+      else if (R.p.fin) gd.classList.remove('vis');
+    }
+  };
+}
+// Geist als scharfes, blaues Hologramm (gleiche Auflösung wie die echten Autos)
+const _holo = new WeakMap();
+function ghostHolo(g, sc) {
+  const h = _holo.get(g); if (h && h.sc === sc) return h;
+  const s = renderCar(g.design, { angle: 0, brake: false, lights: false, sc });
+  const cv = document.createElement('canvas'); cv.width = s.cv.width; cv.height = s.cv.height;
+  const c = cv.getContext('2d'); c.drawImage(s.cv, 0, 0);
+  c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(70,190,255,0.5)'; c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = 'rgba(0,10,30,0.35)'; for (let y = 0; y < cv.height; y += 3) c.fillRect(0, y, cv.width, 1);      // Scanlinien
+  const out = { cv, s, sc }; _holo.set(g, out); return out;
+}
+drawGhost = function (ctx, W) {
+  const R = RACE, g = R.ghost; if (!g) return;
+  const x = ghostX(R), sc = R.q || (SET.gfx !== 'low' ? 3 : 2), H = ghostHolo(g, sc), s = H.s;
+  const frontX = W(x), x0 = frontX - (s.ox + s.L), y0 = LANE_NEAR - s.gy;
+  if (x0 > RW_ + 10 || x0 + s.W < -10) return;
+  ctx.save(); ctx.globalAlpha = 0.42 + Math.sin(R.t * 9) * 0.05; ctx.drawImage(H.cv, x0, y0, s.W, s.H);
+  ctx.globalAlpha = 0.25; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(H.cv, x0 + 0.5, y0, s.W, s.H); ctx.restore();
+};
+/** Ergebnis: Zwischenzeiten gegen den Geist */
+function ghostSplitsHTML(R) {
+  const g = R.ghost, p = R.p; if (!g || p.foul || p.react == null || !p.et) return '';
+  const own = { '60 FT': p.t60, '330 FT': p.t330, '1/8 MEILE': p.t18, '1000 FT': p.t1000, '1/4 MEILE': p.t14, 'ZIEL': p.et };
+  const rows = ghostMarks(R).map(([m, name]) => {
+    const tp = own[name] != null ? own[name] + p.react : null, tg = ghostTimeAt(g, m);
+    if (tp == null || tg == null) return '';
+    const d = tp - tg;
+    return `<tr><td>${name}</td><td>${tp.toFixed(3)}</td><td>${tg.toFixed(3)}</td><td class="${d <= 0 ? 'good' : 'bad'}">${fmtD(d)}</td></tr>`;
+  }).join('');
+  return rows ? `<div class="gsplits"><div class="lbl">Gegen deinen Geist (Zeit ab Grün)</div><table><tr><th></th><th>Du</th><th>Geist</th><th>±</th></tr>${rows}</table></div>` : '';
+}
+
+// ---------- 4) Wochen-Events: drei Events pro Woche, jeweils mit Rangliste ----------
+const WEEKLY_MORE = [
+  { id: 'rwd300', name: 'Heckschleuder-Cup', rule: 'Hinterradantrieb, höchstens 300 PS', ok: c => c.drive === 'RWD' && c.ps <= 300, track: 'japan', dist: 'quarter', tod: 'night', body: ['sport', 'z240'], eng: ['i6', 2.6, 'none', 'alu', 5] },
+  { id: 'v8', name: 'V8-Nacht', rule: 'Nur V8-Motoren', ok: c => c.E.type === 'v8', track: 'night', dist: 'quarter', tod: 'night', body: ['sport', 'muscle60'], eng: ['v8', 5.0, 'none', 'steel', 5] },
+  { id: 'legend', name: 'Legenden-Treffen', rule: 'Nur Legenden (★)', ok: c => !!(c.B && c.B.legend), track: 'sunset', dist: 'half', tod: 'day', body: ['super', 'gt6'], eng: ['v8', 6.2, 'none', 'alu', 6] },
+  { id: 'awd', name: 'Allrad-Sprint', rule: 'Nur Allrad', ok: c => c.drive === 'AWD', track: 'harbor', dist: 'eighth', tod: 'night', body: ['sport', 'r34'], eng: ['i6', 2.6, 'twin', 'alu', 6] },
+  { id: 'turbo', name: 'Turbo-Tag', rule: 'Nur Turbo-Motoren', ok: c => /turbo|twin|quad/.test(c.E.ind || ''), track: 'tokyo', dist: 'quarter', tod: 'night', body: ['sport', 'supra'], eng: ['i6', 3.0, 'turbo', 'alu', 6] },
+  { id: 'heavy', name: 'Schwergewichte', rule: 'Mindestens 1700 kg', ok: c => c.weight >= 1700, track: 'desert', dist: 'quarter', tod: 'day', body: ['suv', 'kasten'], eng: ['v8', 5.5, 'twin', 'steel', 7] },
+  { id: 'ps200', name: 'Oldtimer-Sprint', rule: 'Höchstens 200 PS', ok: c => c.ps <= 200, track: 'samui', dist: 'eighth', tod: 'day', body: ['sport', 's911'], eng: ['flat6', 2.4, 'none', 'steel', 5] }
+];
+const WK_ALL = WEEKLY.concat(WEEKLY_MORE);
+const WK_NAMES = ['Kim R.', 'Rico V.', 'Lena M.', 'Taka S.', 'Jonas B.', 'Mira K.', 'Dario F.', 'Yuki T.', 'Sven H.', 'Nadia P.', 'Leo W.', 'Ana C.', 'Max D.', 'Ivo L.', 'Sara N.', 'Tom E.', 'Jin H.', 'Elif Y.', 'Paul Z.', 'Rosa G.', 'Ken O.', 'Lia S.', 'Ben A.', 'Noa F.', 'Emre K.', 'Kai U.', 'Zoe B.', 'Finn R.'];
+const WK_CARS = ['GT6', 'Pony GT', 'Brawler', 'Supra-Coupé', 'JDM R', 'Rotary', 'Contessa', 'Kasten G', 'Hot Hatch', 'Le-Mans-GT', 'Klassik-Z', 'DMX', 'Fastback', 'Rallye-Kompakt'];
+/** die drei Events dieser Woche (das erste ist das bisherige Wochen-Event) */
+function weeklyEvents() {
+  const main = weeklyNow(), n = parseInt(main.week.slice(-2), 10) + parseInt(main.week.slice(0, 4), 10) * 53;
+  const out = [main]; let k = 0;
+  while (out.length < 3 && k < 40) { const W = WK_ALL[(n * 5 + 3 + k * 4) % WK_ALL.length]; k++; if (!out.some(o => o.id === W.id)) out.push(Object.assign({ week: main.week }, W)); }
+  return out;
+}
+const wkSeed = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; };
+function wkState(week) { S.wk2 = S.wk2 || {}; const w = S.wk2[week] = S.wk2[week] || { ev: {} }; return w; }
+function wkEvState(W) { const w = wkState(W.week), e = w.ev[W.id] = w.ev[W.id] || {}; return e; }
+// Gegner pro Event (mit eigenem Motor-Grundtyp) – ersetzt die alte Version mit nur einem Event
+weeklyOpp = function (W) {
+  const elig = S.models.map(m => raceEntry(m.id)).filter(Boolean).filter(e => W.ok(e.car));
+  const key = W.week + '|' + W.id + '|' + S.techs.length + '|' + elig.map(e => e.car.ps + ':' + e.car.weight + ':' + e.car.grip).join(',');
+  _wkCache.m = _wkCache.m || new Map();
+  if (_wkCache.m.has(key)) return _wkCache.m.get(key);
+  const v = weeklyOppRaw(W, elig); _wkCache.m.set(key, v); if (_wkCache.m.size > 12) _wkCache.m.delete(_wkCache.m.keys().next().value); return v;
+};
+{
+  const _raw = weeklyOppRaw;
+  weeklyOppRaw = function (W, elig) {
+    if (!W.eng) return _raw(W, elig);
+    const best = elig.length ? elig.reduce((a, b) => (distTime(b.car, W.dist) < distTime(a.car, W.dist) ? b : a)) : null;
+    const target = best ? distTime(best.car, W.dist) * 0.985 : { eighth: 9.5, quarter: 15, half: 24, mile: 38 }[W.dist];
+    const d = oppDesign(W.body[0], W.body[1], '#41a6f6', '#f4f4f4', { stripe: 'racing', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: W.track === 'harbor' ? 'sport' : 'radial', ride: -3, spoiler: 'gt', number: 11, numStyle: 'circle' });
+    const base = W.eng, T = ENGINE_TYPES[base[0]];
+    let lo = T.dmin, hi = T.dmax, e = oppEngine(...base);
+    for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; e = oppEngine(base[0], m, ...base.slice(2)); const t = distTime(computeCar(d, e), W.dist); if (t > target) lo = m; else hi = m; }
+    for (let k = 0; k < 20 && !W.ok(computeCar(d, e)); k++) e = Object.assign({}, e, { disp: Math.max(T.dmin, e.disp * 0.92) });
+    return { id: 'weekly', name: 'Event-Fahrer Kim', brand: W.name, design: d, engine: e, react: [0.12, 0.2], skill: 0.9, best };
+  };
+}
+/** Basiszeit wird beim ersten Ansehen der Woche festgehalten – die Rangliste bleibt dann die ganze Woche gleich */
+function wkBase(W) {
+  const st = wkEvState(W); if (st.base) return st.base;
+  const elig = S.models.map(m => raceEntry(m.id)).filter(Boolean).filter(e => W.ok(e.car));
+  const best = elig.length ? Math.min(...elig.map(e => distTime(e.car, W.dist))) : { eighth: 9.5, quarter: 15, half: 24, mile: 38 }[W.dist];
+  st.base = +best.toFixed(3); return st.base;
+}
+/** Rangliste: 24 KI-Fahrer, Zeiten fest pro Woche und Event */
+function wkBoard(W) {
+  const base = wkBase(W), rnd = wkSeed(W.week + '|' + W.id), out = [];
+  for (let i = 0; i < 24; i++) {
+    const f = 0.958 + 0.15 * Math.pow(i / 23, 1.35) + (rnd() - 0.5) * 0.012;
+    out.push({ name: WK_NAMES[Math.floor(rnd() * WK_NAMES.length)], car: WK_CARS[Math.floor(rnd() * WK_CARS.length)], t: +(base * f).toFixed(3) });
+  }
+  const me = wkEvState(W).best;
+  if (me) out.push({ name: S.company || 'Du', car: wkEvState(W).car || '', t: me, me: true });
+  out.sort((a, b) => a.t - b.t);
+  return out;
+}
+const wkRank = W => { const b = wkBoard(W), i = b.findIndex(r => r.me); return i < 0 ? null : i + 1; };
+function wkReward(rank, lvl) {
+  if (!rank) return null;
+  if (rank === 1) return { m: 60000 + lvl * 6000, g: 40, t: 'Wochensieger' };
+  if (rank <= 3) return { m: 30000 + lvl * 3000, g: 20, t: 'Podium' };
+  if (rank <= 10) return { m: 12000 + lvl * 1200, g: 8, t: 'Top 10' };
+  return { m: 3000 + lvl * 300, g: 0, t: 'Teilnahme' };
+}
+/** Belohnungen vergangener Wochen auszahlen (einmal) */
+function wkPayout() {
+  if (!S.wk2) return;
+  const cur = weekId();
+  for (const [week, w] of Object.entries(S.wk2)) {
+    if (week === cur || w.paid) continue;
+    w.paid = true;
+    let m = 0, g = 0; const lines = [];
+    for (const W of WK_ALL) {
+      const e = w.ev[W.id]; if (!e || !e.best) continue;
+      const rank = wkRank(Object.assign({ week }, W)), r = wkReward(rank, S.level);
+      if (r) { m += r.m; g += r.g; lines.push(`${W.name}: Platz ${rank} (${r.t})`); }
+    }
+    if (m || g) { S.money += m; S.gems = (S.gems || 0) + g; toast(`${ico('date')} <b>Wochen-Rangliste ${week}</b><br>${lines.join('<br>')}<br>+${fmtMoney(m)}${g ? ' · +' + g + ' 💎' : ''}`, 'good', 8000); }
+  }
+  const keys = Object.keys(S.wk2).sort(); while (keys.length > 6) delete S.wk2[keys.shift()];
+}
+let WKSEL = 0;
+ACTIONS.wkSel = d => { WKSEL = +d.v || 0; rerender(); };
+weeklyPanelHTML = function () {
+  wkPayout();
+  const evs = weeklyEvents(), W = evs[Math.min(WKSEL, evs.length - 1)], st = wkEvState(W), O = weeklyOpp(W);
+  const ent = raceEntry(RSEL.modelId), ok = ent && W.ok(ent.car), isMain = W === evs[0], wonMain = !!(S.weekly || {})[W.week];
+  const board = wkBoard(W), myI = board.findIndex(r => r.me), rank = myI + 1;
+  const tabs = evs.map((E, i) => { const r = wkRank(E); return `<button class="wk-tab ${i === WKSEL ? 'on' : ''}" data-act="wkSel" data-v="${i}"><b>${esc(E.name)}</b><span>${r ? 'Platz ' + r : 'noch nicht gefahren'}</span></button>`; }).join('');
+  const row = (r, i) => `<div class="wk-row ${r.me ? 'me' : ''} ${i < 3 ? 'p' + (i + 1) : ''}"><span class="wk-pos">${i + 1}</span><span class="wk-n">${esc(r.name)}${r.car ? ` <small>${esc(r.car)}</small>` : ''}</span><span class="wk-t">${r.t.toFixed(3)} s</span></div>`;
+  let rows = board.slice(0, 8).map(row).join('');
+  if (myI >= 8) rows += `<div class="wk-gap">···</div>` + row(board[myI], myI);
+  const next = myI > 0 ? board[myI - 1] : null, rw = wkReward(rank || 25, S.level);
+  const goal = myI < 0 ? `Fahr das Event – deine beste Zeit kommt in die Rangliste.` : myI === 0 ? `Du führst! Halte Platz 1 bis Sonntag.` : `Für Platz ${myI}: ${(board[myI].t - next.t).toFixed(3)} s schneller.`;
+  return `<div class="panel weekly wk2"><h3>${ico('date')}Wochen-Events <span class="hint" style="margin:0 0 0 6px;font-weight:normal">${W.week.replace('-W', ' · Woche ')} · noch ${daysLeftInWeek()} Tag(e)</span></h3>
+    <div class="wk-tabs">${tabs}</div>
+    <div class="flex" style="gap:8px;align-items:flex-start;margin-top:6px"><img src="${carThumbURL(O.design, W.name)}" style="width:118px;image-rendering:pixelated;border-radius:6px;background:linear-gradient(#41a6f6,#a8d8f0 68%,#566c86 68%)">
+      <div style="flex:1"><div><span class="tag y">${esc(W.rule)}</span><span class="tag">${esc(TRACKS[W.track].name)} · ${distOf(W.dist).short}${W.tod === 'night' ? ' · Nacht' : ''}</span></div>
+      <div class="hint" style="margin:3px 0">${goal}</div>
+      <div class="hint" style="margin:0">Belohnung am Wochenende: Platz 1 ${fmtMoney(wkReward(1, S.level).m)} + 40 💎 · Top 3 ${fmtMoney(wkReward(2, S.level).m)} + 20 💎 · Top 10 ${fmtMoney(wkReward(5, S.level).m)} + 8 💎</div>
+      ${isMain ? `<div style="margin-top:3px">${wonMain ? '<span class="tag g">✓ Rennen diese Woche gewonnen</span>' : '<span class="tag g">Sieg gegen den Event-Fahrer: +15 💎</span>'}</div>` : ''}</div></div>
+    <div class="wk-board">${rows}</div>
+    <div class="flex" style="margin-top:6px">${ok ? `<span class="good">Dein Auto passt${st.best ? ` · deine Bestzeit ${st.best.toFixed(3)} s (Platz ${rank}${rw ? ', jetzt: ' + rw.t : ''})` : ''}.</span>` : `<span class="bad">Dein gewähltes Auto passt nicht (${esc(W.rule)}).</span>`}<span class="sp"></span>
+      <button class="btn ${ok ? 'green' : 'lock'}" data-act="weeklyGo" data-v="${WKSEL}" data-why="${esc(W.rule)}">${st.best ? 'Nochmal fahren' : 'Event starten'}</button></div></div>`;
+};
+ACTIONS.weeklyGo = d => {
+  const evs = weeklyEvents(), i = Math.min(+((d && d.v) || WKSEL) || 0, evs.length - 1), W = evs[i], ent = raceEntry(RSEL.modelId);
+  if (!ent || !W.ok(ent.car)) { toast('Dein Auto passt nicht zur Regel: ' + W.rule, 'bad'); return; }
+  wkBase(W);
+  const O = weeklyOpp(W), isMain = i === 0, done = isMain ? !!(S.weekly || {})[W.week] : !!wkEvState(W).won;
+  startRace({ player: { design: ent.design, engine: ent.engine, name: ent.name, brand: ent.brand }, opp: { design: O.design, engine: O.engine, name: O.name, brand: O.brand, react: O.react, skill: O.skill },
+    dist: W.dist, prize: done ? 5000 : (isMain ? 20000 + S.level * 3000 : 12000 + S.level * 2000), xp: done ? 50 : 400, rep: done ? 0 : 3, fee: 0, oppId: 'weekly', track: W.track, tod: W.tod,
+    weekly: isMain ? W.week : undefined, wkEv: { week: W.week, id: W.id } });
+};
+/** nach dem Rennen: Zeit in die Rangliste */
+function weeklyResultHTML(R) {
+  const k = R.cfg.wkEv, p = R.p; if (!k) return '';
+  const W = Object.assign({ week: k.week }, WK_ALL.find(x => x.id === k.id) || {}); if (!W.id) return '';
+  const st = wkEvState(W);
+  if (playerWins()) st.won = 1;
+  if (p.foul || !p.et) return `<div class="hint">Wochen-Rangliste: ungültiger Lauf (Frühstart), keine Zeit.</div>`;
+  const before = wkRank(W);
+  if (!st.best || p.et < st.best) { st.best = +p.et.toFixed(3); st.car = R.cfg.player.name; }
+  const after = wkRank(W);
+  const better = before == null || after < before;
+  return `<div class="${better ? 'good' : 'hint'}">${ico('date')} Wochen-Rangliste ${esc(W.name)}: ${p.et.toFixed(3)} s → ${better ? `<b>Platz ${after}</b>${before ? ` (vorher ${before})` : ''}` : `Platz bleibt ${after} (Bestzeit ${st.best.toFixed(3)} s)`}</div>`;
+}
+{
+  const _gs = ghostSave;
+  ghostSave = function (R) {
+    let h = ''; try { h = _gs(R); } catch (e) { h = ''; }
+    try { h += ghostSplitsHTML(R) + weeklyResultHTML(R); } catch (e) { /* egal */ }
+    return h;
+  };
+}
+
+// ---------- 5) Getriebe-Abstimmung: jeder Gang + Achsantrieb, Zugkraft-Diagramm, Optimierer ----------
+const gtOf = id => (S.gtune || {})[id] || null;
+{
+  const _ce = computeEngine;
+  computeEngine = function (e) {
+    const E = _ce(e), gt = e && e.gt;
+    if (!gt) return E;
+    if (E.isEV) { if (gt.fin) E.final = clamp(+gt.fin, 4, 12); }
+    else if (gt.r && gt.r.length === E.gears) { E.ratios = gt.r.map(x => clamp(+x, 0.4, 5.5)); E.final = clamp(+gt.fin || E.final, 2.2, 6.2); }
+    return E;
+  };
+  const _re = raceEntry;
+  raceEntry = function (id) {
+    const r = _re(id), gt = gtOf(id);
+    if (!r || !gt) return r;
+    r.engine = Object.assign({}, r.engine, { gt }); const car = computeCar(r.design, r.engine);
+    if (r.car && r.car.factory) car.factory = true; r.car = car; return r;
+  };
+  const _tt = tuneTarget;
+  tuneTarget = function (id) { const T = _tt(id), gt = gtOf(id); if (T && gt) T.engine = Object.assign({}, T.engine, { gt }); return T; };
+}
+let GTD = null;                                   // Entwurf im Editor { id, fin, r }
+const GT_COL = ['#ff6a3c', '#ffcd75', '#a7f070', '#38e070', '#73eff7', '#41a6f6', '#b48cff', '#ff7bd5', '#f4f4f4', '#94b0c2'];
+function gtUnlocked(T) { return T.engine.type === 'ev' ? S.level >= 6 : ((T.obj.tune || {}).gearbox | 0) >= 1; }
+/** Auto mit Entwurfs-Übersetzung (schnell: nur Getriebe tauschen, Fahrleistung neu simulieren) */
+function gtCar(base, fin, r) {
+  const E = Object.assign({}, base.E, { final: fin, ratios: r ? r.slice() : base.E.ratios });
+  const car = Object.assign({}, base, { E });
+  Object.assign(car, simulateRun(car)); car.top = topSpeed(car); return car;
+}
+const gtTime = (car, k) => k === 'eighth' ? car.t18 : k === 'quarter' ? car.t14 : distTimeRaw(car, k);
+function gtBase(T) { const e = Object.assign({}, T.engine); delete e.gt; const tt = applyTune(T.design, e, T.obj.tune); return computeCar(tt.d, tt.e); }
+function gtDraft(T) {
+  if (GTD && GTD.id === TSEL) return GTD;
+  const tt = applyTune(T.design, T.engine, T.obj.tune), E = computeCar(tt.d, tt.e).E;
+  GTD = { id: TSEL, fin: +E.final.toFixed(2), r: E.ratios.map(x => +x.toFixed(2)) }; return GTD;
+}
+function gtSave() { const D = GTD; if (!D) return; S.gtune = S.gtune || {}; S.gtune[D.id] = { fin: D.fin, r: D.r.slice() }; }
+function gtPanelHTML(T) {
+  if (!gtUnlocked(T)) return `<div class="panel gtune"><h3>${ico('wrench')}Getriebe abstimmen</h3><div class="hint">${T.engine.type === 'ev' ? 'Ab Level 6.' : 'Baue zuerst das <b>Sportgetriebe</b> (Stufe 1) ein – dann kannst du jeden Gang und den Achsantrieb selbst einstellen.'}</div></div>`;
+  const D = gtDraft(T), base = gtBase(T), cur = gtCar(base, D.fin, T.engine.type === 'ev' ? null : D.r), ev = T.engine.type === 'ev';
+  const ser = base;                                             // Werks-Übersetzung zum Vergleich
+  const cmp = (l, a, b, f, better) => `<div class="stat"><span>${l}</span><span>${f(a)} → <b>${f(b)}</b></span><span class="${Math.abs(a - b) < 1e-3 ? 'muted' : better(b, a) ? 'good' : 'bad'}">${Math.abs(a - b) < 1e-3 ? '' : better(b, a) ? '▲' : '▼'}</span></div>`;
+  const sl = (lbl, inp, i, v, mn, mx, col) => `<div class="gt-sl"><span class="gt-l" ${col ? `style="color:${col}"` : ''}>${lbl}</span><input type="range" data-inp="${inp}" data-i="${i}" min="${mn}" max="${mx}" step="0.01" value="${v}"><span class="gt-v" id="gtv-${inp}-${i}">${(+v).toFixed(2)}</span></div>`;
+  return `<div class="panel gtune"><h3>${ico('wrench')}Getriebe abstimmen</h3>
+    <canvas id="gtcv" width="320" height="150" class="cv gtcv"></canvas>
+    <div class="hint" style="margin:2px 0 6px">Oben: Zugkraft je Gang (farbig) gegen Luftwiderstand (grau) – wo die Linie höher liegt, beschleunigst du. Unten: Drehzahl beim Hochschalten am Begrenzer.</div>
+    <div class="opts" style="margin:0 0 6px">
+      <button class="btn sm" data-act="gtPre" data-v="short">Kurz (Drag)</button><button class="btn sm" data-act="gtPre" data-v="serie">Werk</button><button class="btn sm" data-act="gtPre" data-v="long">Lang (Topspeed)</button>
+      <button class="btn sm yellow" data-act="gtOpt" data-v="eighth">Optimal 1/8</button><button class="btn sm yellow" data-act="gtOpt" data-v="quarter">Optimal 1/4</button><button class="btn sm yellow" data-act="gtOpt" data-v="half">Optimal 1/2</button></div>
+    ${sl('Achse', 'gtF', 0, D.fin, ev ? 4 : 2.2, ev ? 12 : 6.2)}
+    ${ev ? '' : D.r.map((r, i) => sl(i + 1 + '. Gang', 'gtR', i, r, 0.45, 5.2, GT_COL[i % GT_COL.length])).join('')}
+    <div class="lbl">Werk → deine Abstimmung</div>
+    ${cmp('0–100 km/h', ser.t100, cur.t100, v => v.toFixed(2) + ' s', (a, b) => a < b)}
+    ${cmp('1/8 Meile', ser.t18, cur.t18, v => v.toFixed(2) + ' s', (a, b) => a < b)}
+    ${cmp('1/4 Meile', ser.t14, cur.t14, v => v.toFixed(2) + ' s', (a, b) => a < b)}
+    ${cmp('Vmax', ser.top, cur.top, v => v + ' km/h', (a, b) => a > b)}
+    <div class="hint">Änderungen gelten sofort fürs Rennen (nur für dieses Auto). Zu kurz = schnell am Begrenzer, zu lang = träge.</div></div>`;
+}
+function drawGearChart() {
+  const cv = $('#gtcv'); if (!cv) return;
+  const T = tuneTarget(TSEL); if (!T || !GTD) return;
+  const base = gtBase(T), E0 = base.E, ev = E0.isEV, fin = GTD.fin, rs = ev ? E0.ratios : GTD.r;
+  const ctx = hdCtx(cv, 3), W = 320, H = 150; ctx.imageSmoothingEnabled = true;
+  ctx.fillStyle = '#0a0c16'; ctx.fillRect(0, 0, W, H);
+  const red = E0.red, idle = E0.isEV ? 0 : E0.idle, toKmh = (rpm, r) => rpm / (r * fin) * Math.PI / 30 * RW * 3.6;
+  const vmax = Math.max(60, toKmh(red, rs[rs.length - 1]) * 1.05);
+  const Ff = (rpm, r) => E0.torque(Math.max(rpm, idle || 1)) * r * fin * 0.88 / RW;
+  let fmax = 0; rs.forEach(r => { for (let u = 0.1; u <= 1; u += 0.05) fmax = Math.max(fmax, Ff(u * red, r)); });
+  const top = 8, fh = 86, bot = 104, rh = 38, X = k => 22 + k / vmax * (W - 30);
+  // Raster
+  ctx.strokeStyle = 'rgba(148,176,194,0.12)'; ctx.lineWidth = 0.5;
+  for (let k = 0; k <= vmax; k += 50) { ctx.beginPath(); ctx.moveTo(X(k), top); ctx.lineTo(X(k), bot + rh); ctx.stroke(); ctx.fillStyle = '#566c86'; ctx.font = '5px system-ui'; ctx.fillText(k, X(k) - 4, H - 1); }
+  ctx.fillStyle = '#94b0c2'; ctx.font = 'bold 5.5px system-ui'; ctx.fillText('ZUGKRAFT', 22, top + 5); ctx.fillText('DREHZAHL', 22, bot + 5); ctx.fillText('km/h', W - 18, H - 1);
+  // Luftwiderstand + Rollwiderstand
+  ctx.strokeStyle = 'rgba(200,204,212,0.55)'; ctx.setLineDash([2, 2]); ctx.beginPath();
+  for (let k = 0; k <= vmax; k += 2) { const v = k / 3.6, f = 0.5 * 1.2 * base.cd * base.area * v * v * AERO_K + 0.013 * base.mass * 9.81, y = top + fh - f / fmax * fh; if (y < top) break; k ? ctx.lineTo(X(k), y) : ctx.moveTo(X(k), y); }
+  ctx.stroke(); ctx.setLineDash([]);
+  // Zugkraft je Gang
+  rs.forEach((r, i) => {
+    ctx.strokeStyle = GT_COL[i % GT_COL.length]; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let u = (idle / red) || 0.02; u <= 1.0001; u += 0.02) { const x = X(toKmh(u * red, r)), y = top + fh - Ff(u * red, r) / fmax * fh; u <= ((idle / red) || 0.02) + 1e-6 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.stroke();
+  });
+  // Drehzahl-Säge: hochschalten am Begrenzer
+  ctx.strokeStyle = 'rgba(255,75,85,0.4)'; ctx.beginPath(); ctx.moveTo(X(0), bot + 6); ctx.lineTo(X(vmax), bot + 6); ctx.stroke();
+  let rpm0 = ev ? 0 : idle;
+  rs.forEach((r, i) => {
+    const k0 = toKmh(rpm0, r), k1 = toKmh(red, r), y = rp => bot + 6 + (1 - rp / red) * (rh - 8);
+    ctx.strokeStyle = GT_COL[i % GT_COL.length]; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X(k0), y(rpm0)); ctx.lineTo(X(k1), y(red)); ctx.stroke();
+    if (i < rs.length - 1) { const nr = red * rs[i + 1] / r; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.moveTo(X(k1), y(red)); ctx.lineTo(X(k1), y(nr)); ctx.stroke(); rpm0 = nr; }
+    ctx.fillStyle = GT_COL[i % GT_COL.length]; ctx.font = 'bold 5px system-ui'; ctx.fillText(String(i + 1), X(k1) - 2, y(red) - 1.5);
+  });
+}
+INPUTS.gtF = (el, type) => { if (!GTD) return; GTD.fin = +el.value; const l = $('#gtv-gtF-0'); if (l) l.textContent = GTD.fin.toFixed(2); drawGearChart(); if (type === 'change') { gtSave(); rerender(); } };
+INPUTS.gtR = (el, type) => {
+  if (!GTD) return; const i = +el.dataset.i; GTD.r[i] = +el.value;
+  for (let j = i + 1; j < GTD.r.length; j++) GTD.r[j] = Math.min(GTD.r[j], +(GTD.r[j - 1] - 0.05).toFixed(2));     // Gänge bleiben absteigend
+  for (let j = i - 1; j >= 0; j--) GTD.r[j] = Math.max(GTD.r[j], +(GTD.r[j + 1] + 0.05).toFixed(2));
+  GTD.r.forEach((v, j) => { const l = $('#gtv-gtR-' + j); if (l) l.textContent = v.toFixed(2); const s = $(`[data-inp="gtR"][data-i="${j}"]`); if (s && j !== i) s.value = v; });
+  drawGearChart(); if (type === 'change') { gtSave(); rerender(); }
+};
+ACTIONS.gtPre = d => {
+  const T = tuneTarget(TSEL); if (!T) return;
+  const base = gtBase(T), E = base.E, n = E.ratios.length;
+  if (d.v === 'serie') { if (S.gtune) delete S.gtune[TSEL]; GTD = null; rerender(); toast('Werks-Übersetzung wieder drin.', 'good'); return; }
+  const k = d.v === 'short' ? 1.14 : 0.86, sp = d.v === 'short' ? 0.92 : 1.06;
+  GTD = { id: TSEL, fin: +clamp(E.final * k, E.isEV ? 4 : 2.2, E.isEV ? 12 : 6.2).toFixed(2), r: E.ratios.map((r, i) => +(r * Math.pow(sp, i / Math.max(1, n - 1))).toFixed(2)) };
+  gtSave(); rerender();
+};
+ACTIONS.gtOpt = d => {
+  const T = tuneTarget(TSEL); if (!T) return;
+  toast('Rechne die beste Übersetzung aus …', 'good', 1500);
+  setTimeout(() => {
+    const base = gtBase(T), E = base.E, n = E.ratios.length, k = d.v, ev = E.isEV;
+    const gn0 = E.ratios[n - 1];
+    const make = (g1, gn) => ev ? E.ratios : Array.from({ length: n }, (_, i) => +(g1 * Math.pow(gn / g1, i / Math.max(1, n - 1))).toFixed(3));
+    let best = null;
+    const tryIt = (fin, g1, gn) => { const r = make(g1, gn), c = gtCar(base, fin, r), t = gtTime(c, k); if (!best || t < best.t) best = { t, fin, g1, gn }; };
+    const fins = []; for (let f = ev ? 4 : 2.4; f <= (ev ? 12 : 6); f += ev ? 0.5 : 0.2) fins.push(+f.toFixed(2));
+    const g1s = ev ? [1] : [2.2, 2.6, 3.0, 3.4, 3.8, 4.3], gns = ev ? [1] : [gn0 * 0.85, gn0, gn0 * 1.15];
+    for (const f of fins) for (const g1 of g1s) for (const gn of gns) tryIt(f, g1, gn);
+    const b0 = best; for (let df = -0.15; df <= 0.151; df += 0.05) for (const dg of ev ? [0] : [-0.2, 0, 0.2]) tryIt(+(b0.fin + df).toFixed(2), b0.g1 + dg, b0.gn);
+    GTD = { id: TSEL, fin: +best.fin.toFixed(2), r: ev ? E.ratios.slice() : make(best.g1, best.gn).map(x => +x.toFixed(2)) };
+    gtSave(); rerender();
+    const was = gtTime(base, k);
+    toast(`${ico('wrench')} Optimal für ${distOf(k).short}: ${best.t.toFixed(3)} s (Werk ${was.toFixed(3)} s)`, 'good', 4500);
+  }, 30);
+};
+{
+  const R0 = TABS.tuning.render, tick0 = TABS.tuning.tick;
+  TABS.tuning.render = function (el) {
+    R0.call(this, el);
+    const T = tuneTarget(TSEL); if (!T) return;
+    if (GTD && GTD.id !== TSEL) GTD = null;
+    const cols = el.querySelectorAll('.row > .col'); const right = cols[cols.length - 1];
+    if (right) right.insertAdjacentHTML('beforeend', gtPanelHTML(T));
+    drawGearChart();
+  };
+  TABS.tuning.tick = function (dt, t) { tick0.call(this, dt, t); };
+}
+
+// ---------- Styles ----------
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `
+  #race .gdelta{position:absolute;left:50%;top:3.5%;transform:translateX(-50%);z-index:3;pointer-events:none;opacity:0;transition:opacity .25s;
+    font:800 clamp(10px,1.6vw,15px)/1 system-ui,-apple-system,'Segoe UI',sans-serif;color:#e8f6ff;padding:5px 12px;border-radius:999px;
+    background:rgba(10,20,40,.62);border:1px solid rgba(115,239,247,.45);box-shadow:0 2px 10px rgba(0,0,0,.35);backdrop-filter:blur(3px);white-space:nowrap;font-variant-numeric:tabular-nums}
+  #race .gdelta i{font-style:normal;font-size:.7em;letter-spacing:1.5px;color:#73eff7;margin-right:6px}
+  #race .gdelta.vis{opacity:1} #race .gdelta.fast{color:#a7f070;border-color:rgba(167,240,112,.6)} #race .gdelta.slow{color:#ff8a8a;border-color:rgba(255,120,120,.55)}
+  #race .gsplit{position:absolute;left:50%;top:13%;transform:translateX(-50%);z-index:3;pointer-events:none;opacity:0;display:flex;gap:10px;align-items:baseline;
+    font:800 clamp(12px,2.2vw,22px)/1 system-ui,-apple-system,'Segoe UI',sans-serif;padding:7px 16px;border-radius:10px;background:rgba(8,12,24,.72);white-space:nowrap;font-variant-numeric:tabular-nums;transition:opacity .35s}
+  #race .gsplit span{font-size:.55em;letter-spacing:2px;color:#94b0c2} #race .gsplit.vis{opacity:1}
+  #race .gsplit.fast b{color:#a7f070;text-shadow:0 0 12px rgba(167,240,112,.6)} #race .gsplit.slow b{color:#ff6a6a;text-shadow:0 0 12px rgba(255,90,90,.55)}
+  #race .gsplit.pop{animation:gsPop .35s cubic-bezier(.2,1.6,.4,1)} @keyframes gsPop{0%{transform:translateX(-50%) scale(.6)}100%{transform:translateX(-50%) scale(1)}}
+  .gsplits table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:2px 0 6px} .gsplits td,.gsplits th{padding:2px 6px;text-align:right;font-size:12px}
+  .gsplits td:first-child{text-align:left;color:var(--muted,#94b0c2)} .gsplits th{color:#94b0c2;font-weight:600}
+  #race .rctl .rbtn.nos::after{content:'';position:absolute;left:14%;right:14%;bottom:9%;height:4px;border-radius:3px;
+    background:linear-gradient(90deg,#9ff6ff 0,#41a6f6 var(--nf,100%),rgba(255,255,255,.14) var(--nf,100%));box-shadow:0 0 6px rgba(115,239,247,.5)}
+  #race .rctl .rbtn.nos.empty{filter:grayscale(.9) brightness(.7)}
+  .wk2 .wk-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .wk2 .wk-tab{flex:1 1 140px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:7px 10px;border-radius:10px;cursor:pointer;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:inherit;font:inherit;text-align:left}
+  .wk2 .wk-tab span{font-size:11px;opacity:.7} .wk2 .wk-tab.on{background:rgba(255,205,117,.14);border-color:var(--yellow,#ffcd75)}
+  .wk2 .wk-board{margin-top:6px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+  .wk2 .wk-row{display:flex;gap:8px;align-items:center;padding:4px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+  .wk2 .wk-row:nth-child(odd){background:rgba(255,255,255,.03)} .wk2 .wk-row.me{background:rgba(115,239,247,.16);font-weight:800}
+  .wk2 .wk-pos{width:22px;text-align:right;opacity:.75} .wk2 .wk-n{flex:1} .wk2 .wk-n small{opacity:.55;font-weight:400;margin-left:4px} .wk2 .wk-t{font-weight:700}
+  .wk2 .wk-row.p1 .wk-pos{color:#ffd54a;opacity:1} .wk2 .wk-row.p2 .wk-pos{color:#d8dce4;opacity:1} .wk2 .wk-row.p3 .wk-pos{color:#e0a070;opacity:1}
+  .wk2 .wk-gap{text-align:center;opacity:.5;font-size:11px;line-height:1}
+  .gtune .gtcv{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:8px}
+  @media (orientation:landscape) and (max-height:520px){ .gtune .gtcv{max-width:400px} }
+  .gtune .gt-sl{display:flex;align-items:center;gap:8px;margin:3px 0} .gtune .gt-sl input{flex:1;accent-color:#ffcd75}
+  .gtune .gt-l{width:62px;font-size:12px;font-weight:700} .gtune .gt-v{width:38px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}`;
+  document.head.appendChild(st);
+})();
 /* =============================================================================
    Teil 12: Start, Hauptschleife, Autospeichern
    ============================================================================= */

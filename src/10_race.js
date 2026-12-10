@@ -729,13 +729,13 @@ function drawRaceCar(ctx, who, v, frontX, groundY) {
   // Abgasflammen (Schalten) & NOS
   const ex = x0 + s.exhaust.x, ey = y0 + s.exhaust.y + (v.zR || 0);
   const fl = who === 'p' ? R.flame.p : R.flame.o;
-  if (fl > 0 || (v.limiterT > 0.05 && Math.random() > 0.6)) {
-    const len = 4 + Math.round(Math.random() * 5);
-    for (let i = 0; i < len; i++) { ctx.fillStyle = i < 2 ? '#fff4c0' : i < 4 ? '#ffcd75' : '#ef7d57'; ctx.fillRect(ex - i, ey - (i > 2 ? (Math.random() > 0.5 ? 1 : 0) : 0), 1, i < 3 ? 2 : 1); }
+  const fk = typeof flameK === 'function' ? flameK(who, fl) : 1;                         // 0 = nie (E-Auto, Serienauspuff, wenig Leistung) … 1 = starker Motor mit offenem Auspuff
+  if (fk > 0 && ((fl > 0 && R._flS[who]) || (v.limiterT > 0.05 && Math.random() < 0.22 * fk))) {
+    const len = fl > 0 ? 3 + 5.5 * fk * Math.min(1, fl / 0.1) : 2.5 + 3 * fk * Math.random();
+    if (typeof drawExhaustFlame === 'function') drawExhaustFlame(ctx, ex, ey, len, 'fire');
   }
   if (v.nosT > 0) {
-    const len = 10 + Math.round(Math.random() * 8);
-    for (let i = 0; i < len; i++) { ctx.fillStyle = i < 3 ? '#ffffff' : i < 8 ? '#73eff7' : '#3b5dc9'; ctx.fillRect(ex - i, ey - 1 + Math.round(Math.random() * 1.2), 1, i < 6 ? 3 : 2); }
+    if (typeof drawExhaustFlame === 'function') drawExhaustFlame(ctx, ex, ey, 6 + Math.random() * 3, 'nos');
     // Geschwindigkeitslinien
     if (who === 'p') for (let i = 0; i < 6; i++) { ctx.fillStyle = 'rgba(244,244,244,0.5)'; ctx.fillRect(Math.round(Math.random() * RW_), 60 + Math.round(Math.random() * 60), 14, 1); }
   }
@@ -933,7 +933,7 @@ function drawHUD(ctx) {
   // Zahlen in den Instrumenten
   cxText(ctx, String(Math.round(rpm / 10) * 10), HUD_RPM.x, cy + 9, lim ? '#ff4b55' : zone ? '#a7f070' : '#e8ecf2', 1, 'c');
   cxText(ctx, String(Math.round(kmh)), HUD_SPD.x, cy + 9, '#73eff7', 1, 'c');
-  if (E.lag) cxText(ctx, (v.boost * (E.indMul - 1) * 2.2).toFixed(1) + ' BAR', HUD_RPM.x, cy - 8, v.boost > 0.5 ? '#73eff7' : '#566c86', 1, 'c');
+  if (E.lag) cxText(ctx, (v.boost * (E.indMul - 1) * 2.2).toFixed(1) + ' BAR', 124, y0 - 6, v.boost > 0.5 ? '#73eff7' : '#94b0c2', 1, 'r', '#000');   // links neben den Schaltlichtern
   // Schaltlichter über den Instrumenten
   for (let i = 0; i < 10; i++) {
     const on = u >= 0.7 + i * (SHIFT_PERFECT - 0.7) / 10;
@@ -950,7 +950,8 @@ function drawHUD(ctx) {
   else if (v.launched || R.p.et) cxText(ctx, (R.p.et || el).toFixed(2) + ' S', 216, y0 + 4, '#a7f070', 1, 'l', '#000');
   // NOS nur, wenn eingebaut
   if (c.nos) {
-    const fill = v.nosUsed ? clamp(v.nosT / c.nos.dur, 0, 1) : 1;
+    const fill = typeof nosFill === 'function' ? nosFill(v) : v.nosUsed ? clamp(v.nosT / c.nos.dur, 0, 1) : 1;
+    { const nb = $('#rb-nos'); if (nb && nb._f !== Math.round(fill * 40)) { nb._f = Math.round(fill * 40); nb.style.setProperty('--nf', (fill * 100).toFixed(0) + '%'); nb.classList.toggle('empty', fill <= 0); } }
     ctx.fillStyle = '#05060c'; ctx.fillRect(216, y0 + 13, 26, 5);
     ctx.fillStyle = v.nosT > 0 ? (Math.floor(R.t * 10) % 2 ? '#73eff7' : '#3b5dc9') : '#3b5dc9'; ctx.fillRect(217, y0 + 14, Math.round(fill * 24), 3);
     cxText(ctx, 'NOS', 245, y0 + 13, fill > 0 ? '#73eff7' : '#566c86', 1, 'l');

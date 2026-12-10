@@ -9,7 +9,8 @@ const REAL_BODY_W = {
   gti: 800, e30: 1050, evo: 1250, f100: 1550, rx7: 1100, z240: 950, supra: 1300, r34: 1350, s911: 1250, c6: 1300, fordgt: 1300,
   agera: 1250, chiron: 1700, muscle60: 1350, kei: 700, rally: 1050, van90: 1350,
   kugel: 700, mignon: 560, kasten: 2100, pony: 1200, brawler: 1400, dmx: 1100, strato: 850, classico: 880, fluegel: 1150,
-  gt6: 1280, zx8: 1420, contessa: 1250, mirabella: 950, quaranta: 900, rossastra: 1300, avventura: 1350, fenice: 1050, uno: 960
+  gt6: 1280, zx8: 1420, contessa: 1250, mirabella: 950, quaranta: 900, rossastra: 1300, avventura: 1350, fenice: 1050, uno: 960,
+  hachi: 820, raijin: 1150, kaiju: 1480, mamba: 1180, albion: 900
 };
 for (const [k, w] of Object.entries(REAL_BODY_W)) if (BODIES[k]) BODIES[k].w = w;
 // Luftwiderstand inkl. Kühlluft, Räder und Spiegel (echte Autos verlieren bei Tempo mehr als die reine cW-Fläche)

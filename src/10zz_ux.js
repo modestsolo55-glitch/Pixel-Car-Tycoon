@@ -175,7 +175,7 @@ ACTIONS.nsGo = d => {
 };
 
 // ---------- 8) Legenden im Spiel: Verkehr, Premium-Autos ----------
-TRAFFIC_IDS.push('gt6', 'kugel', 'mignon', 'kasten', 'pony', 'brawler', 'dmx', 'classico', 'contessa');
+TRAFFIC_IDS.push('gt6', 'hachi', 'kaiju', 'kugel', 'mignon', 'kasten', 'pony', 'brawler', 'dmx', 'classico', 'contessa');
 PREMIUM_CARS.push(
   { id: 'pc_dmx', name: 'Chronos DMX Zeitreise', price: 500, desc: 'Edelstahl-Flügeltürer mit Neon-Unterboden – wie aus der Zukunft.',
     design: oppDesign('sport', 'dmx', '#c8ccd4', '#73eff7', { paint: 'satin', rim: 'steel', rimColor: '#c8ccd4', tire: 4, glow: '#73eff7' }), engine: oppEngine('v6', 2.9, 'turbo', 'alu', 5) },
@@ -187,7 +187,7 @@ PREMIUM_CARS.push(
 
 // ---------- 9) Garage: „Legende nachbauen“ ----------
 function legendRowHTML() {
-  const ids = ['zx8', 'gt6', 'contessa', 'quaranta', 'avventura', 'fenice', 'rossastra', 'mirabella', 'uno', 'classico', 'fluegel', 'dmx', 'pony', 'brawler', 'strato', 'kasten', 'kugel', 'mignon'].filter(id => LEGEND_BODIES[id]);
+  const ids = ['zx8', 'gt6', 'kaiju', 'albion', 'raijin', 'mamba', 'hachi', 'contessa', 'quaranta', 'avventura', 'fenice', 'rossastra', 'mirabella', 'uno', 'classico', 'fluegel', 'dmx', 'pony', 'brawler', 'strato', 'kasten', 'kugel', 'mignon'].filter(id => LEGEND_BODIES[id]);
   const n = ids.filter(id => bodyUnlocked(id) && has(CLASSES[BODIES[id].cls].tech)).length;
   return `<h3 class="title" style="margin-top:4px">${ico('trophy')} Legende nachbauen <span class="hint" style="margin:0">${n}/${ids.length} freigeschaltet</span></h3>
     <div class="hint" style="margin:0 4px 8px">Ikonische Autos als eigene Versionen – antippen, und du startest ein neues Modell mit der berühmten Form und dem typischen Look.</div>
@@ -198,7 +198,7 @@ function legendRowHTML() {
         <img ${carThumbLazy(d, S.company)} alt=""><b>${esc(B.name)}</b><small>${CLASSES[B.cls].name}${ok ? '' : ' · ' + ico('lock') + ' gesperrt'}</small></button>`;
     }).join('')}</div>`;
 }
-const LEGEND_ENGINE = { gt6: ['v8'], zx8: ['v8'], contessa: ['v12'], mirabella: ['v12'], avventura: ['v12', 'v16'], fenice: ['v12', 'v16'], uno: ['v12'], rossastra: ['v12', 'flat6'], classico: ['v12'],
+const LEGEND_ENGINE = { gt6: ['v8'], zx8: ['v8'], hachi: ['i4'], raijin: ['v6'], kaiju: ['v6'], mamba: ['v10', 'v8'], albion: ['v12'], contessa: ['v12'], mirabella: ['v12'], avventura: ['v12', 'v16'], fenice: ['v12', 'v16'], uno: ['v12'], rossastra: ['v12', 'flat6'], classico: ['v12'],
   quaranta: ['v8'], pony: ['v8'], brawler: ['v8'], kasten: ['v8'], fluegel: ['i6'], dmx: ['v6'], strato: ['v6'], kugel: ['flat6', 'i4'], mignon: ['i4', 'i3'] };
 ACTIONS.glegend = d => {
   const B = BODIES[d.v]; if (!B) return;
