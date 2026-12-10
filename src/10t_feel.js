@@ -242,10 +242,12 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 22;
+const NEWS_VER = 23;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Prüfstand: selbst Gas geben', 'In der Tuning-Werkstatt gibt es jetzt ein Gaspedal unten rechts (oder Leertaste): drücken = hochdrehen bis zum Begrenzer, loslassen = zurück in den Leerlauf. Die Leistungskurve zeichnet sich dabei so weit, wie du gedreht hast – mit echtem Motorklang.')}
+    ${li('Libertad ZX8 neu', 'Der ZX8 wurde nach deiner Vorlage neu vermessen und gezeichnet: Dachlinie, Fenster, grosser Seiteneinlass, flache Front, Heck mit kleinem Flügel – jetzt in Silber.')}
     ${li('Auspuff im Tuning', 'Neues Tuningteil Auspuffanlage: Sport, Rennauspuff oder Straight Pipe – man hört den Unterschied (Serie gedämpft, Straight Pipe brutal laut). Der Prüfstand spielt jetzt den echten Motorklang. Im Soundtest kannst du den Auspuff wählen.')}
     ${li('Begrenzer & Flammen', 'Am Begrenzer stottert der Motor hart und die Nadel flattert, beim Schalten setzt die Zündung kurz aus. Kleine Pixel-Flammen gibt es nur bei starken Autos mit offenem Auspuff – nicht beim Serienauspuff und nie bei E-Autos.')}
     ${li('Geist-Rennen', 'Dein Geist fährt als blaues Hologramm mit. Oben siehst du live, wie weit du vorne oder hinten bist, an jedem Messpunkt die Zwischenzeit (grün schneller, rot langsamer) und im Ergebnis die ganze Tabelle.')}

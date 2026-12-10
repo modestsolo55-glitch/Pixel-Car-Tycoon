@@ -709,3 +709,124 @@ ACTIONS.gtOpt = d => {
   .gtune .gt-l{width:62px;font-size:12px;font-weight:700} .gtune .gt-v{width:38px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}`;
   document.head.appendChild(st);
 })();
+
+// ---------- 7) Prüfstand zum Selbst-Gasgeben: Gaspedal unten rechts, Kurve zeichnet sich beim Hochdrehen ----------
+let MD = null;                                     // { key, car, eng, rpm, thr, held, used, V, tq[], pw[], peakPS, peakNM, lim }
+const MD_N = 104;
+function mdKey() { const T = tuneTarget(TSEL); if (!T) return ''; return TSEL + '|' + JSON.stringify(T.obj.tune || {}) + '|' + JSON.stringify(gtOf(TSEL) || 0); }
+function mdStopSound() { if (MD && MD.V) { const V = MD.V; MD.V = null; try { V.out.gain.setTargetAtTime(0, AUD.currentTime, 0.1); setTimeout(() => V.nodes.forEach(n => { try { n.stop(); } catch (e) { /* egal */ } }), 400); } catch (e) { /* egal */ } } }
+function mdEnsure() {
+  const key = mdKey(); if (!key) return null;
+  if (MD && MD.key === key) return MD;
+  mdStopSound();
+  const T = tuneTarget(TSEL), tt = applyTune(T.design, T.engine, T.obj.tune), car = computeCar(tt.d, tt.e);
+  MD = { key, car, eng: tt.e, design: tt.d, rpm: car.E.isEV ? 0 : car.E.idle, thr: 0, held: false, used: false, V: null, tq: new Float32Array(MD_N), pw: new Float32Array(MD_N), peakPS: 0, peakNM: 0, lim: 0 };
+  return MD;
+}
+function mdPress(on) {
+  const M = mdEnsure(); if (!M) return;
+  M.held = on;
+  if (on) {
+    M.used = true; DYNO = null;                                       // automatischen Lauf beenden, jetzt fährst du
+    if (!M.V && SFX.on) { try { AUD = AUD || new (window.AudioContext || window.webkitAudioContext)(); if (AUD.state === 'suspended') AUD.resume(); M.V = makeVoice(M.car.E, M.eng, 0.085, 0); if (M.V && typeof engineGrit === 'function') engineGrit(M.V); } catch (e) { M.V = null; } }
+  }
+  const b = $('#dynogas'); if (b) b.classList.toggle('on', on);
+}
+function mdStep(dt) {
+  const M = MD; if (!M || !M.used) return;
+  const E = M.car.E, idle = E.isEV ? 0 : E.idle;
+  M.thr += ((M.held ? 1 : 0) - M.thr) * clamp(dt * (M.held ? 14 : 20), 0, 1);
+  const target = idle + M.thr * (E.red - idle);
+  M.rpm = lerp(M.rpm, target, clamp(dt * (target > M.rpm ? (E.isEV ? 2.2 : 1.6) : 2.4), 0, 1));     // unter Last auf den Rollen etwas träger als im Leerlauf
+  if (!E.isEV && M.rpm < idle) M.rpm = idle + Math.random() * 15;
+  M.lim = 0;
+  if (M.held && M.rpm >= E.red * 0.985) { M.lim = 1; M.rpm = E.red * (0.962 + 0.038 * Math.abs(Math.cos(performance.now() / 1000 * 52))); }
+  // Messung: nur unter Last (Gas ≥ 90 %) zählt für die Kurve
+  if (M.thr > 0.9 && M.rpm > (E.isEV ? 200 : idle * 1.05)) {
+    const i = clamp(Math.round(M.rpm / E.red * (MD_N - 1)), 0, MD_N - 1), tq = E.torque(M.rpm), ps = tq * M.rpm * Math.PI / 30 / 735.5;
+    M.tq[i] = Math.max(M.tq[i], tq); M.pw[i] = Math.max(M.pw[i], ps); M.peakPS = Math.max(M.peakPS, ps); M.peakNM = Math.max(M.peakNM, tq);
+    if (M.rpm > E.red * 0.95 && !M.marked) { M.marked = true; const T = tuneTarget(TSEL); if (T) { T.obj.dyno = M.car.ps; if (T.engine) dynoMark(engKey(T.engine)); dynoMark(engKey(M.eng)); if (M.car.engKey) dynoMark(M.car.engKey); } }
+  }
+  if (M.V && AUD) voiceUpdate(M.V, { c: { E }, rpm: M.rpm, limiterT: M.lim ? 0.05 : 0, launched: true }, M.held ? Math.max(0.15, M.thr) : 0.05, !SFX.on || curTab !== 'tuning', AUD.currentTime);
+}
+function drawDynoManual(ctx, T, t) {
+  const M = MD, W = 320, E = M.car.E, u = M.rpm / E.red, active = M.thr > 0.1;
+  ctx.drawImage(dynoBackground(), 0, 0);
+  const name = (S.company + ' TUNING').toUpperCase().slice(0, 26), on = !(Math.sin(t * 13) > 0.93);
+  ctx.save(); ctx.globalAlpha = on ? 0.35 : 0.1; ctx.fillStyle = '#ff4bd0'; ctx.fillRect(W / 2 - textW(name, 2) / 2 - 6, 6, textW(name, 2) + 12, 16); ctx.restore();
+  cxText(ctx, name, W / 2, 9, on ? '#ffd0f4' : '#8a4a7a', 2, 'c');
+  M.ang = (M.ang || 0) + (M.rpm / E.red) * 0.9;
+  const s = renderCar(M.design, { angle: M.ang % (Math.PI * 2), lights: true, exh: M.eng.exh, brand: S.company });
+  const shake = Math.round((Math.random() - 0.5) * 2 * u * (active ? 1 : 0.3));
+  const K = 1.5, x0 = Math.round(200 - s.W * K / 2), y0 = Math.round(128 - s.gy * K) + shake;
+  ctx.fillStyle = '#22263a'; ctx.fillRect(x0 + s.ox * K - 12, 126, s.L * K + 24, 8); ctx.fillStyle = '#ffcd75'; for (let x = x0 + s.ox * K - 12; x < x0 + (s.ox + s.L) * K + 12; x += 8) ctx.fillRect(x, 126, 4, 1);
+  for (const w of s.wheels) for (const dx of [-4, 4]) { ctxDisc(ctx, x0 + w.x * K + dx, 130, 3, '#5a5e68'); ctx.fillStyle = '#c8ccd4'; ctx.fillRect(x0 + w.x * K + dx - 1, 129, 1, 1); }
+  ctx.drawImage(s.cv, x0, y0, s.W * K, s.H * K);
+  // Flammen am Begrenzer bzw. beim Gaswegnehmen (nur starke Autos mit offenem Auspuff)
+  const ex = x0 + s.exhaust.x * K, ey = y0 + s.exhaust.y * K, X = EXH_LVL[M.eng.exh] != null ? EXH_LVL[M.eng.exh] : 1, pw = M.car.ps / (M.car.weight / 1000);
+  const fk = E.isEV || !X ? 0 : clamp([0, 0.45, 0.8, 1][X] * clamp((pw - 140) / 260, 0, 1) + (E.lag ? 0.15 : 0), 0, 1);
+  if (fk > 0 && ((M.lim && Math.random() < 0.3 * fk) || (!M.held && M.rpm > E.red * 0.6 && Math.random() < 0.12 * fk))) drawExhaustFlame(ctx, ex, ey, (3 + 4 * fk * Math.random()) * K, 'fire');
+  // Ventilator
+  const fx = Math.min(W - 14, x0 + (s.ox + s.L) * K + 18), fy = 104;
+  ctxDisc(ctx, fx, fy, 13, '#14151c'); ctxDisc(ctx, fx, fy, 11, '#2a2b33');
+  const fa = t * (2 + 23 * u);
+  for (let i = 0; i < 5; i++) for (let r = 2; r < 10; r += 0.5) { const a = fa + i * 1.2566 + r * 0.08; ctx.fillStyle = '#5a5e68'; ctx.fillRect(Math.round(fx + Math.cos(a) * r), Math.round(fy + Math.sin(a) * r), 1, 1); }
+  ctx.fillStyle = '#3a3e48'; ctx.fillRect(fx - 2, fy + 12, 4, 10);
+  // Monitor: gemessene Kurve (nur was du wirklich gefahren bist) + Drehzahl-Zeiger
+  const mx = 8, my = 34, mw = 104, mh = 58;
+  ctx.fillStyle = '#0d0f1a'; ctx.fillRect(mx - 2, my - 2, mw + 4, mh + 4); ctx.fillStyle = '#05060c'; ctx.fillRect(mx, my, mw, mh);
+  for (let x = 0; x < mw; x += 13) { ctx.fillStyle = '#14182a'; ctx.fillRect(mx + x, my, 1, mh); }
+  const pMax = Math.max(1, M.car.ps * 1.02), tMax = Math.max(1, M.car.nm * 1.02);
+  for (let i = 0; i < MD_N; i++) {
+    if (M.tq[i]) { ctx.fillStyle = '#ef7d57'; ctx.fillRect(mx + i, Math.round(my + mh - 4 - M.tq[i] / tMax * (mh - 14)), 1, 2); }
+    if (M.pw[i]) { ctx.fillStyle = '#ffcd75'; ctx.fillRect(mx + i, Math.round(my + mh - 4 - M.pw[i] / pMax * (mh - 14)), 1, 2); }
+  }
+  const px = mx + Math.round(clamp(u, 0, 1) * (mw - 1)); ctx.fillStyle = M.lim ? '#ff4b55' : '#73eff7'; ctx.fillRect(px, my, 1, mh);
+  const psNow = Math.round(E.torque(Math.max(1, M.rpm)) * M.rpm * Math.PI / 30 / 735.5 * M.thr);
+  cxText(ctx, psNow + ' PS', mx + mw - 3, my + 3, '#a7f070', 1, 'r');
+  cxText(ctx, Math.round(M.rpm / 10) * 10 + ' U/MIN', mx + 3, my + 3, M.lim ? '#ff4b55' : '#73eff7');
+  cxText(ctx, 'NM', mx + 3, my + mh - 9, '#ef7d57'); cxText(ctx, 'PS', mx + 17, my + mh - 9, '#ffcd75');
+  // Spitzenwerte
+  if (M.peakPS > 0) {
+    cxText(ctx, Math.round(M.peakPS) + ' PS', W / 2 + 4, 40, '#ffcd75', 3, 'c', '#000');
+    cxText(ctx, Math.round(M.peakNM) + ' NM', W / 2 + 4, 62, '#ef7d57', 2, 'c', '#000');
+    if (M.marked) cxText(ctx, 'GEMESSEN BIS ZUM BEGRENZER', W / 2 + 4, 78, '#a7f070', 1, 'c', '#000');
+  } else cxText(ctx, 'GAS GEBEN!', W / 2 + 4, 44, '#ffcd75', 2, 'c', '#000');
+  if (M.lim) { ctx.fillStyle = 'rgba(255,60,60,' + (0.06 + Math.random() * 0.08).toFixed(2) + ')'; ctx.fillRect(0, 0, W, 150); }
+}
+{
+  const _dd = drawDyno;
+  drawDyno = function (ctx, T, t) {
+    const autoRun = DYNO && performance.now() - DYNO.t0 < 4300;
+    if (!autoRun && MD && MD.used && MD.key === mdKey()) return drawDynoManual(ctx, T, t);
+    return _dd(ctx, T, t);
+  };
+  const _tdy = ACTIONS.tdyno;
+  ACTIONS.tdyno = d => { if (MD) { MD.used = false; MD.held = false; mdStopSound(); } _tdy(d); };
+  const R0 = TABS.tuning.render, tick0 = TABS.tuning.tick;
+  TABS.tuning.render = function (el) {
+    R0.call(this, el);
+    const cv = $('#dynocv'); if (!cv) return;
+    const box = cv.parentElement; box.style.position = 'relative';
+    box.insertAdjacentHTML('beforeend', `<button class="dpedal" id="dynogas" aria-label="Gas" title="Gas (halten) – Leertaste"><span>GAS</span></button>`);
+    const b = $('#dynogas'); b.style.setProperty('--ped', `url(${pedalURL('gas')})`);
+    const on = e => { e.preventDefault(); mdPress(true); }, off = e => { e.preventDefault(); mdPress(false); };
+    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    if (MD && MD.held) b.classList.add('on');
+  };
+  let last = performance.now();
+  TABS.tuning.tick = function (dt, t) { const n = performance.now(), d = clamp((n - last) / 1000, 0, 0.05); last = n; mdStep(d); tick0.call(this, dt, t); };
+  // Tab verlassen → Motor aus
+  setInterval(() => { if (MD && MD.V && (curTab !== 'tuning' || RACE)) { MD.held = false; mdStopSound(); } }, 300);
+  window.addEventListener('keydown', e => { if (e.key === ' ' && curTab === 'tuning' && !RACE && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) { e.preventDefault(); if (!e.repeat) mdPress(true); } });
+  window.addEventListener('keyup', e => { if (e.key === ' ' && curTab === 'tuning' && MD && MD.held) { e.preventDefault(); mdPress(false); } });
+}
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `.dpedal{position:absolute;right:1.5%;bottom:4%;width:9%;height:50%;min-width:44px;border:0;cursor:pointer;touch-action:none;background:var(--ped) center bottom/contain no-repeat;
+    filter:drop-shadow(0 6px 8px rgba(0,0,0,.55));transition:transform .06s,filter .06s;-webkit-tap-highlight-color:transparent;padding:0}
+  .dpedal span{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);font:800 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1px;color:#fff;background:rgba(8,10,16,.72);border-radius:8px;padding:3px 6px;pointer-events:none}
+  .dpedal.on{transform:perspective(320px) rotateX(26deg) scaleY(.94);filter:brightness(.82) drop-shadow(0 3px 4px rgba(0,0,0,.6))}`;
+  document.head.appendChild(st);
+})();
