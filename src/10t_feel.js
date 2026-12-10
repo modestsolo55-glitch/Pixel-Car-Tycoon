@@ -242,10 +242,11 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 20;
+const NEWS_VER = 21;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Neuer Motorklang', 'Motoren klingen jetzt aus echten Zündpulsen statt Synthesizer-Tönen: jeder Zylinder ein eigener Auspuffstoss mit Resonanz. Der V8 blubbert mit echter ungleichmässiger Zündfolge über zwei Zylinderbänke und unruhigem Leerlauf, unter Last wird er rau und aggressiv, im Schiebebetrieb knallt er. Jeder Motortyp hat seinen eigenen Charakter.')}
     ${li('Zwei neue Legenden', '<b>Libertad GT6</b> – der V8-Frontmotor-Sportwagen mit Targa-Dach (Form der 6. Generation des amerikanischen Klassikers), und <b>Libertad ZX8</b> – das Mittelmotor-Hypercar mit riesigem Seiteneinlass, Carbon und Heckflügel. Garage → Legende nachbauen (ganz vorne).')}
     ${li('Neuer Look überall', 'Menüs, Knöpfe, Karten und Fenster im modernen Stil mit klarer Schrift. Im Designer bleibt die linke Seite stehen, nur die Teile-Auswahl scrollt.')}
     ${li('Rennen: Meldungen & Ergebnis', 'Meldungen wie „PERFEKTER START“ erscheinen als saubere Einblendung. Das Ergebnis zeigt dich und den Gegner Wert für Wert (Reaktion, 1/8, Ziel, Endtempo), Geld und XP zählen hoch.')}

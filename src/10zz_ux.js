@@ -362,3 +362,109 @@ for (const T of LEAGUE_TIERS) { T.prize = Math.round(T.prize * ECON_K); T.sponso
 for (const b of BOSSES.concat(typeof WM !== 'undefined' ? WM : [])) { if (b.prize) b.prize = Math.round(b.prize * ECON_K); if (b.fee) b.fee = Math.round(b.fee * ECON_K); }
 for (const G of GOALS) if (G.r && G.r.money) G.r.money = Math.round(G.r.money * ECON_K);
 if (typeof CRATE_ENGINES !== 'undefined') for (const C of CRATE_ENGINES) if (C.price) C.price = Math.round(C.price * ECON_K);
+
+// ---------- 18) Neuer Motorklang: echte Zündpulse statt Synthesizer-Töne ----------
+// Ein kompletter Arbeitszyklus (720° Kurbelwinkel) wird aus einzelnen Zündpulsen gebaut: Druckstoss, Auspuff-
+// Resonanz, Verbrennungsrauschen. Zündabstände und Zylinderbänke wie beim echten Motor (V8 Cross-Plane mit
+// Zündfolge 1-8-4-3-6-5-7-2 → das typische ungleichmässige Blubbern). Abgespielt mit der aktuellen Drehzahl,
+// dazu Verzerrung (Aggressivität), Ansaugrauschen und feste Auspuff-Resonanzen.
+const ENG_FIRE = {
+  i3: { ang: [0, 240, 480], bank: [0, 0, 0], res: 260, dec: 2.6, body: 120, agg: 0.8 },
+  i4: { ang: [0, 180, 360, 540], bank: [0, 0, 0, 0], res: 330, dec: 2.0, body: 150, agg: 0.85 },
+  hybrid: { ang: [0, 180, 360, 540], bank: [0, 0, 0, 0], res: 320, dec: 2.0, body: 150, agg: 0.6 },
+  i5: { ang: [0, 144, 288, 432, 576], bank: [0, 0, 0, 0, 0], res: 290, dec: 2.3, body: 130, agg: 0.85 },
+  i6: { ang: [0, 120, 240, 360, 480, 600], bank: [0, 0, 0, 0, 0, 0], res: 340, dec: 1.8, body: 140, agg: 0.75 },
+  flat6: { ang: [0, 120, 240, 360, 480, 600], bank: [0, 1, 0, 1, 0, 1], res: 380, dec: 1.6, body: 160, agg: 0.95 },
+  v6: { ang: [0, 90, 240, 330, 480, 570], bank: [0, 1, 0, 1, 0, 1], res: 280, dec: 2.2, body: 120, agg: 0.9 },
+  v8: { ang: [0, 90, 180, 270, 360, 450, 540, 630], bank: [0, 1, 1, 0, 1, 0, 0, 1], res: 210, dec: 3.6, body: 95, agg: 1.15, lope: 1, bankAsym: 1, amps: [1, 0.66, 0.9, 0.74, 1, 0.62, 0.86, 0.78] },
+  v10: { ang: Array.from({ length: 10 }, (_, i) => i * 72), bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], res: 420, dec: 1.5, body: 170, agg: 0.95 },
+  v12: { ang: Array.from({ length: 12 }, (_, i) => i * 60), bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], res: 480, dec: 1.3, body: 190, agg: 0.8 },
+  w16: { ang: Array.from({ length: 16 }, (_, i) => i * 45), bank: [0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1], res: 240, dec: 2.2, body: 100, agg: 1, bankAsym: 0.6 },
+  v16: { ang: Array.from({ length: 16 }, (_, i) => i * 45), bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], res: 300, dec: 1.9, body: 110, agg: 0.95 },
+  rotary: { ang: [0, 180, 360, 540], bank: [0, 1, 0, 1], res: 520, dec: 0.9, body: 200, agg: 1.1, rasp: 1 }
+};
+const ENG_BASE_RPM = 3000, _engBuf = new Map();
+function engCycleBuffer(type, disp) {
+  const F = ENG_FIRE[type] || ENG_FIRE.i4, key = type + '|' + Math.round((disp || 2) * 2) + '|' + AUD.sampleRate;
+  if (_engBuf.has(key)) return _engBuf.get(key);
+  const sr = AUD.sampleRate, T = 120 / ENG_BASE_RPM, N = Math.round(sr * T), buf = AUD.createBuffer(1, N, sr), d = buf.getChannelData(0);
+  const big = clamp(((disp || 2) - 1.5) / 5, 0, 1);                       // grosser Hubraum = tiefer, länger nachklingend
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const amps = F.amps ? F.amps.slice() : F.ang.map(() => 0.86 + rnd() * 0.18), asym = F.bankAsym || 0;
+  F.ang.forEach((a, i) => {
+    const bk = F.bank[i] || 0, t0 = a / 720 * T + (bk ? 0.00045 + asym * 0.0009 : 0);   // Bank B: längerer Krümmer
+    const fr = F.res * (1 - big * 0.25) * (bk ? 0.92 - asym * 0.1 : 1), dec = F.dec * (1 + big * 0.5) * (bk ? 1 + asym * 0.35 : 1) / 1000, amp = amps[i] * (bk ? 0.84 - asym * 0.1 : 1);
+    for (let n = 0; n < N; n++) {
+      let tt = n / sr - t0; if (tt < 0) tt += T;                                           // Zyklus läuft rund (kein Knacken an der Schleife)
+      if (tt > dec * 7) continue;
+      const env = Math.exp(-tt / dec), kick = tt < 0.0012 ? Math.sin(Math.PI * tt / 0.0012) * 0.9 : 0;
+      d[n] += amp * (kick + env * (Math.sin(2 * Math.PI * fr * tt) * 0.8 + Math.sin(2 * Math.PI * fr * 2.27 * tt + 0.7) * 0.35)
+        + (rnd() * 2 - 1) * Math.exp(-tt / (dec * 0.6)) * (F.rasp ? 0.55 : 0.32));
+    }
+  });
+  let mean = 0; for (let n = 0; n < N; n++) mean += d[n]; mean /= N;
+  let pk = 0; for (let n = 0; n < N; n++) { d[n] -= mean; pk = Math.max(pk, Math.abs(d[n])); }
+  for (let n = 0; n < N; n++) d[n] /= pk || 1;
+  _engBuf.set(key, buf); if (_engBuf.size > 24) _engBuf.delete(_engBuf.keys().next().value);
+  return buf;
+}
+let _engCurve = null;
+const engDriveCurve = () => { if (_engCurve) return _engCurve; const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 3.2) / Math.tanh(3.2); } return (_engCurve = c); };
+{
+  const _mvOld = makeVoice, _vuOld = voiceUpdate;
+  makeVoice = function (car, eng, vol, pan) {
+    if (!AUD || car.isEV) return _mvOld(car, eng, vol, pan);
+    try {
+      const type = ENG_FIRE[car.type] ? car.type : (car.cyl >= 12 ? 'v12' : car.cyl >= 8 ? 'v8' : car.cyl >= 6 ? 'i6' : 'i4');
+      const F = ENG_FIRE[type], V = { cyc: true, ev: false, grit: true, vol, type, cyl: car.cyl || 4, ind: (eng && eng.ind) || 'none', nodes: [], F };
+      V.out = AUD.createGain(); V.out.gain.value = 0;
+      if (AUD.createStereoPanner) { const p = AUD.createStereoPanner(); p.pan.value = pan || 0; V.out.connect(p); p.connect(AUD.destination); } else V.out.connect(AUD.destination);
+      const src = AUD.createBufferSource(); src.buffer = engCycleBuffer(type, car.disp); src.loop = true; src.playbackRate.value = 0.3; V.src = src; V.nodes.push(src);
+      // Auspuff-Klangkörper (feste Resonanzen) + Schärfe
+      const body = AUD.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = F.body; body.Q.value = 1.2; body.gain.value = 9;
+      const bite = AUD.createBiquadFilter(); bite.type = 'peaking'; bite.frequency.value = 1700; bite.Q.value = 0.9; bite.gain.value = 0; V.bite = bite;
+      const lp = AUD.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.8; lp.frequency.value = 1200; V.lp = lp;
+      // zwei Wege: sauber + verzerrt (Aggressivität je nach Gas)
+      const clean = AUD.createGain(); clean.gain.value = 0.55;
+      const pre = AUD.createGain(); pre.gain.value = 1.4; const ws = AUD.createWaveShaper(); ws.curve = engDriveCurve(); ws.oversample = '2x';
+      const dlp = AUD.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 3200; const drive = AUD.createGain(); drive.gain.value = 0; V.drive = drive;
+      src.connect(clean); clean.connect(lp); src.connect(pre); pre.connect(ws); ws.connect(dlp); dlp.connect(drive); drive.connect(lp);
+      lp.connect(body); body.connect(bite); bite.connect(V.out);
+      // Ansaugen / Luftrauschen
+      const ns = AUD.createBufferSource(); ns.buffer = noiseBuffer(); ns.loop = true; const nb = AUD.createBiquadFilter(); nb.type = 'bandpass'; nb.Q.value = 1.4; nb.frequency.value = 900;
+      const ng = AUD.createGain(); ng.gain.value = 0; ns.connect(nb); nb.connect(ng); ng.connect(V.out); ns.start(); V.nodes.push(ns); V.intake = { f: nb, g: ng };
+      // Turbo-Pfeifen / Kompressor-Heulen, Getriebe-Heulen
+      if (/turbo|twin|quad|eturbo|twincharge/.test(V.ind)) { const o = AUD.createOscillator(), g = AUD.createGain(); o.type = 'sine'; g.gain.value = 0; o.connect(g); g.connect(V.out); o.start(); V.nodes.push(o); V.tb = { o, g }; }
+      if (V.ind === 'super' || V.ind === 'twincharge') { const o = AUD.createOscillator(), g = AUD.createGain(), hp = AUD.createBiquadFilter(); o.type = 'sawtooth'; hp.type = 'highpass'; hp.frequency.value = 1400; g.gain.value = 0; o.connect(hp); hp.connect(g); g.connect(V.out); o.start(); V.nodes.push(o); V.sc = { o, g }; }
+      { const o = AUD.createOscillator(), wf = AUD.createBiquadFilter(), g = AUD.createGain(); o.type = 'triangle'; wf.type = 'bandpass'; wf.Q.value = 6; g.gain.value = 0; o.connect(wf); wf.connect(g); g.connect(V.out); o.start(); V.nodes.push(o); V.whine = { o, f: wf, g }; }
+      src.start();
+      return V;
+    } catch (e) { return _mvOld(car, eng, vol, pan); }
+  };
+  const blowOff = () => {
+    try {
+      const s = AUD.createBufferSource(), f = AUD.createBiquadFilter(), g = AUD.createGain(), now = AUD.currentTime;
+      s.buffer = noiseBuffer(); f.type = 'highpass'; f.frequency.value = 1700; g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.13, now + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      s.connect(f); f.connect(g); g.connect(AUD.destination); s.start(now); s.stop(now + 0.4);
+    } catch (e) { /* egal */ }
+  };
+  voiceUpdate = function (V, veh, thr, mute, now) {
+    if (!V || !V.cyc) return _vuOld(V, veh, thr, mute, now);
+    const E = veh.c.E, rpm = Math.max(E.idle ? E.idle * 0.6 : 300, veh.rpm || 0), u = rpm / E.red, F = V.F, v = veh.v || 0;
+    // Drehzahl → Abspieltempo; V8 im Leerlauf mit unruhigem Nockenwellen-„Galopp“
+    const lope = F.lope && u < 0.3 ? 1 + (Math.random() - 0.5) * 0.06 * (1 - u / 0.3) : 1;
+    V.src.playbackRate.setTargetAtTime(rpm / ENG_BASE_RPM * lope, now, 0.02);
+    const load = clamp(thr, 0, 1), over = load < 0.15 && u > 0.35;                           // Schiebebetrieb
+    V.lp.frequency.setTargetAtTime(over ? 700 + u * 900 : 900 + load * 3000 + u * 2600, now, 0.05);
+    V.drive.gain.setTargetAtTime((0.12 + load * 0.95) * F.agg * (over ? 0.35 : 1), now, 0.05);
+    V.bite.gain.setTargetAtTime(load * 5 * F.agg, now, 0.08);
+    V.intake.f.frequency.setTargetAtTime(500 + rpm * 0.35, now, 0.05); V.intake.g.gain.setTargetAtTime(0.05 * load * (0.25 + u), now, 0.06);
+    if (V.tb) { const b = clamp((u - 0.35) * 1.6, 0, 1) * (0.3 + load * 0.7); V.tb.o.frequency.setTargetAtTime(1800 + rpm * 0.55, now, 0.08); V.tb.g.gain.setTargetAtTime(b * 0.05, now, 0.1); }
+    if (V.sc) { V.sc.o.frequency.setTargetAtTime(700 + rpm * 0.8, now, 0.05); V.sc.g.gain.setTargetAtTime(0.03 * (0.3 + load * 0.7) * u, now, 0.08); }
+    const wfq = 260 + v * 30; V.whine.o.frequency.setTargetAtTime(wfq, now, 0.05); V.whine.f.frequency.setTargetAtTime(wfq, now, 0.05); V.whine.g.gain.setTargetAtTime(Math.min(0.04, v * 0.001) * (0.4 + load * 0.6), now, 0.08);
+    V.out.gain.setTargetAtTime(mute ? 0 : V.vol * 1.35 * (0.4 + load * 0.6) * (over ? 0.75 : 1), now, 0.04);
+    const lt = V._lt == null ? load : V._lt; V._lt = load;
+    if (!mute && V.tb && lt > 0.6 && load < 0.25 && (veh.boost || 0) > 0.3) blowOff();
+    if (!mute && over && Math.random() < (F.lope ? 0.09 : 0.05) && typeof popSound === 'function') popSound(0.07 + Math.random() * 0.07, 380 + Math.random() * 520);   // Knallen im Schiebebetrieb
+  };
+}
