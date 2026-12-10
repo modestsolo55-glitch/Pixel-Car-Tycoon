@@ -12854,10 +12854,11 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 23;
+const NEWS_VER = 24;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Motor-Prüfstand zum Selbstfahren', 'Auch der Prüfstand nach dem Entwickeln eines Motors hat jetzt ein Gaspedal (oder Leertaste): halten = hochdrehen, loslassen = Leerlauf. Sobald du einmal bis zum Begrenzer drehst, ist der Motor gemessen.')}
     ${li('Prüfstand: selbst Gas geben', 'In der Tuning-Werkstatt gibt es jetzt ein Gaspedal unten rechts (oder Leertaste): drücken = hochdrehen bis zum Begrenzer, loslassen = zurück in den Leerlauf. Die Leistungskurve zeichnet sich dabei so weit, wie du gedreht hast – mit echtem Motorklang.')}
     ${li('Libertad ZX8 neu', 'Der ZX8 wurde nach deiner Vorlage neu vermessen und gezeichnet: Dachlinie, Fenster, grosser Seiteneinlass, flache Front, Heck mit kleinem Flügel – jetzt in Silber.')}
     ${li('Auspuff im Tuning', 'Neues Tuningteil Auspuffanlage: Sport, Rennauspuff oder Straight Pipe – man hört den Unterschied (Serie gedämpft, Straight Pipe brutal laut). Der Prüfstand spielt jetzt den echten Motorklang. Im Soundtest kannst du den Auspuff wählen.')}
@@ -16734,7 +16735,7 @@ function mdStep(dt) {
   M.lim = 0;
   if (M.held && M.rpm >= E.red * 0.985) { M.lim = 1; M.rpm = E.red * (0.962 + 0.038 * Math.abs(Math.cos(performance.now() / 1000 * 52))); }
   // Messung: nur unter Last (Gas ≥ 90 %) zählt für die Kurve
-  if (M.thr > 0.9 && M.rpm > (E.isEV ? 200 : idle * 1.05)) {
+  if (M.held && M.thr > 0.4 && M.rpm > (E.isEV ? 200 : idle * 1.05)) {
     const i = clamp(Math.round(M.rpm / E.red * (MD_N - 1)), 0, MD_N - 1), tq = E.torque(M.rpm), ps = tq * M.rpm * Math.PI / 30 / 735.5;
     M.tq[i] = Math.max(M.tq[i], tq); M.pw[i] = Math.max(M.pw[i], ps); M.peakPS = Math.max(M.peakPS, ps); M.peakNM = Math.max(M.peakNM, tq);
     if (M.rpm > E.red * 0.95 && !M.marked) { M.marked = true; const T = tuneTarget(TSEL); if (T) { T.obj.dyno = M.car.ps; if (T.engine) dynoMark(engKey(T.engine)); dynoMark(engKey(M.eng)); if (M.car.engKey) dynoMark(M.car.engKey); } }
@@ -16822,6 +16823,76 @@ function drawDynoManual(ctx, T, t) {
   .dpedal.on{transform:perspective(320px) rotateX(26deg) scaleY(.94);filter:brightness(.82) drop-shadow(0 3px 4px rgba(0,0,0,.6))}`;
   document.head.appendChild(st);
 })();
+
+// ---------- 8) Motor-Prüfstand (nach dem Entwickeln) ebenfalls selbst fahren: Gas halten bis zum Begrenzer ----------
+ACTIONS.dynoRun = d => {
+  const e = d.v === 'draft' ? S.engDraft : S.engines.find(x => x.id === d.v); if (!e) return;
+  const c = computeEngine(e), cost = dynoCost(c), key = engKey(e);
+  if (S.money < cost) { toast('Zu wenig Geld für den Prüfstand.', 'bad'); return; }
+  S.money -= cost; updateTopbar(true);
+  openModal(`<h2 class="title">${ico('dyno', 'big')} Prüfstand – ${esc(e.name)}</h2>
+    <div class="panel dark" style="padding:6px;position:relative"><canvas id="dyncv" width="320" height="150" class="cv"></canvas>
+      <button class="dpedal" id="dyngas" aria-label="Gas" title="Gas (halten) – Leertaste"><span>GAS</span></button></div>
+    <div class="flex"><span class="hint" id="dynmsg" style="margin:0">Halte das <b>Gaspedal</b> (oder die Leertaste) und dreh den Motor bis zum Begrenzer – loslassen geht jederzeit.</span><span class="sp"></span><button class="btn gray" data-act="close" id="dynclose" disabled>Weiter</button></div>`);
+  $('#modal').dataset.onclose = 'dynoStop';
+  DYN = { e, c, key, t0: performance.now(), last: performance.now(), raf: 0, done: false, V: null, rpm: 0, thr: 0, held: false, tq: new Float32Array(MD_N), pw: new Float32Array(MD_N), peakPS: 0, peakNM: 0, lim: 0, ang: 0 };
+  try { AUD = AUD || new (window.AudioContext || window.webkitAudioContext)(); if (AUD.state === 'suspended') AUD.resume(); DYN.V = makeVoice(c, e, 0.08, 0); if (DYN.V && typeof engineGrit === 'function') engineGrit(DYN.V); } catch (er) { DYN.V = null; }
+  const b = $('#dyngas'); b.style.setProperty('--ped', `url(${pedalURL('gas')})`);
+  const on = ev => { ev.preventDefault(); if (DYN) { DYN.held = true; b.classList.add('on'); } }, off = ev => { ev.preventDefault(); if (DYN) { DYN.held = false; b.classList.remove('on'); } };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+  b.addEventListener('contextmenu', ev => ev.preventDefault());
+  DYN.raf = requestAnimationFrame(dynoLoopManual);
+};
+window.addEventListener('keydown', e => { if (e.key === ' ' && DYN && DYN.rpm != null && $('#dyngas')) { e.preventDefault(); DYN.held = true; $('#dyngas').classList.add('on'); } });
+window.addEventListener('keyup', e => { if (e.key === ' ' && DYN && $('#dyngas')) { e.preventDefault(); DYN.held = false; $('#dyngas').classList.remove('on'); } });
+function dynoLoopManual() {
+  const D = DYN; if (!D) return;
+  D.raf = requestAnimationFrame(dynoLoopManual);
+  const now = performance.now(), dt = clamp((now - D.last) / 1000, 0, 0.05); D.last = now;
+  const t = (now - D.t0) / 1000, c = D.c, idle = c.isEV ? 0 : c.idle, crank = c.isEV ? 0 : 0.7;
+  if (t < crank) { D.rpm = 180 + Math.sin(t * 70) * 60; }
+  else {
+    if (!D.started) { D.started = true; D.rpm = idle * 1.6; }
+    D.thr += ((D.held ? 1 : 0) - D.thr) * clamp(dt * (D.held ? 14 : 20), 0, 1);
+    const target = idle + D.thr * (c.red - idle);
+    D.rpm = lerp(D.rpm, target, clamp(dt * (target > D.rpm ? (c.isEV ? 2.4 : 1.9) : 2.4), 0, 1));
+    if (!c.isEV && D.rpm < idle) D.rpm = idle + Math.random() * 15;
+    D.lim = 0;
+    if (D.held && D.rpm >= c.red * 0.985) { D.lim = 1; D.rpm = c.red * (0.962 + 0.038 * Math.abs(Math.cos(t * 52))); }
+    if (D.held && D.thr > 0.4 && D.rpm > (c.isEV ? 200 : idle * 1.05)) {
+      const i = clamp(Math.round(D.rpm / c.red * (MD_N - 1)), 0, MD_N - 1), tq = c.torque(D.rpm), ps = tq * D.rpm * Math.PI / 30 / 735.5;
+      D.tq[i] = Math.max(D.tq[i], tq); D.pw[i] = Math.max(D.pw[i], ps); D.peakPS = Math.max(D.peakPS, ps); D.peakNM = Math.max(D.peakNM, tq);
+    }
+    if (!D.done && D.thr > 0.9 && D.rpm >= c.red * 0.95) {
+      D.done = true; dynoMark(D.key); sfx('goal');
+      const m = $('#dynmsg'); if (m) m.innerHTML = `<b style="font-size:18px">${c.ps} PS</b> bei ${fmtNum(Math.round(c.red * (c.peakU || 0.85) / 100) * 100)} U/min · <b style="font-size:18px">${c.nm} Nm</b> – gemessen! Du kannst weiter Gas geben.`;
+      const b = $('#dynclose'); if (b) { b.disabled = false; b.className = 'btn green'; }
+    }
+  }
+  if (D.V && AUD) voiceUpdate(D.V, { c: { E: c }, rpm: Math.max(0, D.rpm), limiterT: D.lim ? 0.05 : 0, launched: true }, t < crank ? 0.4 : D.held ? Math.max(0.15, D.thr) : 0.05, !SFX.on, AUD.currentTime);
+  // Bild
+  const cv = $('#dyncv'); if (!cv) return;
+  const ctx = hdCtx(cv), W = 320, H = 150, u = clamp(D.rpm / c.red, 0, 1);
+  ctx.fillStyle = '#0d0f1a'; ctx.fillRect(0, 0, W, H);
+  for (let x = 30; x < W - 10; x += 26) { ctx.fillStyle = '#1a1c2c'; ctx.fillRect(x, 10, 1, H - 40); }
+  for (let y = 10; y < H - 30; y += 20) { ctx.fillStyle = '#1a1c2c'; ctx.fillRect(30, y, W - 40, 1); }
+  D.ang += dt * (2 + u * 40);
+  ctx.fillStyle = '#22263a'; ctx.fillRect(0, H - 26, W, 26);
+  for (const rx of [70, 230]) { ctxDisc(ctx, rx, H - 14, 9, '#3a3e48'); for (let k = 0; k < 6; k++) { const a = D.ang + k * Math.PI / 3; ctx.fillStyle = '#8a8e98'; ctx.fillRect(rx + Math.cos(a) * 6 - 0.5, H - 14 + Math.sin(a) * 6 - 0.5, 1.5, 1.5); } }
+  const X = r => 30 + (r / c.red) * (W - 44), pMax = Math.max(1, c.ps * 1.02), tMax = Math.max(1, c.nm * 1.02);
+  for (let i = 0; i < MD_N; i++) {
+    const r = i / (MD_N - 1) * c.red;
+    if (D.tq[i]) { ctx.fillStyle = '#ef7d57'; ctx.fillRect(X(r), H - 32 - D.tq[i] / tMax * (H - 46), 2.4, 1.4); }
+    if (D.pw[i]) { ctx.fillStyle = '#ffcd75'; ctx.fillRect(X(r), H - 32 - D.pw[i] / pMax * (H - 46), 2.4, 1.4); }
+  }
+  ctx.fillStyle = D.lim ? '#ff4b55' : '#73eff7'; ctx.fillRect(X(D.rpm), 10, 1, H - 40);
+  const psNow = Math.round(c.torque(Math.max(1, D.rpm)) * D.rpm * Math.PI / 30 / 735.5 * D.thr);
+  cxText(ctx, fmtNum(Math.round(D.rpm / 10) * 10) + ' U/MIN', W - 8, 14, D.lim ? '#ff4b55' : '#94b0c2', 1, 'r');
+  cxText(ctx, t < crank ? 'ANLASSEN' : D.done ? 'GEMESSEN' : D.held ? 'VOLLGAS' : 'GAS GEBEN!', 34, 14, D.done ? '#a7f070' : D.held ? '#ef7d57' : '#ffcd75', 1, 'l');
+  cxText(ctx, (D.peakPS ? Math.round(D.peakPS) : psNow) + ' PS', W / 2, H - 22, '#ffcd75', 2, 'c', '#000');
+  cxText(ctx, 'NM', 34, 24, '#ef7d57'); cxText(ctx, 'PS', 48, 24, '#ffcd75');
+  if (D.lim) { ctx.fillStyle = 'rgba(255,60,60,' + (0.06 + Math.random() * 0.08).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+}
 /* =============================================================================
    Teil 12: Start, Hauptschleife, Autospeichern
    ============================================================================= */

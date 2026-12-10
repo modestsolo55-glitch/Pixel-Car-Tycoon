@@ -242,10 +242,11 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 23;
+const NEWS_VER = 24;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Motor-Prüfstand zum Selbstfahren', 'Auch der Prüfstand nach dem Entwickeln eines Motors hat jetzt ein Gaspedal (oder Leertaste): halten = hochdrehen, loslassen = Leerlauf. Sobald du einmal bis zum Begrenzer drehst, ist der Motor gemessen.')}
     ${li('Prüfstand: selbst Gas geben', 'In der Tuning-Werkstatt gibt es jetzt ein Gaspedal unten rechts (oder Leertaste): drücken = hochdrehen bis zum Begrenzer, loslassen = zurück in den Leerlauf. Die Leistungskurve zeichnet sich dabei so weit, wie du gedreht hast – mit echtem Motorklang.')}
     ${li('Libertad ZX8 neu', 'Der ZX8 wurde nach deiner Vorlage neu vermessen und gezeichnet: Dachlinie, Fenster, grosser Seiteneinlass, flache Front, Heck mit kleinem Flügel – jetzt in Silber.')}
     ${li('Auspuff im Tuning', 'Neues Tuningteil Auspuffanlage: Sport, Rennauspuff oder Straight Pipe – man hört den Unterschied (Serie gedämpft, Straight Pipe brutal laut). Der Prüfstand spielt jetzt den echten Motorklang. Im Soundtest kannst du den Auspuff wählen.')}
