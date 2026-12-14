@@ -36,7 +36,7 @@ const GARAGE_TABS = ['design', 'interior', 'engine', 'tuning'];
 const DSYNC_SKIP = new Set(['id', 'stat', 'price', 'created', 'rev', 'qual', 'updDay', 'tune']);   // wird anderswo verwaltet
 const TRY_KEYS = ['tireType', 'paint', 'stripe', 'rim', 'spoiler', 'lip', 'skirts', 'diffuser', 'kit', 'glow', 'banner', 'sticker', 'body'];
 const TRY_LABEL = { tireType: 'Reifentyp', paint: 'Lackart', stripe: 'Streifen', rim: 'Felgen', spoiler: 'Heckspoiler', lip: 'Frontlippe', skirts: 'Seitenschweller', diffuser: 'Diffusor', kit: 'Bodykit', glow: 'Neon', banner: 'Scheibenbanner', sticker: 'Aufkleber', body: 'Karosserie',
-  cls: 'Klasse', color: 'Lackfarbe', color2: 'Zweitfarbe', rimColor: 'Felgenfarbe', numStyle: 'Nummer', 'interior.seats': 'Sitze', 'interior.seatColor': 'Sitzfarbe', 'interior.steer': 'Lenkrad', 'interior.dash': 'Armaturen', 'interior.ambient': 'Ambiente', 'interior.cage': 'Überrollkäfig', ride: 'Tieferlegung', tint: 'Scheibentönung', tire: 'Reifengrösse', engineId: 'Motor', all: 'Alles zurück', number: 'Startnummer', 'interior.tier': 'Innenraum' };
+  cls: 'Klasse', color: 'Lackfarbe', color2: 'Zweitfarbe', rimColor: 'Felgenfarbe', caliper: 'Bremssättel', numStyle: 'Nummer', 'interior.seats': 'Sitze', 'interior.seatColor': 'Sitzfarbe', 'interior.steer': 'Lenkrad', 'interior.dash': 'Armaturen', 'interior.ambient': 'Ambiente', 'interior.cage': 'Überrollkäfig', ride: 'Tieferlegung', tint: 'Scheibentönung', tire: 'Reifengrösse', engineId: 'Motor', all: 'Alles zurück', number: 'Startnummer', 'interior.tier': 'Innenraum' };
 function tryName(k, v) {
   const T = { tireType: TIRE_TYPES, paint: PAINTS, stripe: STRIPES, rim: RIMS, spoiler: SPOILERS, lip: LIPS, skirts: SKIRTS, diffuser: DIFFUSERS, sticker: STICKERS, body: BODIES, cls: CLASSES,
     'interior.seats': SEATS, 'interior.steer': STEER, 'interior.dash': DASHES }[k];
@@ -293,6 +293,7 @@ TABS.design = {
         ${DTAB === 'raeder' ? `        <div class="panel"><h3>${ico('wrench')}Felgen & Reifen</h3>
           ${optBtns('dset', 'rim', Object.entries(RIMS).map(([k, r]) => [k, r.name, r.tech]), d.rim)}
           <div class="lbl">Felgenfarbe</div>${swatches('dset', 'rimColor', has('shop_neon') ? RIM_COLORS.concat(RIM_COLORS_PRO) : RIM_COLORS, d.rimColor, 'dcolor')}
+          ${typeof CALIPERS !== 'undefined' ? `<div class="lbl">Bremssättel</div>${optBtns('dset', 'caliper', Object.entries(CALIPERS).map(([k, t]) => [k, `<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${t.c};margin-right:4px;vertical-align:-1px"></i>${t.name}`]), d.caliper || 'red')}` : ''}
           <div class="lbl">Reifentyp</div>${optBtns('dset', 'tireType', Object.entries(TIRE_TYPES).map(([k, t]) => [k, t.name, t.tech]), d.tireType || 'street')}
           <div class="hint" style="margin-top:0">${(TIRE_TYPES[d.tireType] || TIRE_TYPES.street).desc}</div>
           <div class="lbl">Reifengrösse: <span id="lbl-tire">${rangeLabel('tire', d.tire)}</span></div>
@@ -404,8 +405,8 @@ const maxGears = () => has('tun_gear10') ? 10 : has('tun_gear8') ? 8 : has('tun_
 function fixEngineDraft() {
   const e = S.engDraft, T = ENGINE_TYPES[e.type];
   e.disp = clamp(+e.disp, T.dmin, e.type === 'ev' ? evMaxKw() : T.dmax);
-  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.hyb = 'none'; e.motors = clamp(e.motors | 0 || 1, 1, evMaxMotors()); if (!EV_REV[e.evrev] || (EV_REV[e.evrev].tech && !has(EV_REV[e.evrev].tech))) e.evrev = 'std'; }
-  else { e.evrev = 'std'; if (e.type === 'hybrid' || !HYBRID_KITS[e.hyb] || (HYBRID_KITS[e.hyb].tech && !has(HYBRID_KITS[e.hyb].tech))) e.hyb = 'none'; }
+  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.hyb = 'none'; e.cam = 'stock'; e.fuel = 'std'; e.motors = clamp(e.motors | 0 || 1, 1, evMaxMotors()); if (!EV_REV[e.evrev] || (EV_REV[e.evrev].tech && !has(EV_REV[e.evrev].tech))) e.evrev = 'std'; }
+  else { e.evrev = 'std'; e.evmode = 'normal'; if (e.type === 'hybrid' || !HYBRID_KITS[e.hyb] || (HYBRID_KITS[e.hyb].tech && !has(HYBRID_KITS[e.hyb].tech))) e.hyb = 'none'; }
   e.gears = clamp(e.gears | 0, 4, maxGears());
 }
 // Neu wie in der Garage: erst Motor wählen (Karten), dann bearbeiten – gespeicherte Motoren übernehmen
@@ -420,7 +421,7 @@ function eSync() {
 function ebegin() { EMODE = 'edit'; fixEngineDraft(); EORIG = clone(S.engDraft); EHIST = []; EFUT = []; if (typeof REVSEL !== 'undefined') REVSEL.engine = 'draft'; }
 function epush(label, snap) { EHIST.push({ snap: snap || clone(S.engDraft), label }); if (EHIST.length > 40) EHIST.shift(); EFUT = []; }
 function engineEnter(prev) { if (EKEEP) { EKEEP = false; return; } if (prev !== 'engine') EMODE = 'pick'; }
-const ELABEL = { type: 'Motortyp', hyb: 'E-Motor', motors: 'E-Motoren', evrev: 'Motor-Drehzahl', ind: 'Aufladung', mat: 'Material', exh: 'Auspuff', nos: 'NOS', ratio: 'Übersetzung', disp: 'Hubraum', gears: 'Gänge', mode: 'Antrieb', name: 'Name' };
+const ELABEL = { cam: 'Nockenwelle', fuel: 'Kraftstoff', evmode: 'Leistungsmodus', type: 'Motortyp', hyb: 'E-Motor', motors: 'E-Motoren', evrev: 'Motor-Drehzahl', ind: 'Aufladung', mat: 'Material', exh: 'Auspuff', nos: 'NOS', ratio: 'Übersetzung', disp: 'Hubraum', gears: 'Gänge', mode: 'Antrieb', name: 'Name' };
 /** Antriebsart wählen: Verbrenner / Hybrid (Verbrenner bleibt, E-Motor kommt dazu) / Elektro */
 ACTIONS.emode = d => {
   const e = S.engDraft, m = d.v, setType = t => { e.type = t; const T = ENGINE_TYPES[t]; e.disp = t === 'ev' ? 70 : Math.round((T.dmin + (T.dmax - T.dmin) * 0.4) * 10) / 10; };
@@ -608,13 +609,17 @@ TABS.engine = {
           <input type="range" min="${T.dmin}" max="${isEV ? evMaxKw() : T.dmax}" step="${isEV ? 5 : 0.1}" value="${e.disp}" data-inp="erange" data-k="disp">
           ${isEV && evMaxKw() < 300 ? `<div class="hint">${ico('lock')} Mehr Leistung pro Motor: ${techLabel(evMaxKw() < 200 ? 'eng_ev800' : 'eng_evsolid')}</div>` : ''}
           ${isEV ? `<div class="lbl">E-Motoren</div>${optBtns('eset', 'motors', [1, 2, 3, 4, 5, 6].map(n => [n, n + ' Motor' + (n > 1 ? 'en' : ''), n > 4 ? 'eng_evmulti2' : n > 2 ? 'eng_evmulti' : null]), e.motors, 'n')}
-            <div class="lbl">Motor-Drehzahl (mehr = höhere Endgeschwindigkeit)</div>${optBtns('eset', 'evrev', Object.entries(EV_REV).map(([k, t]) => [k, t.name, t.tech]), e.evrev || 'std')}` : ''}
+            <div class="lbl">Motor-Drehzahl (mehr = höhere Endgeschwindigkeit)</div>${optBtns('eset', 'evrev', Object.entries(EV_REV).map(([k, t]) => [k, t.name, t.tech]), e.evrev || 'std')}
+            ${typeof EV_MODES !== 'undefined' ? `<div class="lbl">Leistungsmodus</div>${optBtns('eset', 'evmode', Object.entries(EV_MODES).map(([k, t]) => [k, t.name, t.tech]), e.evmode || 'normal')}` : ''}` : ''}
         </div>
         ${isEV ? '' : `<div class="panel"><h3>${ico('fire')}Aufladung & Material</h3>
           <div class="lbl">Aufladung</div>${optBtns('eset', 'ind', Object.entries(INDUCTIONS).map(([k, t]) => [k, t.name, t.tech]), e.ind)}
           <div class="lbl">Material</div>${optBtns('eset', 'mat', Object.entries(MATERIALS).map(([k, t]) => [k, t.name, t.tech]), e.mat)}
           <div class="lbl">Auspuff</div>${optBtns('eset', 'exh', Object.entries(EXHAUSTS).map(([k, t]) => [k, t.name, t.tech]), e.exh)}
           <div class="lbl">NOS-System</div>${optBtns('eset', 'nos', Object.entries(NOS_TYPES).map(([k, t]) => [k, t.name, t.tech]), e.nos)}
+          ${typeof CAMS !== 'undefined' ? `<div class="lbl">Nockenwelle</div>${optBtns('eset', 'cam', Object.entries(CAMS).map(([k, t]) => [k, t.name, t.tech]), e.cam || 'stock')}
+          <div class="lbl">Kraftstoff</div>${optBtns('eset', 'fuel', Object.entries(FUELS).map(([k, t]) => [k, t.name + (t.tb > 1 ? ` (+${Math.round((((e.ind && e.ind !== 'none') ? t.tb : t.na) - 1) * 100)} %)` : ''), t.tech]), e.fuel || 'std')}
+          <div class="hint">Nocke & Kraftstoff: mehr Leistung, aber weniger Zuverlässigkeit und mehr Verbrauch. Turbo/Kompressor profitieren stärker von E85 und Methanol.</div>` : ''}
         </div>`}
 
         ${isEV ? `<div class="panel"><h3>${ico('wrench')}Material</h3>${optBtns('eset', 'mat', Object.entries(MATERIALS).map(([k, t]) => [k, t.name, t.tech]), e.mat)}<div class="hint">Beim E-Antrieb beeinflusst das Material nur Kosten und Look.</div></div>` : ''}

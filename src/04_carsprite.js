@@ -66,7 +66,7 @@ const _spriteCache = new Map();
 /** Rennen: Auto als zwei Ebenen – Karosserie (kann federn) und Räder mit Radhäusern und Schatten (pro Radstellung) */
 const _layerCache = new Map();
 function carLayers(d, opt = {}) {
-  const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
+  const key = JSON.stringify([d.caliper || '', d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
     d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '', carStyle()]);
   let L = _layerCache.get(key);
   if (L) return L;
@@ -81,13 +81,13 @@ function carWheelLayer(L, k) {
   if (L.wheelCv[k]) return L.wheelCv[k];
   const sp = L.spec, pb = new PB(sp.W, sp.H); pb.d.set(sp.wellD);
   const zero = sp.zero || (sp.zero = new Uint8Array(sp.W * sp.H));
-  _tireKind = sp.tKind || 'street';
+  _tireKind = sp.tKind || 'street'; _caliper = sp.caliper || 'red';
   for (const w of sp.wheels) drawWheel(pb, w.cx, w.cy, sp.R, sp.rimR, sp.rimRGB, sp.rim, k / 16 * Math.PI * 2, zero, sp.W, sp.Q);
   _tireKind = 'street';
   return (L.wheelCv[k] = pb.canvas());
 }
 function renderCar(d, opt = {}) {
-  const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
+  const key = JSON.stringify([d.caliper || '', d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
     d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.angle ? Math.round(opt.angle * 8 / Math.PI) : 0, opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '', carStyle()]);
   if (_spriteCache.has(key)) return _spriteCache.get(key);
   const out = drawCarSprite(d, opt);
@@ -841,7 +841,7 @@ function drawCarSprite(d, opt) {
   // ---------- 7) Räder ----------
   const rimRGB = d.wear && d.wear.w > 0.3 ? mixRGB(hex2rgb(d.rimColor || '#c8ccd4'), [96, 84, 70], d.wear.w * 0.6) : hex2rgb(d.rimColor || '#c8ccd4');
   const angle = opt.angle || 0;
-  _tireKind = tKind;
+  _tireKind = tKind; _caliper = d.caliper || 'red';
   for (const w of wheels) drawWheel(pb, ox + w.x, gy - w.y, R, rimR, rimRGB, d.rim, angle, mask, W, Q);
   _tireKind = 'street';
   // ---------- 8) Aerodynamik-Anbauteile ----------
@@ -1010,7 +1010,7 @@ function drawCarSprite(d, opt) {
       if (m === M_WHEEL) continue;
       if (m === M_WELL || ((i / W) | 0) >= gy) well[i] = c; else body.d[i] = c;
     }
-    layers = { bodyCv: body.canvas(), spec: { tKind, W, H, Q, R, rimR, rimRGB, rim: d.rim, wellD: well, wheels: wheels.map(w => ({ cx: ox + w.x, cy: gy - w.y })) } };
+    layers = { bodyCv: body.canvas(), spec: { tKind, caliper: d.caliper || 'red', W, H, Q, R, rimR, rimRGB, rim: d.rim, wellD: well, wheels: wheels.map(w => ({ cx: ox + w.x, cy: gy - w.y })) } };
   }
   const cv = pb.canvas(), iq = 1 / Q;
   const logical = a => { const n = Math.ceil(L / Q), o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = a[Math.min(L - 1, i * Q)] / Q; return o; };
@@ -1023,6 +1023,7 @@ function drawCarSprite(d, opt) {
 
 let _tireKind = 'street';
 /** Rad zeichnen: Reifen mit Profilkante, Felge nach Design, Bremsscheibe und Bremssattel */
+let _caliper = 'red';
 function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1) {
   // Proxy: Karosseriepixel (z. B. bei Tieferlegung) verdecken das Rad
   const free = (x, y) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= pbOut.w || y >= pbOut.h) return false; const m = mask[y * W + x]; return m === 0 || m === M_WELL || m === M_WHEEL; };
@@ -1059,10 +1060,27 @@ function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1
   }
   // Bremsscheibe + Sattel
   pb.disc(cx, cy, rimR * 0.98, Chex('#26282f'));                                   // dunkles Felgenbett (Tiefe zwischen den Speichen)
-  pb.ring(cx, cy, rimR * 0.5, rimR * 0.8, Chex('#4c505a'));                         // Bremsscheibe
-  for (let y = Math.floor(cy - rimR); y <= cy + rimR; y++) for (let x = Math.floor(cx - rimR); x <= cx + rimR; x++) {   // Bremssattel als Bogen
-    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, dd = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx);
-    if (a > -2.75 && a < -1.85 && dd > rimR * 0.52 && dd < rimR * 0.78) pb.set(x, y, Chex(dd > rimR * 0.7 || a < -2.62 ? '#ff5a68' : '#c02838'));
+  { // Bremsscheibe: Metall mit Glanz von oben links, Bohrungen, dunkler Topf in der Mitte
+    const r0 = rimR * 0.36, r1 = rimR * 0.84, Rr = Math.ceil(r1) + 1;
+    for (let y = Math.floor(cy - Rr); y <= cy + Rr; y++) for (let x = Math.floor(cx - Rr); x <= cx + Rr; x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, dd = Math.sqrt(dx * dx + dy * dy);
+      if (dd > r1 || dd < r0) continue;
+      const l = (-dx - dy) / (dd + 0.01), a = Math.atan2(dy, dx) + angle * 0.999;
+      let c = shadeRGB([112, 116, 124], clamp(l * 0.32 + (dd > r1 - 0.6 * Q ? -0.25 : 0) - (dd < r0 + 0.8 * Q ? 0.35 : 0), -0.6, 0.5));
+      const hole = Q >= 2 && dd > r0 + 1.1 * Q && dd < r1 - 0.9 * Q && (Math.floor((a / (Math.PI * 2)) * 18 + 100) % 3 === 0) && (Math.floor(dd / (0.9 * Q)) % 2 === 0);
+      if (hole) c = [38, 40, 46];
+      pb.set(x, y, Crgb(c));
+    }
+  }
+  { // Bremssattel (Farbe wählbar) als dicker Bogen oben hinten, mit Glanzkante und Schriftzug-Streifen
+    const base = hex2rgb((typeof CALIPERS !== 'undefined' && CALIPERS[_caliper] && CALIPERS[_caliper].c) || '#c02838');
+    for (let y = Math.floor(cy - rimR); y <= cy + rimR; y++) for (let x = Math.floor(cx - rimR); x <= cx + rimR; x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, dd = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx);
+      if (a > -2.8 && a < -1.75 && dd > rimR * 0.5 && dd < rimR * 0.8) {
+        const edge = dd > rimR * 0.73 || a < -2.66, inner = dd < rimR * 0.56, logo = Q >= 2 && Math.abs(dd - rimR * 0.65) < 0.35 * Q && a > -2.5 && a < -2.0;
+        pb.set(x, y, Crgb(logo ? shadeRGB(base, 0.55) : shadeRGB(base, edge ? 0.28 : inner ? -0.35 : -0.05)));
+      }
+    }
   }
   // Farbe der Felge abhängig von Lichtrichtung (oben links hell)
   const rimCol = (dx, dy, extra = 0) => { const l = (-dx - dy) / (Math.hypot(dx, dy) + 0.001); return Crgb(shadeRGB(rimRGB, clamp(l * 0.36 + extra, -0.6, 0.6))); };
@@ -1160,7 +1178,7 @@ function miniCar(d) {
 
 /** Vorschau-Bild eines Modells als Data-URL (für Listen) */
 const _thumbCache = new Map();
-const thumbKey = (d, brand) => JSON.stringify([carStyle(), d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser, d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.wear || 0, brand || '', d.decal || '']);
+const thumbKey = (d, brand) => JSON.stringify([d.caliper || '', carStyle(), d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser, d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.wear || 0, brand || '', d.decal || '']);
 /** Vorschaubild ohne Wartezeit: fertige Bilder sofort, fehlende werden nach dem Anzeigen der Seite nach und nach gezeichnet (liefert img-Attribute) */
 const _lazyJobs = new Map(); let _lazyN = 0, _lazyTimer = 0;
 function carThumbLazy(d, brand) {

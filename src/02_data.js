@@ -176,6 +176,9 @@ const TIRES = [
   { inch: 21, grip: 0.1,   comfort: -8, w: 7,  cost: 1150 }
 ];
 // Reifentypen: grip = immer, launch = Zusatz-Grip beim Start (verschwindet mit Tempo), wet = Abzug bei Nässe/Schnee
+// Bremssättel-Farben (nur Optik)
+const CALIPERS = { red: { name: 'Rot', c: '#c8202c' }, yellow: { name: 'Gelb', c: '#f0c020' }, black: { name: 'Schwarz', c: '#26262c' }, blue: { name: 'Blau', c: '#2a5ad8' },
+  green: { name: 'Grün', c: '#2f9a4a' }, orange: { name: 'Orange', c: '#f07a20' }, silver: { name: 'Silber', c: '#b8bcc4' } };
 const TIRE_TYPES = {
   street: { name: 'Strasse',     grip: 0,    launch: 0,    wet: 0,     comfort: 0,   cost: 0,   style: 0, tech: null,          desc: 'Alltagstauglich und bequem' },
   sport:  { name: 'Sport',       grip: 0.03, launch: 0.02, wet: -0.02, comfort: -2,  cost: 90,  style: 1, tech: 'tun_tires',   desc: 'Mehr Grip, etwas härter' },

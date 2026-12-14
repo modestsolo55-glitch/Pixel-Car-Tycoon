@@ -4,7 +4,7 @@
    („??? PS“) – das macht das Entwickeln spannender. Fertigmotoren kauft man
    mit Herstellerangabe und kann sie sofort einbauen.
    ============================================================================= */
-const engKey = e => JSON.stringify([e.type, +(+e.disp).toFixed(2), e.ind, e.mat, e.exh, e.nos, e.gears | 0, e.ratio, e.motors | 0].concat(e.hyb && e.hyb !== 'none' ? [e.hyb] : [], e.evrev && e.evrev !== 'std' ? ['r' + e.evrev] : []));
+const engKey = e => JSON.stringify([e.type, +(+e.disp).toFixed(2), e.ind, e.mat, e.exh, e.nos, e.gears | 0, e.ratio, e.motors | 0].concat(e.hyb && e.hyb !== 'none' ? [e.hyb] : [], e.evrev && e.evrev !== 'std' ? ['r' + e.evrev] : [], e.cam && e.cam !== 'stock' ? ['c' + e.cam] : [], e.fuel && e.fuel !== 'std' ? ['f' + e.fuel] : [], e.evmode && e.evmode !== 'normal' ? ['m' + e.evmode] : []));
 function dynoKnown(key) { return !!(S && S.dyno && S.dyno[key]); }
 function dynoMark(key) { S.dyno = S.dyno || {}; S.dyno[key] = 1; }
 /** alte Spielstände: alle vorhandenen Motoren gelten als bekannt */

@@ -242,10 +242,15 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 25;
+const NEWS_VER = 26;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Offline spielen', 'Nach einem Besuch mit Internet läuft das Spiel jetzt komplett offline – auch als App auf dem Home-Bildschirm (mit eigenem App-Symbol). Updates kommen automatisch, sobald wieder Internet da ist.')}
+    ${li('Realistisches Schalten', 'Beim Hochschalten fällt die Drehzahl so schnell wie bei einem echten Motor (grosse Motoren langsamer), beim Einkuppeln gibt es einen Schaltruck. Runterschalten dreht mit Zwischengas hoch – und wenn der kleinere Gang den Motor überdrehen würde, verweigert das Getriebe (Motorschutz).')}
+    ${li('E-Autos wie in echt', 'Volles Drehmoment bis ca. 50 km/h, feine Schlupfregelung, Zwei-Motor-E-Autos haben Allrad. Getestet gegen echte Werte: kleines E-Auto 7,8 s auf 100 (echt 7,9), Taycan-Klasse 2,9 s (echt 2,8). Gegner wurden angepasst, damit sie gleich stark bleiben.')}
+    ${li('Neue Motor-Optionen', 'Nockenwelle (Sport/Renn – mit bulligem Leerlauf), Kraftstoff (Super Plus, E85, Rennbenzin, Methanol – Turbos profitieren am meisten) und für E-Autos der Leistungsmodus bis Ludicrous. Der stärkste Motor kommt jetzt auf über 2300 PS.')}
+    ${li('Bremsen', 'Bremsscheiben mit Bohrungen und Glanz, Bremssättel in 7 Farben wählbar (Designer → Felgen).')}
     ${li('Motorklang lebendiger', 'Weniger Fehlzündungen: alle Knaller teilen sich ein Budget (Serie ~1, Sport ~3, Race ~4, Straight Pipe ~5 pro Sekunde), das Blubbern klingt nach dem Gaswegnehmen aus. Dafür klingt der Motor rauer und aggressiver und weniger künstlich: jeder Arbeitszyklus ist leicht anders, dazu Knurren unter Last.')}
     ${li('Motor-Prüfstand zum Selbstfahren', 'Auch der Prüfstand nach dem Entwickeln eines Motors hat jetzt ein Gaspedal (oder Leertaste): halten = hochdrehen, loslassen = Leerlauf. Sobald du einmal bis zum Begrenzer drehst, ist der Motor gemessen.')}
     ${li('Prüfstand: selbst Gas geben', 'In der Tuning-Werkstatt gibt es jetzt ein Gaspedal unten rechts (oder Leertaste): drücken = hochdrehen bis zum Begrenzer, loslassen = zurück in den Leerlauf. Die Leistungskurve zeichnet sich dabei so weit, wie du gedreht hast – mit echtem Motorklang.')}

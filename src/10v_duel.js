@@ -26,7 +26,7 @@ const ARENA_CARS = [
   { id: 'bigblock', name: 'Big Block', tag: 'V8 · Heck', good: 'Topspeed, Sound', dtime: 0.99,
     design: oppDesign('sport', 'muscle60', '#d82838', '#f4f4f4', { stripe: 'racing', rim: 'dishmesh', rimColor: '#c8ccd4', tire: 6, tireType: 'radial', ride: -2 }), engine: oppEngine('v8', 4.943, 'none', 'alu', 5) },
   { id: 'volt', name: 'Volt-Limo', tag: 'Elektro · Heck · 2 Motoren', good: 'Bester Topspeed, kein Schalten', dtime: 0.97,
-    design: oppDesign('family', 'e30', '#73eff7', '#1a1c2c', { stripe: 'racing', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'radial', lip: 'splitter', ride: -2, glow: '#73eff7' }), engine: oppEngine('ev', 70.208, 'none', 'steel', 6, 'none', 2) }
+    design: oppDesign('family', 'e30', '#73eff7', '#1a1c2c', { stripe: 'racing', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'radial', lip: 'splitter', ride: -2, glow: '#73eff7' }), engine: Object.assign(oppEngine('ev', 52.847, 'none', 'steel', 6, 'none', 2, 'xlong'), { evAxle: 'rear' }) }   // E-Physik 2026-12: zwei Heckmotoren, lange Übersetzung
 ];
 const arenaCar = id => ARENA_CARS.find(a => a.id === id) || ARENA_CARS[0];
 const _arenaStat = {};

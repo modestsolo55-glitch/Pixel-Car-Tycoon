@@ -912,3 +912,105 @@ function dynoLoopManual() {
   cxText(ctx, 'NM', 34, 24, '#ef7d57'); cxText(ctx, 'PS', 48, 24, '#ffcd75');
   if (D.lim) { ctx.fillStyle = 'rgba(255,60,60,' + (0.06 + Math.random() * 0.08).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
 }
+
+// ---------- 9) Realistisches Schalten ----------
+// Hochschalten: Kupplung offen → Motor fällt mit seiner Trägheit ab (grosse Motoren langsamer). Einkuppeln: Restdifferenz
+// geht über die Kupplung → Schaltruck nach vorn (Motor noch zu schnell) oder hinten (schon zu langsam).
+// Runterschalten: Zwischengas mit echter Hochdrehgeschwindigkeit; Motorschutz verweigert, wenn der kleinere Gang überdrehen würde.
+{
+  const _up = Vehicle.prototype.shiftUp, _dn = Vehicle.prototype.shiftDown, _st = Vehicle.prototype.step;
+  Vehicle.prototype.shiftUp = function () { const r0 = this.rpm, q = _up.call(this); if (q && !this.c.E.isEV) { this.shPh = 'up'; this.shRpm = r0; } return q; };
+  Vehicle.prototype.shiftDown = function () {
+    const E = this.c.E; if (this.gear <= 1 || this.shiftT > 0) return false;
+    const rNew = this.v / RW * E.ratios[this.gear - 2] * E.final * 30 / Math.PI;
+    if (rNew > E.red * 1.02) { if (RACE && this === RACE.pv) raceMsg('ZU SCHNELL ZUM RUNTERSCHALTEN', '#ef7d57', 0.9); return false; }
+    const ok = _dn.call(this); if (ok && !E.isEV) { this.shPh = 'down'; this.shRpm = this.rpm; } return ok;
+  };
+  Vehicle.prototype.step = function (dt, inp) {
+    const E = this.c.E, before = this.rpm, wasShift = this.shiftT > 0 && !!this.shPh;
+    _st.call(this, dt, inp);
+    if (E.isEV || !this.launched) return;
+    const rpmV = this.rpmFromV();
+    if (wasShift) {
+      if (this.shiftT > 0) {
+        if (this.shPh === 'up') { const fall = clamp(14000 - (E.disp || 2) * 1300, 6000, 12500); this.rpm = Math.max(E.idle, rpmV * 0.9, before - fall * dt); }
+        else this.rpm = Math.min(Math.max(before, rpmV), before + 16000 * dt);                                       // Zwischengas
+      } else { this.engDiff = clamp((before - rpmV) / E.red, -0.3, 0.3); this.engT = 0.14; this.engRpm = before; this.shPh = null; this.vR = (this.vR || 0) - this.engDiff * 5; }
+    }
+    if (this.engT > 0) {
+      const k = Math.min(dt, this.engT) / 0.14;
+      this.v = Math.max(0, this.v + this.engDiff * 0.6 * k);                                                         // Schwungmasse gibt Energie ab bzw. nimmt sie auf
+      this.engT -= dt;
+      if (this.engRpm) this.rpm = rpmV + (this.engRpm - rpmV) * clamp(this.engT / 0.14, 0, 1);                      // Kupplung schleift kurz: Drehzahl gleitet statt zu springen
+    }
+  };
+}
+
+// ---------- 10) Offline: Service Worker anmelden (nur über http/https, nicht als lokale Datei) ----------
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* ohne SW läuft das Spiel trotzdem */ }); });
+}
+
+// ---------- 11) Neue Motor-Optionen: Nockenwelle, Kraftstoff, E-Leistungsmodus ----------
+const CAMS = {
+  stock: { name: 'Serie', mul: 1, red: 0, u0: 0, rel: 0, cost: 0, lope: 0, tech: null },
+  sport: { name: 'Sport-Nocke +6 %', mul: 1.06, red: 300, u0: 0.04, rel: -2, cost: 900, lope: 0.5, tech: 'eng_cam' },
+  race: { name: 'Renn-Nocke +13 %', mul: 1.13, red: 700, u0: 0.09, rel: -6, cost: 2600, lope: 1.3, tech: 'eng_cam2' }
+};
+// na = Sauger, tb = Turbo/Kompressor (Klopffestigkeit erlaubt mehr Ladedruck)
+const FUELS = {
+  std: { name: 'Super 95', na: 1, tb: 1, cons: 1, rel: 0, cost: 0, tech: null },
+  plus: { name: 'Super Plus 98', na: 1.02, tb: 1.04, cons: 1, rel: 0, cost: 150, tech: null },
+  e85: { name: 'E85', na: 1.04, tb: 1.12, cons: 1.32, rel: -1, cost: 600, tech: 'eng_fuel' },
+  race: { name: 'Rennbenzin', na: 1.06, tb: 1.1, cons: 1.05, rel: -2, cost: 1800, tech: 'eng_fuel' },
+  meth: { name: 'Methanol', na: 1.1, tb: 1.22, cons: 2.1, rel: -8, cost: 4000, tech: 'eng_fuel2' }
+};
+const EV_MODES = {
+  normal: { name: 'Normal', mul: 1, rel: 0, cost: 0, tech: null },
+  sport: { name: 'Sport+ +8 %', mul: 1.08, rel: -1, cost: 1500, tech: 'eng_ev' },
+  ludicrous: { name: 'Ludicrous +18 %', mul: 1.18, rel: -4, cost: 7000, tech: 'eng_evmode' }
+};
+for (const t of [
+  { id: 'eng_cam', cat: 'eng', name: 'Sport-Nockenwelle', lvl: 7, cost: 2, req: [], desc: 'Schärfere Nocken: +6 % Leistung oben herum, +300 U/min, unruhiger Leerlauf.' },
+  { id: 'eng_cam2', cat: 'eng', name: 'Renn-Nockenwelle', lvl: 15, cost: 3, req: ['eng_cam'], desc: '+13 % Leistung, +700 U/min, bulliger Leerlauf – weniger Drehmoment unten.' },
+  { id: 'eng_fuel', cat: 'eng', name: 'Spezialkraftstoffe', lvl: 11, cost: 2, req: [], desc: 'E85 und Rennbenzin: besonders Turbos und Kompressoren legen kräftig zu.' },
+  { id: 'eng_fuel2', cat: 'eng', name: 'Methanol', lvl: 21, cost: 3, req: ['eng_fuel'], desc: 'Methanol: bis +22 % mit Aufladung – doppelter Verbrauch, belastet den Motor.' },
+  { id: 'eng_evmode', cat: 'eng', name: 'E-Ludicrous-Modus', lvl: 22, cost: 4, req: ['eng_ev'], desc: 'E-Autos: +18 % Leistung im Ludicrous-Modus.' }
+]) { if (!TECH[t.id]) { TECHS.push(t); TECH[t.id] = t; } }
+{
+  const _ce = computeEngine;
+  computeEngine = function (e) {
+    if (!e) return _ce(e);
+    const isEV = e.type === 'ev';
+    if (isEV) {
+      const M = EV_MODES[e.evmode] || EV_MODES.normal;
+      if (M === EV_MODES.normal) return _ce(e);
+      const E = _ce(Object.assign({}, e, { wearMul: (e.wearMul || 1) * M.mul }));
+      E.rel = clamp(E.rel + M.rel, 20, 99); E.cost += Math.round(M.cost * ECON_K); E.evmode = e.evmode; return E;
+    }
+    const C = CAMS[e.cam] || CAMS.stock, F = FUELS[e.fuel] || FUELS.std;
+    if (C === CAMS.stock && F === FUELS.std) return _ce(e);
+    const T = ENGINE_TYPES[e.type] || ENGINE_TYPES.i4, I = INDUCTIONS[e.ind] || INDUCTIONS.none, charged = e.ind && e.ind !== 'none';
+    const r0 = T.red, u00 = I.u0;
+    T.red = r0 + C.red; I.u0 = Math.min(0.8, u00 + C.u0);                         // Nocke verschiebt Drehzahlband und Begrenzer nach oben
+    let E;
+    try { E = _ce(Object.assign({}, e, { wearMul: (e.wearMul || 1) * C.mul * (charged ? F.tb : F.na) })); } finally { T.red = r0; I.u0 = u00; }
+    E.rel = clamp(E.rel + C.rel + F.rel, 20, 99); E.cons *= F.cons; E.cost += Math.round((C.cost + F.cost) * ECON_K);
+    E.cam = e.cam || 'stock'; E.fuel = e.fuel || 'std';
+    return E;
+  };
+}
+// Motorklang: scharfe Nocke = unruhiger Leerlauf (auch bei Nicht-V8), Renn-Nocke etwas rauer
+{
+  const _mv = makeVoice, _vu = voiceUpdate;
+  makeVoice = function (car, eng, vol, pan) { const V = _mv(car, eng, vol, pan); if (V && V.cyc) { V.cam = (eng && eng.cam) || 'stock'; if (V.cam === 'race') V.F = Object.assign({}, V.F, { agg: V.F.agg * 1.1 }); } return V; };
+  voiceUpdate = function (V, veh, thr, mute, now) {
+    _vu(V, veh, thr, mute, now);
+    if (!V || !V.cyc || !V.src) return;
+    const C = CAMS[V.cam] || CAMS.stock, E = veh.c.E, rpm = Math.max(E.idle ? E.idle * 0.6 : 300, veh.rpm || 0), u = rpm / (E.red || 7000);
+    if (!C.lope || u > 0.32) return;
+    const k = C.lope * (1 - u / 0.32), t = now * (V.type === 'v8' ? 2.1 : 2.6) + (V._lph || (V._lph = Math.random() * 9));
+    const wob = 1 + (Math.sin(t * 6.283) * 0.6 + (Math.random() - 0.5) * 0.8) * 0.045 * k;       // Leerlauf „galoppiert“
+    V.src.playbackRate.setTargetAtTime(rpm / ENG_BASE_RPM * wob, now, 0.03);
+  };
+}

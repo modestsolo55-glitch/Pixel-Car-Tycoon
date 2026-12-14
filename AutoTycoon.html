@@ -8,6 +8,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#14161f">
 <title>AutoTycoon</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="AutoTycoon">
 <!-- Pixel-Schriften (Fallback: Monospace, das Spiel läuft auch offline) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1174,6 +1178,9 @@ const TIRES = [
   { inch: 21, grip: 0.1,   comfort: -8, w: 7,  cost: 1150 }
 ];
 // Reifentypen: grip = immer, launch = Zusatz-Grip beim Start (verschwindet mit Tempo), wet = Abzug bei Nässe/Schnee
+// Bremssättel-Farben (nur Optik)
+const CALIPERS = { red: { name: 'Rot', c: '#c8202c' }, yellow: { name: 'Gelb', c: '#f0c020' }, black: { name: 'Schwarz', c: '#26262c' }, blue: { name: 'Blau', c: '#2a5ad8' },
+  green: { name: 'Grün', c: '#2f9a4a' }, orange: { name: 'Orange', c: '#f07a20' }, silver: { name: 'Silber', c: '#b8bcc4' } };
 const TIRE_TYPES = {
   street: { name: 'Strasse',     grip: 0,    launch: 0,    wet: 0,     comfort: 0,   cost: 0,   style: 0, tech: null,          desc: 'Alltagstauglich und bequem' },
   sport:  { name: 'Sport',       grip: 0.03, launch: 0.02, wet: -0.02, comfort: -2,  cost: 90,  style: 1, tech: 'tun_tires',   desc: 'Mehr Grip, etwas härter' },
@@ -2390,7 +2397,7 @@ function computeEngine(e) {
   // Drehzahl
   const red = Math.round(isEV ? (ER ? ER.red : T.red) : (T.red + ind.red) * mat.red);
   const idle = isEV ? 0 : 900;
-  const u0 = isEV ? 6600 / red : isHy ? 0.4 : ind.u0;
+  const u0 = isEV ? 3600 / red : isHy ? 0.4 : ind.u0;            // E-Motor: volle Leistung schon ab ~60 km/h (Eckdrehzahl), darunter riesiges Drehmoment
   // Normierte Drehmomentkurve f(u), u = rpm/red
   // Unter dem Drehmoment-Maximum wie bisher; darüber fällt es so ab, dass die LEISTUNG bei ~90 % der Drehzahlgrenze
   // am grössten ist und bis zum Begrenzer fast oben bleibt – Schalten kurz vor Rot ist damit wirklich optimal.
@@ -2454,10 +2461,10 @@ function computeCar(d, engOverride) {
   const cd = Math.max(0.2, (B.cd + sp.cd + lip.cd + sk.cd + df.cd + d.ride * 0.003) * (1 + bonus('cdMul')));
   const cl = sp.df + lip.df + df.df + kit.df;
   // Grip
-  const grip = 0.92 + tire.grip + tt.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0);
+  const grip = 0.92 + tire.grip + tt.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0) + (E.isEV ? 0.09 : 0);   // E-Motor regelt Schlupf tausendmal pro Sekunde
   // Antrieb & Gewichtsverteilung (statisch angetriebener Anteil)
   // E-Autos (ab Mittelklasse) und Hybride: zusätzlicher E-Motor an der zweiten Achse = Allrad
-  const drive = (E.isEV && B.cls !== 'small' && B.cls !== 'family') || E.type === 'hybrid' || E.hyAwd ? 'AWD' : B.drive;
+  const drive = (E.isEV && eDef.evAxle !== 'rear' && ((B.cls !== 'small' && B.cls !== 'family') || (E.motors | 0) >= 2)) || E.type === 'hybrid' || E.hyAwd ? 'AWD' : B.drive;
   const wd = drive === 'AWD' ? 1 : drive === 'FWD' ? 0.62 : (B.eng === 'rear' ? 0.62 : B.eng === 'mid' ? 0.58 : 0.48);
   // Komfort, Sicherheit, Zuverlässigkeit
   const exh = E.isEV ? EXHAUSTS.stock : (EXHAUSTS[eDef.exh] || EXHAUSTS.stock);
@@ -2477,7 +2484,7 @@ function computeCar(d, engOverride) {
   const car = {
     tc: has('tun_tc2') ? 1.01 : has('tun_tc') ? 1.05 : E.isEV ? 1.04 : 1.15, kgps: E.ps ? weight / E.ps : 99,
     B, E, weight, mass: weight + 75, ps: E.ps, nm: E.nm, cd, area: B.area, cl, grip, drive, wd, comfort, safety, rel, style, cons,
-    prac: B.prac, prodCost, cls: B.cls, isEV: E.isEV, interior: I, nos: E.nos, launch: tt.launch, tireWet: tt.wet, tireType: d.tireType || 'street'
+    prac: B.prac, prodCost, cls: B.cls, isEV: E.isEV, interior: I, nos: E.nos, launch: tt.launch + (E.isEV ? 0.12 : 0), tireWet: tt.wet, tireType: d.tireType || 'street'
   };
   // Fahrleistungen simulieren
   const perf = simulateRun(car);
@@ -2598,7 +2605,7 @@ class Vehicle {
     this.heat = Math.max(0.2, this.heat - dt * 0.012);
     const Faero = 0.5 * 1.2 * c.cd * c.area * this.v * this.v * AERO_K;
     const Froll = 0.013 * m * g * (this.v > 0.1 ? 1 : 0);
-    const mEff = m * (1.03 + (this.launched && !inp.clutch ? 0.0012 * this.ratio * this.ratio : 0));   // drehende Massen: in kleinen Gängen träger
+    const mEff = m * (1.03 + (this.launched && !inp.clutch ? (E.isEV ? 0.00035 : 0.0012) * this.ratio * this.ratio : 0));   // drehende Massen: in kleinen Gängen träger
     const a = this.launched ? (F - Faero - Froll) / mEff : 0;
     this.acc = a;
     this.v = Math.max(0, this.v + a * dt);
@@ -2758,7 +2765,7 @@ const _spriteCache = new Map();
 /** Rennen: Auto als zwei Ebenen – Karosserie (kann federn) und Räder mit Radhäusern und Schatten (pro Radstellung) */
 const _layerCache = new Map();
 function carLayers(d, opt = {}) {
-  const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
+  const key = JSON.stringify([d.caliper || '', d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
     d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '', carStyle()]);
   let L = _layerCache.get(key);
   if (L) return L;
@@ -2773,13 +2780,13 @@ function carWheelLayer(L, k) {
   if (L.wheelCv[k]) return L.wheelCv[k];
   const sp = L.spec, pb = new PB(sp.W, sp.H); pb.d.set(sp.wellD);
   const zero = sp.zero || (sp.zero = new Uint8Array(sp.W * sp.H));
-  _tireKind = sp.tKind || 'street';
+  _tireKind = sp.tKind || 'street'; _caliper = sp.caliper || 'red';
   for (const w of sp.wheels) drawWheel(pb, w.cx, w.cy, sp.R, sp.rimR, sp.rimRGB, sp.rim, k / 16 * Math.PI * 2, zero, sp.W, sp.Q);
   _tireKind = 'street';
   return (L.wheelCv[k] = pb.canvas());
 }
 function renderCar(d, opt = {}) {
-  const key = JSON.stringify([d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
+  const key = JSON.stringify([d.caliper || '', d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser,
     d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.interior && d.interior.seatColor, d.wear || 0, d.tireType || '', opt.angle ? Math.round(opt.angle * 8 / Math.PI) : 0, opt.lights, opt.brake, opt.exh, opt.brand, opt.sc || CAR_SC, d.decal || '', carStyle()]);
   if (_spriteCache.has(key)) return _spriteCache.get(key);
   const out = drawCarSprite(d, opt);
@@ -3533,7 +3540,7 @@ function drawCarSprite(d, opt) {
   // ---------- 7) Räder ----------
   const rimRGB = d.wear && d.wear.w > 0.3 ? mixRGB(hex2rgb(d.rimColor || '#c8ccd4'), [96, 84, 70], d.wear.w * 0.6) : hex2rgb(d.rimColor || '#c8ccd4');
   const angle = opt.angle || 0;
-  _tireKind = tKind;
+  _tireKind = tKind; _caliper = d.caliper || 'red';
   for (const w of wheels) drawWheel(pb, ox + w.x, gy - w.y, R, rimR, rimRGB, d.rim, angle, mask, W, Q);
   _tireKind = 'street';
   // ---------- 8) Aerodynamik-Anbauteile ----------
@@ -3702,7 +3709,7 @@ function drawCarSprite(d, opt) {
       if (m === M_WHEEL) continue;
       if (m === M_WELL || ((i / W) | 0) >= gy) well[i] = c; else body.d[i] = c;
     }
-    layers = { bodyCv: body.canvas(), spec: { tKind, W, H, Q, R, rimR, rimRGB, rim: d.rim, wellD: well, wheels: wheels.map(w => ({ cx: ox + w.x, cy: gy - w.y })) } };
+    layers = { bodyCv: body.canvas(), spec: { tKind, caliper: d.caliper || 'red', W, H, Q, R, rimR, rimRGB, rim: d.rim, wellD: well, wheels: wheels.map(w => ({ cx: ox + w.x, cy: gy - w.y })) } };
   }
   const cv = pb.canvas(), iq = 1 / Q;
   const logical = a => { const n = Math.ceil(L / Q), o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = a[Math.min(L - 1, i * Q)] / Q; return o; };
@@ -3715,6 +3722,7 @@ function drawCarSprite(d, opt) {
 
 let _tireKind = 'street';
 /** Rad zeichnen: Reifen mit Profilkante, Felge nach Design, Bremsscheibe und Bremssattel */
+let _caliper = 'red';
 function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1) {
   // Proxy: Karosseriepixel (z. B. bei Tieferlegung) verdecken das Rad
   const free = (x, y) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= pbOut.w || y >= pbOut.h) return false; const m = mask[y * W + x]; return m === 0 || m === M_WELL || m === M_WHEEL; };
@@ -3751,10 +3759,27 @@ function drawWheel(pbOut, cx, cy, R, rimR, rimRGB, design, angle, mask, W, Q = 1
   }
   // Bremsscheibe + Sattel
   pb.disc(cx, cy, rimR * 0.98, Chex('#26282f'));                                   // dunkles Felgenbett (Tiefe zwischen den Speichen)
-  pb.ring(cx, cy, rimR * 0.5, rimR * 0.8, Chex('#4c505a'));                         // Bremsscheibe
-  for (let y = Math.floor(cy - rimR); y <= cy + rimR; y++) for (let x = Math.floor(cx - rimR); x <= cx + rimR; x++) {   // Bremssattel als Bogen
-    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, dd = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx);
-    if (a > -2.75 && a < -1.85 && dd > rimR * 0.52 && dd < rimR * 0.78) pb.set(x, y, Chex(dd > rimR * 0.7 || a < -2.62 ? '#ff5a68' : '#c02838'));
+  { // Bremsscheibe: Metall mit Glanz von oben links, Bohrungen, dunkler Topf in der Mitte
+    const r0 = rimR * 0.36, r1 = rimR * 0.84, Rr = Math.ceil(r1) + 1;
+    for (let y = Math.floor(cy - Rr); y <= cy + Rr; y++) for (let x = Math.floor(cx - Rr); x <= cx + Rr; x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, dd = Math.sqrt(dx * dx + dy * dy);
+      if (dd > r1 || dd < r0) continue;
+      const l = (-dx - dy) / (dd + 0.01), a = Math.atan2(dy, dx) + angle * 0.999;
+      let c = shadeRGB([112, 116, 124], clamp(l * 0.32 + (dd > r1 - 0.6 * Q ? -0.25 : 0) - (dd < r0 + 0.8 * Q ? 0.35 : 0), -0.6, 0.5));
+      const hole = Q >= 2 && dd > r0 + 1.1 * Q && dd < r1 - 0.9 * Q && (Math.floor((a / (Math.PI * 2)) * 18 + 100) % 3 === 0) && (Math.floor(dd / (0.9 * Q)) % 2 === 0);
+      if (hole) c = [38, 40, 46];
+      pb.set(x, y, Crgb(c));
+    }
+  }
+  { // Bremssattel (Farbe wählbar) als dicker Bogen oben hinten, mit Glanzkante und Schriftzug-Streifen
+    const base = hex2rgb((typeof CALIPERS !== 'undefined' && CALIPERS[_caliper] && CALIPERS[_caliper].c) || '#c02838');
+    for (let y = Math.floor(cy - rimR); y <= cy + rimR; y++) for (let x = Math.floor(cx - rimR); x <= cx + rimR; x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, dd = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx);
+      if (a > -2.8 && a < -1.75 && dd > rimR * 0.5 && dd < rimR * 0.8) {
+        const edge = dd > rimR * 0.73 || a < -2.66, inner = dd < rimR * 0.56, logo = Q >= 2 && Math.abs(dd - rimR * 0.65) < 0.35 * Q && a > -2.5 && a < -2.0;
+        pb.set(x, y, Crgb(logo ? shadeRGB(base, 0.55) : shadeRGB(base, edge ? 0.28 : inner ? -0.35 : -0.05)));
+      }
+    }
   }
   // Farbe der Felge abhängig von Lichtrichtung (oben links hell)
   const rimCol = (dx, dy, extra = 0) => { const l = (-dx - dy) / (Math.hypot(dx, dy) + 0.001); return Crgb(shadeRGB(rimRGB, clamp(l * 0.36 + extra, -0.6, 0.6))); };
@@ -3852,7 +3877,7 @@ function miniCar(d) {
 
 /** Vorschau-Bild eines Modells als Data-URL (für Listen) */
 const _thumbCache = new Map();
-const thumbKey = (d, brand) => JSON.stringify([carStyle(), d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser, d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.wear || 0, brand || '', d.decal || '']);
+const thumbKey = (d, brand) => JSON.stringify([d.caliper || '', carStyle(), d.body, d.color, d.color2, d.stripe, d.paint, d.rim, d.rimColor, d.tire, d.spoiler, d.lip, d.skirts, d.diffuser, d.ride, d.tint, d.number, d.numStyle, d.sticker, d.kit, d.glow, d.banner, d.wear || 0, brand || '', d.decal || '']);
 /** Vorschaubild ohne Wartezeit: fertige Bilder sofort, fehlende werden nach dem Anzeigen der Seite nach und nach gezeichnet (liefert img-Attribute) */
 const _lazyJobs = new Map(); let _lazyN = 0, _lazyTimer = 0;
 function carThumbLazy(d, brand) {
@@ -5587,7 +5612,7 @@ const GARAGE_TABS = ['design', 'interior', 'engine', 'tuning'];
 const DSYNC_SKIP = new Set(['id', 'stat', 'price', 'created', 'rev', 'qual', 'updDay', 'tune']);   // wird anderswo verwaltet
 const TRY_KEYS = ['tireType', 'paint', 'stripe', 'rim', 'spoiler', 'lip', 'skirts', 'diffuser', 'kit', 'glow', 'banner', 'sticker', 'body'];
 const TRY_LABEL = { tireType: 'Reifentyp', paint: 'Lackart', stripe: 'Streifen', rim: 'Felgen', spoiler: 'Heckspoiler', lip: 'Frontlippe', skirts: 'Seitenschweller', diffuser: 'Diffusor', kit: 'Bodykit', glow: 'Neon', banner: 'Scheibenbanner', sticker: 'Aufkleber', body: 'Karosserie',
-  cls: 'Klasse', color: 'Lackfarbe', color2: 'Zweitfarbe', rimColor: 'Felgenfarbe', numStyle: 'Nummer', 'interior.seats': 'Sitze', 'interior.seatColor': 'Sitzfarbe', 'interior.steer': 'Lenkrad', 'interior.dash': 'Armaturen', 'interior.ambient': 'Ambiente', 'interior.cage': 'Überrollkäfig', ride: 'Tieferlegung', tint: 'Scheibentönung', tire: 'Reifengrösse', engineId: 'Motor', all: 'Alles zurück', number: 'Startnummer', 'interior.tier': 'Innenraum' };
+  cls: 'Klasse', color: 'Lackfarbe', color2: 'Zweitfarbe', rimColor: 'Felgenfarbe', caliper: 'Bremssättel', numStyle: 'Nummer', 'interior.seats': 'Sitze', 'interior.seatColor': 'Sitzfarbe', 'interior.steer': 'Lenkrad', 'interior.dash': 'Armaturen', 'interior.ambient': 'Ambiente', 'interior.cage': 'Überrollkäfig', ride: 'Tieferlegung', tint: 'Scheibentönung', tire: 'Reifengrösse', engineId: 'Motor', all: 'Alles zurück', number: 'Startnummer', 'interior.tier': 'Innenraum' };
 function tryName(k, v) {
   const T = { tireType: TIRE_TYPES, paint: PAINTS, stripe: STRIPES, rim: RIMS, spoiler: SPOILERS, lip: LIPS, skirts: SKIRTS, diffuser: DIFFUSERS, sticker: STICKERS, body: BODIES, cls: CLASSES,
     'interior.seats': SEATS, 'interior.steer': STEER, 'interior.dash': DASHES }[k];
@@ -5844,6 +5869,7 @@ TABS.design = {
         ${DTAB === 'raeder' ? `        <div class="panel"><h3>${ico('wrench')}Felgen & Reifen</h3>
           ${optBtns('dset', 'rim', Object.entries(RIMS).map(([k, r]) => [k, r.name, r.tech]), d.rim)}
           <div class="lbl">Felgenfarbe</div>${swatches('dset', 'rimColor', has('shop_neon') ? RIM_COLORS.concat(RIM_COLORS_PRO) : RIM_COLORS, d.rimColor, 'dcolor')}
+          ${typeof CALIPERS !== 'undefined' ? `<div class="lbl">Bremssättel</div>${optBtns('dset', 'caliper', Object.entries(CALIPERS).map(([k, t]) => [k, `<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${t.c};margin-right:4px;vertical-align:-1px"></i>${t.name}`]), d.caliper || 'red')}` : ''}
           <div class="lbl">Reifentyp</div>${optBtns('dset', 'tireType', Object.entries(TIRE_TYPES).map(([k, t]) => [k, t.name, t.tech]), d.tireType || 'street')}
           <div class="hint" style="margin-top:0">${(TIRE_TYPES[d.tireType] || TIRE_TYPES.street).desc}</div>
           <div class="lbl">Reifengrösse: <span id="lbl-tire">${rangeLabel('tire', d.tire)}</span></div>
@@ -5955,8 +5981,8 @@ const maxGears = () => has('tun_gear10') ? 10 : has('tun_gear8') ? 8 : has('tun_
 function fixEngineDraft() {
   const e = S.engDraft, T = ENGINE_TYPES[e.type];
   e.disp = clamp(+e.disp, T.dmin, e.type === 'ev' ? evMaxKw() : T.dmax);
-  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.hyb = 'none'; e.motors = clamp(e.motors | 0 || 1, 1, evMaxMotors()); if (!EV_REV[e.evrev] || (EV_REV[e.evrev].tech && !has(EV_REV[e.evrev].tech))) e.evrev = 'std'; }
-  else { e.evrev = 'std'; if (e.type === 'hybrid' || !HYBRID_KITS[e.hyb] || (HYBRID_KITS[e.hyb].tech && !has(HYBRID_KITS[e.hyb].tech))) e.hyb = 'none'; }
+  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.hyb = 'none'; e.cam = 'stock'; e.fuel = 'std'; e.motors = clamp(e.motors | 0 || 1, 1, evMaxMotors()); if (!EV_REV[e.evrev] || (EV_REV[e.evrev].tech && !has(EV_REV[e.evrev].tech))) e.evrev = 'std'; }
+  else { e.evrev = 'std'; e.evmode = 'normal'; if (e.type === 'hybrid' || !HYBRID_KITS[e.hyb] || (HYBRID_KITS[e.hyb].tech && !has(HYBRID_KITS[e.hyb].tech))) e.hyb = 'none'; }
   e.gears = clamp(e.gears | 0, 4, maxGears());
 }
 // Neu wie in der Garage: erst Motor wählen (Karten), dann bearbeiten – gespeicherte Motoren übernehmen
@@ -5971,7 +5997,7 @@ function eSync() {
 function ebegin() { EMODE = 'edit'; fixEngineDraft(); EORIG = clone(S.engDraft); EHIST = []; EFUT = []; if (typeof REVSEL !== 'undefined') REVSEL.engine = 'draft'; }
 function epush(label, snap) { EHIST.push({ snap: snap || clone(S.engDraft), label }); if (EHIST.length > 40) EHIST.shift(); EFUT = []; }
 function engineEnter(prev) { if (EKEEP) { EKEEP = false; return; } if (prev !== 'engine') EMODE = 'pick'; }
-const ELABEL = { type: 'Motortyp', hyb: 'E-Motor', motors: 'E-Motoren', evrev: 'Motor-Drehzahl', ind: 'Aufladung', mat: 'Material', exh: 'Auspuff', nos: 'NOS', ratio: 'Übersetzung', disp: 'Hubraum', gears: 'Gänge', mode: 'Antrieb', name: 'Name' };
+const ELABEL = { cam: 'Nockenwelle', fuel: 'Kraftstoff', evmode: 'Leistungsmodus', type: 'Motortyp', hyb: 'E-Motor', motors: 'E-Motoren', evrev: 'Motor-Drehzahl', ind: 'Aufladung', mat: 'Material', exh: 'Auspuff', nos: 'NOS', ratio: 'Übersetzung', disp: 'Hubraum', gears: 'Gänge', mode: 'Antrieb', name: 'Name' };
 /** Antriebsart wählen: Verbrenner / Hybrid (Verbrenner bleibt, E-Motor kommt dazu) / Elektro */
 ACTIONS.emode = d => {
   const e = S.engDraft, m = d.v, setType = t => { e.type = t; const T = ENGINE_TYPES[t]; e.disp = t === 'ev' ? 70 : Math.round((T.dmin + (T.dmax - T.dmin) * 0.4) * 10) / 10; };
@@ -6159,13 +6185,17 @@ TABS.engine = {
           <input type="range" min="${T.dmin}" max="${isEV ? evMaxKw() : T.dmax}" step="${isEV ? 5 : 0.1}" value="${e.disp}" data-inp="erange" data-k="disp">
           ${isEV && evMaxKw() < 300 ? `<div class="hint">${ico('lock')} Mehr Leistung pro Motor: ${techLabel(evMaxKw() < 200 ? 'eng_ev800' : 'eng_evsolid')}</div>` : ''}
           ${isEV ? `<div class="lbl">E-Motoren</div>${optBtns('eset', 'motors', [1, 2, 3, 4, 5, 6].map(n => [n, n + ' Motor' + (n > 1 ? 'en' : ''), n > 4 ? 'eng_evmulti2' : n > 2 ? 'eng_evmulti' : null]), e.motors, 'n')}
-            <div class="lbl">Motor-Drehzahl (mehr = höhere Endgeschwindigkeit)</div>${optBtns('eset', 'evrev', Object.entries(EV_REV).map(([k, t]) => [k, t.name, t.tech]), e.evrev || 'std')}` : ''}
+            <div class="lbl">Motor-Drehzahl (mehr = höhere Endgeschwindigkeit)</div>${optBtns('eset', 'evrev', Object.entries(EV_REV).map(([k, t]) => [k, t.name, t.tech]), e.evrev || 'std')}
+            ${typeof EV_MODES !== 'undefined' ? `<div class="lbl">Leistungsmodus</div>${optBtns('eset', 'evmode', Object.entries(EV_MODES).map(([k, t]) => [k, t.name, t.tech]), e.evmode || 'normal')}` : ''}` : ''}
         </div>
         ${isEV ? '' : `<div class="panel"><h3>${ico('fire')}Aufladung & Material</h3>
           <div class="lbl">Aufladung</div>${optBtns('eset', 'ind', Object.entries(INDUCTIONS).map(([k, t]) => [k, t.name, t.tech]), e.ind)}
           <div class="lbl">Material</div>${optBtns('eset', 'mat', Object.entries(MATERIALS).map(([k, t]) => [k, t.name, t.tech]), e.mat)}
           <div class="lbl">Auspuff</div>${optBtns('eset', 'exh', Object.entries(EXHAUSTS).map(([k, t]) => [k, t.name, t.tech]), e.exh)}
           <div class="lbl">NOS-System</div>${optBtns('eset', 'nos', Object.entries(NOS_TYPES).map(([k, t]) => [k, t.name, t.tech]), e.nos)}
+          ${typeof CAMS !== 'undefined' ? `<div class="lbl">Nockenwelle</div>${optBtns('eset', 'cam', Object.entries(CAMS).map(([k, t]) => [k, t.name, t.tech]), e.cam || 'stock')}
+          <div class="lbl">Kraftstoff</div>${optBtns('eset', 'fuel', Object.entries(FUELS).map(([k, t]) => [k, t.name + (t.tb > 1 ? ` (+${Math.round((((e.ind && e.ind !== 'none') ? t.tb : t.na) - 1) * 100)} %)` : ''), t.tech]), e.fuel || 'std')}
+          <div class="hint">Nocke & Kraftstoff: mehr Leistung, aber weniger Zuverlässigkeit und mehr Verbrauch. Turbo/Kompressor profitieren stärker von E85 und Methanol.</div>` : ''}
         </div>`}
 
         ${isEV ? `<div class="panel"><h3>${ico('wrench')}Material</h3>${optBtns('eset', 'mat', Object.entries(MATERIALS).map(([k, t]) => [k, t.name, t.tech]), e.mat)}<div class="hint">Beim E-Antrieb beeinflusst das Material nur Kosten und Look.</div></div>` : ''}
@@ -6372,7 +6402,7 @@ function drawGarageDecoLive(ctx, t, d) {
    („??? PS“) – das macht das Entwickeln spannender. Fertigmotoren kauft man
    mit Herstellerangabe und kann sie sofort einbauen.
    ============================================================================= */
-const engKey = e => JSON.stringify([e.type, +(+e.disp).toFixed(2), e.ind, e.mat, e.exh, e.nos, e.gears | 0, e.ratio, e.motors | 0].concat(e.hyb && e.hyb !== 'none' ? [e.hyb] : [], e.evrev && e.evrev !== 'std' ? ['r' + e.evrev] : []));
+const engKey = e => JSON.stringify([e.type, +(+e.disp).toFixed(2), e.ind, e.mat, e.exh, e.nos, e.gears | 0, e.ratio, e.motors | 0].concat(e.hyb && e.hyb !== 'none' ? [e.hyb] : [], e.evrev && e.evrev !== 'std' ? ['r' + e.evrev] : [], e.cam && e.cam !== 'stock' ? ['c' + e.cam] : [], e.fuel && e.fuel !== 'std' ? ['f' + e.fuel] : [], e.evmode && e.evmode !== 'normal' ? ['m' + e.evmode] : []));
 function dynoKnown(key) { return !!(S && S.dyno && S.dyno[key]); }
 function dynoMark(key) { S.dyno = S.dyno || {}; S.dyno[key] = 1; }
 /** alte Spielstände: alle vorhandenen Motoren gelten als bekannt */
@@ -12854,10 +12884,15 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 25;
+const NEWS_VER = 26;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Offline spielen', 'Nach einem Besuch mit Internet läuft das Spiel jetzt komplett offline – auch als App auf dem Home-Bildschirm (mit eigenem App-Symbol). Updates kommen automatisch, sobald wieder Internet da ist.')}
+    ${li('Realistisches Schalten', 'Beim Hochschalten fällt die Drehzahl so schnell wie bei einem echten Motor (grosse Motoren langsamer), beim Einkuppeln gibt es einen Schaltruck. Runterschalten dreht mit Zwischengas hoch – und wenn der kleinere Gang den Motor überdrehen würde, verweigert das Getriebe (Motorschutz).')}
+    ${li('E-Autos wie in echt', 'Volles Drehmoment bis ca. 50 km/h, feine Schlupfregelung, Zwei-Motor-E-Autos haben Allrad. Getestet gegen echte Werte: kleines E-Auto 7,8 s auf 100 (echt 7,9), Taycan-Klasse 2,9 s (echt 2,8). Gegner wurden angepasst, damit sie gleich stark bleiben.')}
+    ${li('Neue Motor-Optionen', 'Nockenwelle (Sport/Renn – mit bulligem Leerlauf), Kraftstoff (Super Plus, E85, Rennbenzin, Methanol – Turbos profitieren am meisten) und für E-Autos der Leistungsmodus bis Ludicrous. Der stärkste Motor kommt jetzt auf über 2300 PS.')}
+    ${li('Bremsen', 'Bremsscheiben mit Bohrungen und Glanz, Bremssättel in 7 Farben wählbar (Designer → Felgen).')}
     ${li('Motorklang lebendiger', 'Weniger Fehlzündungen: alle Knaller teilen sich ein Budget (Serie ~1, Sport ~3, Race ~4, Straight Pipe ~5 pro Sekunde), das Blubbern klingt nach dem Gaswegnehmen aus. Dafür klingt der Motor rauer und aggressiver und weniger künstlich: jeder Arbeitszyklus ist leicht anders, dazu Knurren unter Last.')}
     ${li('Motor-Prüfstand zum Selbstfahren', 'Auch der Prüfstand nach dem Entwickeln eines Motors hat jetzt ein Gaspedal (oder Leertaste): halten = hochdrehen, loslassen = Leerlauf. Sobald du einmal bis zum Begrenzer drehst, ist der Motor gemessen.')}
     ${li('Prüfstand: selbst Gas geben', 'In der Tuning-Werkstatt gibt es jetzt ein Gaspedal unten rechts (oder Leertaste): drücken = hochdrehen bis zum Begrenzer, loslassen = zurück in den Leerlauf. Die Leistungskurve zeichnet sich dabei so weit, wie du gedreht hast – mit echtem Motorklang.')}
@@ -13416,7 +13451,7 @@ const ARENA_CARS = [
   { id: 'bigblock', name: 'Big Block', tag: 'V8 · Heck', good: 'Topspeed, Sound', dtime: 0.99,
     design: oppDesign('sport', 'muscle60', '#d82838', '#f4f4f4', { stripe: 'racing', rim: 'dishmesh', rimColor: '#c8ccd4', tire: 6, tireType: 'radial', ride: -2 }), engine: oppEngine('v8', 4.943, 'none', 'alu', 5) },
   { id: 'volt', name: 'Volt-Limo', tag: 'Elektro · Heck · 2 Motoren', good: 'Bester Topspeed, kein Schalten', dtime: 0.97,
-    design: oppDesign('family', 'e30', '#73eff7', '#1a1c2c', { stripe: 'racing', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'radial', lip: 'splitter', ride: -2, glow: '#73eff7' }), engine: oppEngine('ev', 70.208, 'none', 'steel', 6, 'none', 2) }
+    design: oppDesign('family', 'e30', '#73eff7', '#1a1c2c', { stripe: 'racing', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'radial', lip: 'splitter', ride: -2, glow: '#73eff7' }), engine: Object.assign(oppEngine('ev', 52.847, 'none', 'steel', 6, 'none', 2, 'xlong'), { evAxle: 'rear' }) }   // E-Physik 2026-12: zwei Heckmotoren, lange Übersetzung
 ];
 const arenaCar = id => ARENA_CARS.find(a => a.id === id) || ARENA_CARS[0];
 const _arenaStat = {};
@@ -14330,7 +14365,7 @@ const ELITE = [
     design: oppDesign('family', 'evo', '#f4f4f4', '#d82838', { sticker: 'racing', rim: 'mesh', rimColor: '#d4a640', tire: 6, ride: -3, spoiler: 'gt', lip: 'splitter', number: 12, numStyle: 'box' }), engine: oppEngine('v6', 3.7, 'twin', 'alu', 6),
     hi: 'Ich hab aufgerüstet. Im Regen fährt keiner wie ich.', win: 'Nass und langsam – wie erwartet.', lose: 'Schon wieder du… Dana wartet oben im Schnee.' },
   { id: 'e_dana', base: 'b_dana', track: 'alpine', dist: 'quarter', lvl: 19, react: [0.11, 0.21], skill: 0.86, prize: 200000, gems: 45, xp: 780,
-    design: oppDesign('super', 'c6', '#f4f4f4', '#3b5dc9', { stripe: 'racing', rim: 'forged', rimColor: '#1a1c2c', tire: 6, ride: -2, lip: 'splitter', spoiler: 'gt' }), engine: oppEngine('ev', 100, 'none', 'steel', 6, 'none', 3), brand: 'Brahma Volt-Corsaire',
+    design: oppDesign('super', 'c6', '#f4f4f4', '#3b5dc9', { stripe: 'racing', rim: 'forged', rimColor: '#1a1c2c', tire: 6, ride: -2, lip: 'splitter', spoiler: 'gt' }), engine: oppEngine('ev', 62.28, 'none', 'steel', 6, 'none', 3), brand: 'Brahma Volt-Corsaire',
     hi: 'Vom Sand ins Eis. Hubraum hilft auch hier.', win: 'Kalte Reifen, kalte Niederlage.', lose: 'Du bist eiskalt. Nico ist jetzt in der Laternenstadt.' },
   { id: 'e_nico', base: 'b_nico', track: 'china', dist: 'quarter', lvl: 20, react: [0.1, 0.2], skill: 0.88, prize: 260000, gems: 50, xp: 860,
     design: oppDesign('hyper', 'hyperB', '#1a1c2c', '#ff4bd0', { sticker: 'fade', rim: 'star', rimColor: '#ff4bd0', tire: 6, ride: -4, glow: '#ff4bd0', spoiler: 'gt', kit: 'wide' }), engine: oppEngine('rotary', 2.6, 'turbo', 'steel', 6), brand: 'Mazu Kreisel-Prototyp',
@@ -14345,13 +14380,13 @@ const ELITE = [
     design: oppDesign('sport', 'r34', '#c8ccd4', '#29366f', { sticker: 'sakura', rim: 'mesh', rimColor: '#29366f', tire: 6, ride: -4, spoiler: 'gt', lip: 'splitter', kit: 'wide' }), engine: oppEngine('v12', 5.8, 'turbo', 'titan', 6),
     hi: 'Ich habe ein Jahr nur geübt. Für diesen Moment.', win: 'Gambatte – beim nächsten Mal.', lose: 'Unglaublich. Gian ist zurück am Berg – im Schnee.' },
   { id: 'e_gian', base: 'b_gian', track: 'swiss', dist: 'quarter', lvl: 23, react: [0.08, 0.16], skill: 0.93, prize: 650000, gems: 80, xp: 1250,
-    design: oppDesign('sport', 's911', '#f4f4f4', '#d82838', { stripe: 'side', rim: 'multi', rimColor: '#d82838', tire: 6, ride: -3, spoiler: 'gt', kit: 'wide' }), engine: oppEngine('ev', 120, 'none', 'titan', 7, 'none', 3), brand: 'Porsch-Art E-930',
+    design: oppDesign('sport', 's911', '#f4f4f4', '#d82838', { stripe: 'side', rim: 'multi', rimColor: '#d82838', tire: 6, ride: -3, spoiler: 'gt', kit: 'wide' }), engine: oppEngine('ev', 75.61, 'none', 'titan', 7, 'none', 3), brand: 'Porsch-Art E-930',
     hi: 'Präzision und Strom. Kein Lärm, nur Tempo.', win: 'Der Berg hat entschieden.', lose: 'Hut ab. Der König wartet – und er ist wütend.' },
   { id: 'e_viktor', base: 'b_viktor', track: 'volcano', dist: 'mile', lvl: 24, react: [0.07, 0.15], skill: 0.95, prize: 900000, gems: 100, xp: 1600,
     design: oppDesign('hyper', 'chiron', '#d82838', '#1a1c2c', { stripe: 'twotone', rim: 'forged', rimColor: '#1a1c2c', tire: 6, ride: -4, spoiler: 'active', glow: '#ff5040' }), engine: oppEngine('w16', 7.0, 'twin', 'titan', 6),
     hi: 'Du hast mir die Krone genommen. Ich hole sie zurück.', win: 'Die Krone bleibt am Vulkan.', lose: 'Nimm sie… Aber in Tokio fährt einer, den keiner kennt.' },
   { id: 'e_phantom', name: 'Tokio-Phantom', brand: 'Kaze Shadow', track: 'tokyo', tod: 'night', dist: 'mile', lvl: 25, react: [0.06, 0.13], skill: 0.97, prize: 2000000, gems: 200, xp: 2600, final: true,
-    design: oppDesign('hyper', 'agera', '#14141c', '#73eff7', { stripe: 'none', rim: 'forged', rimColor: '#14141c', tire: 6, ride: -4, spoiler: 'active', glow: '#73eff7', paint: 'phantom' }), engine: oppEngine('ev', 115, 'none', 'steel', 6, 'none', 4),
+    design: oppDesign('hyper', 'agera', '#14141c', '#73eff7', { stripe: 'none', rim: 'forged', rimColor: '#14141c', tire: 6, ride: -4, spoiler: 'active', glow: '#73eff7', paint: 'phantom' }), engine: oppEngine('ev', 93.12, 'none', 'steel', 6, 'none', 4),
     face: { skin: '#e0a882', hair: '#f4f4f4', style: 'slick', shirt: '#14141c', glasses: 'sun' },
     hi: '…', win: 'Niemand sieht mich kommen. Niemand sieht mich gehen.', lose: 'Du hast das Phantom gesehen. Behalte meinen Lack.' }
 ];
@@ -14369,7 +14404,7 @@ const WM = [
     hi: 'Willkommen in der Weltmeisterschaft. Hier fährt keiner unter 1500 PS.', win: 'Benvenuto… und auf Wiedersehen.', lose: 'Bravo. Die WM hat einen neuen Namen.' },
   { id: 'w_frost', name: 'Ingrid Frost', brand: 'Nordwerk Polar-E', track: 'alpine', dist: 'mile', lvl: 27, react: [0.06, 0.12], skill: 0.95, prize: 1800000, gems: 130, xp: 2400,
     face: { skin: '#f4d0b0', hair: '#f4f4f4', style: 'long', shirt: '#41a6f6', glasses: 'visor' },
-    design: oppDesign('hyper', 'agera', '#f4f4f4', '#41a6f6', { stripe: 'none', rim: 'forged', rimColor: '#41a6f6', tire: 6, tireType: 'semi', ride: -4, spoiler: 'active', glow: '#41a6f6', paint: 'pearl' }), engine: Object.assign(oppEngine('ev', 180, 'none', 'alu', 6, 'none', 4), { evrev: 'hi' }),
+    design: oppDesign('hyper', 'agera', '#f4f4f4', '#41a6f6', { stripe: 'none', rim: 'forged', rimColor: '#41a6f6', tire: 6, tireType: 'semi', ride: -4, spoiler: 'active', glow: '#41a6f6', paint: 'pearl' }), engine: Object.assign(oppEngine('ev', 147.91, 'none', 'alu', 6, 'none', 4), { evrev: 'hi' }),
     hi: 'Schnee, Eis, vier E-Motoren. Viel Glück.', win: 'Zu kalt für dich.', lose: 'Respekt. Auf Eis hab ich noch nie verloren.' },
   { id: 'w_kaiser', name: 'Der Kaiser', brand: 'Bugari Imperatore W16-H', track: 'volcano', dist: 'twomile', lvl: 28, react: [0.05, 0.11], skill: 0.96, prize: 2200000, gems: 140, xp: 2700,
     face: { skin: '#c89070', hair: '#ffcd75', style: 'crown', shirt: '#5d275d', glasses: false, beard: true },
@@ -14385,7 +14420,7 @@ const WM = [
     hi: 'In der Wüste gewinnt, wer nicht schmilzt.', win: 'Der Sand hat dich verschluckt.', lose: 'Ein Sturm, der schneller ist als ich…' },
   { id: 'w_hexa', name: 'Dr. Volta', brand: 'Volta Hexa-E', track: 'airfield', dist: 'twomile', lvl: 32, react: [0.05, 0.09], skill: 0.98, prize: 3500000, gems: 170, xp: 3600,
     face: { skin: '#e0a882', hair: '#94b0c2', style: 'short', shirt: '#73eff7', glasses: 'round' },
-    design: oppDesign('hyper', 'agera', '#73eff7', '#14141c', { stripe: 'racing', rim: 'forged', rimColor: '#14141c', tire: 6, tireType: 'semi', ride: -4, spoiler: 'active', glow: '#73eff7' }), engine: Object.assign(oppEngine('ev', 240, 'none', 'mag', 6, 'none', 6, 'long'), { evrev: 'ultra' }),
+    design: oppDesign('hyper', 'agera', '#73eff7', '#14141c', { stripe: 'racing', rim: 'forged', rimColor: '#14141c', tire: 6, tireType: 'semi', ride: -4, spoiler: 'active', glow: '#73eff7' }), engine: Object.assign(oppEngine('ev', 205.87, 'none', 'mag', 6, 'none', 6, 'long'), { evrev: 'ultra' }),
     hi: 'Sechs Motoren. 32 000 Umdrehungen. Rechne selbst.', win: 'Physik ist unbestechlich.', lose: 'Faszinierend. Das widerspricht meinen Berechnungen.' },
   { id: 'w_twins', name: 'Die Rossi-Zwillinge', brand: 'Rossi Gemello V16-H', track: 'japan', dist: 'mile', lvl: 34, react: [0.04, 0.09], skill: 0.98, prize: 4000000, gems: 180, xp: 4000,
     face: { skin: '#f0c0a0', hair: '#b13e53', style: 'cap', cap: '#1a1c2c', shirt: '#b13e53', glasses: 'sun' },
@@ -16916,6 +16951,108 @@ function dynoLoopManual() {
   cxText(ctx, (D.peakPS ? Math.round(D.peakPS) : psNow) + ' PS', W / 2, H - 22, '#ffcd75', 2, 'c', '#000');
   cxText(ctx, 'NM', 34, 24, '#ef7d57'); cxText(ctx, 'PS', 48, 24, '#ffcd75');
   if (D.lim) { ctx.fillStyle = 'rgba(255,60,60,' + (0.06 + Math.random() * 0.08).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+}
+
+// ---------- 9) Realistisches Schalten ----------
+// Hochschalten: Kupplung offen → Motor fällt mit seiner Trägheit ab (grosse Motoren langsamer). Einkuppeln: Restdifferenz
+// geht über die Kupplung → Schaltruck nach vorn (Motor noch zu schnell) oder hinten (schon zu langsam).
+// Runterschalten: Zwischengas mit echter Hochdrehgeschwindigkeit; Motorschutz verweigert, wenn der kleinere Gang überdrehen würde.
+{
+  const _up = Vehicle.prototype.shiftUp, _dn = Vehicle.prototype.shiftDown, _st = Vehicle.prototype.step;
+  Vehicle.prototype.shiftUp = function () { const r0 = this.rpm, q = _up.call(this); if (q && !this.c.E.isEV) { this.shPh = 'up'; this.shRpm = r0; } return q; };
+  Vehicle.prototype.shiftDown = function () {
+    const E = this.c.E; if (this.gear <= 1 || this.shiftT > 0) return false;
+    const rNew = this.v / RW * E.ratios[this.gear - 2] * E.final * 30 / Math.PI;
+    if (rNew > E.red * 1.02) { if (RACE && this === RACE.pv) raceMsg('ZU SCHNELL ZUM RUNTERSCHALTEN', '#ef7d57', 0.9); return false; }
+    const ok = _dn.call(this); if (ok && !E.isEV) { this.shPh = 'down'; this.shRpm = this.rpm; } return ok;
+  };
+  Vehicle.prototype.step = function (dt, inp) {
+    const E = this.c.E, before = this.rpm, wasShift = this.shiftT > 0 && !!this.shPh;
+    _st.call(this, dt, inp);
+    if (E.isEV || !this.launched) return;
+    const rpmV = this.rpmFromV();
+    if (wasShift) {
+      if (this.shiftT > 0) {
+        if (this.shPh === 'up') { const fall = clamp(14000 - (E.disp || 2) * 1300, 6000, 12500); this.rpm = Math.max(E.idle, rpmV * 0.9, before - fall * dt); }
+        else this.rpm = Math.min(Math.max(before, rpmV), before + 16000 * dt);                                       // Zwischengas
+      } else { this.engDiff = clamp((before - rpmV) / E.red, -0.3, 0.3); this.engT = 0.14; this.engRpm = before; this.shPh = null; this.vR = (this.vR || 0) - this.engDiff * 5; }
+    }
+    if (this.engT > 0) {
+      const k = Math.min(dt, this.engT) / 0.14;
+      this.v = Math.max(0, this.v + this.engDiff * 0.6 * k);                                                         // Schwungmasse gibt Energie ab bzw. nimmt sie auf
+      this.engT -= dt;
+      if (this.engRpm) this.rpm = rpmV + (this.engRpm - rpmV) * clamp(this.engT / 0.14, 0, 1);                      // Kupplung schleift kurz: Drehzahl gleitet statt zu springen
+    }
+  };
+}
+
+// ---------- 10) Offline: Service Worker anmelden (nur über http/https, nicht als lokale Datei) ----------
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* ohne SW läuft das Spiel trotzdem */ }); });
+}
+
+// ---------- 11) Neue Motor-Optionen: Nockenwelle, Kraftstoff, E-Leistungsmodus ----------
+const CAMS = {
+  stock: { name: 'Serie', mul: 1, red: 0, u0: 0, rel: 0, cost: 0, lope: 0, tech: null },
+  sport: { name: 'Sport-Nocke +6 %', mul: 1.06, red: 300, u0: 0.04, rel: -2, cost: 900, lope: 0.5, tech: 'eng_cam' },
+  race: { name: 'Renn-Nocke +13 %', mul: 1.13, red: 700, u0: 0.09, rel: -6, cost: 2600, lope: 1.3, tech: 'eng_cam2' }
+};
+// na = Sauger, tb = Turbo/Kompressor (Klopffestigkeit erlaubt mehr Ladedruck)
+const FUELS = {
+  std: { name: 'Super 95', na: 1, tb: 1, cons: 1, rel: 0, cost: 0, tech: null },
+  plus: { name: 'Super Plus 98', na: 1.02, tb: 1.04, cons: 1, rel: 0, cost: 150, tech: null },
+  e85: { name: 'E85', na: 1.04, tb: 1.12, cons: 1.32, rel: -1, cost: 600, tech: 'eng_fuel' },
+  race: { name: 'Rennbenzin', na: 1.06, tb: 1.1, cons: 1.05, rel: -2, cost: 1800, tech: 'eng_fuel' },
+  meth: { name: 'Methanol', na: 1.1, tb: 1.22, cons: 2.1, rel: -8, cost: 4000, tech: 'eng_fuel2' }
+};
+const EV_MODES = {
+  normal: { name: 'Normal', mul: 1, rel: 0, cost: 0, tech: null },
+  sport: { name: 'Sport+ +8 %', mul: 1.08, rel: -1, cost: 1500, tech: 'eng_ev' },
+  ludicrous: { name: 'Ludicrous +18 %', mul: 1.18, rel: -4, cost: 7000, tech: 'eng_evmode' }
+};
+for (const t of [
+  { id: 'eng_cam', cat: 'eng', name: 'Sport-Nockenwelle', lvl: 7, cost: 2, req: [], desc: 'Schärfere Nocken: +6 % Leistung oben herum, +300 U/min, unruhiger Leerlauf.' },
+  { id: 'eng_cam2', cat: 'eng', name: 'Renn-Nockenwelle', lvl: 15, cost: 3, req: ['eng_cam'], desc: '+13 % Leistung, +700 U/min, bulliger Leerlauf – weniger Drehmoment unten.' },
+  { id: 'eng_fuel', cat: 'eng', name: 'Spezialkraftstoffe', lvl: 11, cost: 2, req: [], desc: 'E85 und Rennbenzin: besonders Turbos und Kompressoren legen kräftig zu.' },
+  { id: 'eng_fuel2', cat: 'eng', name: 'Methanol', lvl: 21, cost: 3, req: ['eng_fuel'], desc: 'Methanol: bis +22 % mit Aufladung – doppelter Verbrauch, belastet den Motor.' },
+  { id: 'eng_evmode', cat: 'eng', name: 'E-Ludicrous-Modus', lvl: 22, cost: 4, req: ['eng_ev'], desc: 'E-Autos: +18 % Leistung im Ludicrous-Modus.' }
+]) { if (!TECH[t.id]) { TECHS.push(t); TECH[t.id] = t; } }
+{
+  const _ce = computeEngine;
+  computeEngine = function (e) {
+    if (!e) return _ce(e);
+    const isEV = e.type === 'ev';
+    if (isEV) {
+      const M = EV_MODES[e.evmode] || EV_MODES.normal;
+      if (M === EV_MODES.normal) return _ce(e);
+      const E = _ce(Object.assign({}, e, { wearMul: (e.wearMul || 1) * M.mul }));
+      E.rel = clamp(E.rel + M.rel, 20, 99); E.cost += Math.round(M.cost * ECON_K); E.evmode = e.evmode; return E;
+    }
+    const C = CAMS[e.cam] || CAMS.stock, F = FUELS[e.fuel] || FUELS.std;
+    if (C === CAMS.stock && F === FUELS.std) return _ce(e);
+    const T = ENGINE_TYPES[e.type] || ENGINE_TYPES.i4, I = INDUCTIONS[e.ind] || INDUCTIONS.none, charged = e.ind && e.ind !== 'none';
+    const r0 = T.red, u00 = I.u0;
+    T.red = r0 + C.red; I.u0 = Math.min(0.8, u00 + C.u0);                         // Nocke verschiebt Drehzahlband und Begrenzer nach oben
+    let E;
+    try { E = _ce(Object.assign({}, e, { wearMul: (e.wearMul || 1) * C.mul * (charged ? F.tb : F.na) })); } finally { T.red = r0; I.u0 = u00; }
+    E.rel = clamp(E.rel + C.rel + F.rel, 20, 99); E.cons *= F.cons; E.cost += Math.round((C.cost + F.cost) * ECON_K);
+    E.cam = e.cam || 'stock'; E.fuel = e.fuel || 'std';
+    return E;
+  };
+}
+// Motorklang: scharfe Nocke = unruhiger Leerlauf (auch bei Nicht-V8), Renn-Nocke etwas rauer
+{
+  const _mv = makeVoice, _vu = voiceUpdate;
+  makeVoice = function (car, eng, vol, pan) { const V = _mv(car, eng, vol, pan); if (V && V.cyc) { V.cam = (eng && eng.cam) || 'stock'; if (V.cam === 'race') V.F = Object.assign({}, V.F, { agg: V.F.agg * 1.1 }); } return V; };
+  voiceUpdate = function (V, veh, thr, mute, now) {
+    _vu(V, veh, thr, mute, now);
+    if (!V || !V.cyc || !V.src) return;
+    const C = CAMS[V.cam] || CAMS.stock, E = veh.c.E, rpm = Math.max(E.idle ? E.idle * 0.6 : 300, veh.rpm || 0), u = rpm / (E.red || 7000);
+    if (!C.lope || u > 0.32) return;
+    const k = C.lope * (1 - u / 0.32), t = now * (V.type === 'v8' ? 2.1 : 2.6) + (V._lph || (V._lph = Math.random() * 9));
+    const wob = 1 + (Math.sin(t * 6.283) * 0.6 + (Math.random() - 0.5) * 0.8) * 0.045 * k;       // Leerlauf „galoppiert“
+    V.src.playbackRate.setTargetAtTime(rpm / ENG_BASE_RPM * wob, now, 0.03);
+  };
 }
 /* =============================================================================
    Teil 12: Start, Hauptschleife, Autospeichern

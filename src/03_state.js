@@ -112,7 +112,7 @@ function computeEngine(e) {
   // Drehzahl
   const red = Math.round(isEV ? (ER ? ER.red : T.red) : (T.red + ind.red) * mat.red);
   const idle = isEV ? 0 : 900;
-  const u0 = isEV ? 6600 / red : isHy ? 0.4 : ind.u0;
+  const u0 = isEV ? 3600 / red : isHy ? 0.4 : ind.u0;            // E-Motor: volle Leistung schon ab ~60 km/h (Eckdrehzahl), darunter riesiges Drehmoment
   // Normierte Drehmomentkurve f(u), u = rpm/red
   // Unter dem Drehmoment-Maximum wie bisher; darüber fällt es so ab, dass die LEISTUNG bei ~90 % der Drehzahlgrenze
   // am grössten ist und bis zum Begrenzer fast oben bleibt – Schalten kurz vor Rot ist damit wirklich optimal.
@@ -176,10 +176,10 @@ function computeCar(d, engOverride) {
   const cd = Math.max(0.2, (B.cd + sp.cd + lip.cd + sk.cd + df.cd + d.ride * 0.003) * (1 + bonus('cdMul')));
   const cl = sp.df + lip.df + df.df + kit.df;
   // Grip
-  const grip = 0.92 + tire.grip + tt.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0);
+  const grip = 0.92 + tire.grip + tt.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0) + (E.isEV ? 0.09 : 0);   // E-Motor regelt Schlupf tausendmal pro Sekunde
   // Antrieb & Gewichtsverteilung (statisch angetriebener Anteil)
   // E-Autos (ab Mittelklasse) und Hybride: zusätzlicher E-Motor an der zweiten Achse = Allrad
-  const drive = (E.isEV && B.cls !== 'small' && B.cls !== 'family') || E.type === 'hybrid' || E.hyAwd ? 'AWD' : B.drive;
+  const drive = (E.isEV && eDef.evAxle !== 'rear' && ((B.cls !== 'small' && B.cls !== 'family') || (E.motors | 0) >= 2)) || E.type === 'hybrid' || E.hyAwd ? 'AWD' : B.drive;
   const wd = drive === 'AWD' ? 1 : drive === 'FWD' ? 0.62 : (B.eng === 'rear' ? 0.62 : B.eng === 'mid' ? 0.58 : 0.48);
   // Komfort, Sicherheit, Zuverlässigkeit
   const exh = E.isEV ? EXHAUSTS.stock : (EXHAUSTS[eDef.exh] || EXHAUSTS.stock);
@@ -199,7 +199,7 @@ function computeCar(d, engOverride) {
   const car = {
     tc: has('tun_tc2') ? 1.01 : has('tun_tc') ? 1.05 : E.isEV ? 1.04 : 1.15, kgps: E.ps ? weight / E.ps : 99,
     B, E, weight, mass: weight + 75, ps: E.ps, nm: E.nm, cd, area: B.area, cl, grip, drive, wd, comfort, safety, rel, style, cons,
-    prac: B.prac, prodCost, cls: B.cls, isEV: E.isEV, interior: I, nos: E.nos, launch: tt.launch, tireWet: tt.wet, tireType: d.tireType || 'street'
+    prac: B.prac, prodCost, cls: B.cls, isEV: E.isEV, interior: I, nos: E.nos, launch: tt.launch + (E.isEV ? 0.12 : 0), tireWet: tt.wet, tireType: d.tireType || 'street'
   };
   // Fahrleistungen simulieren
   const perf = simulateRun(car);
@@ -320,7 +320,7 @@ class Vehicle {
     this.heat = Math.max(0.2, this.heat - dt * 0.012);
     const Faero = 0.5 * 1.2 * c.cd * c.area * this.v * this.v * AERO_K;
     const Froll = 0.013 * m * g * (this.v > 0.1 ? 1 : 0);
-    const mEff = m * (1.03 + (this.launched && !inp.clutch ? 0.0012 * this.ratio * this.ratio : 0));   // drehende Massen: in kleinen Gängen träger
+    const mEff = m * (1.03 + (this.launched && !inp.clutch ? (E.isEV ? 0.00035 : 0.0012) * this.ratio * this.ratio : 0));   // drehende Massen: in kleinen Gängen träger
     const a = this.launched ? (F - Faero - Froll) / mEff : 0;
     this.acc = a;
     this.v = Math.max(0, this.v + a * dt);
