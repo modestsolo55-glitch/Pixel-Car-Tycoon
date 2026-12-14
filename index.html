@@ -284,6 +284,26 @@ table.t tr:nth-child(even) td{background:rgba(255,255,255,.035)}
 button.chip.menubtn{font-family:inherit;color:var(--text);border:0;cursor:pointer;background:var(--panel)}
 button.chip.menubtn:hover{background:var(--panel2)}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0 8px}
+.rr-ana{margin:6px 4px;padding:8px 10px;border-radius:10px;background:rgba(20,24,40,.7);border:1px solid rgba(115,239,247,.25);font-size:13px;line-height:1.45;text-align:left}
+.rr-ana ul{margin:4px 0 4px 18px;padding:0}.rr-ana li{margin:1px 0}
+.rr-ana .g{color:#a7f070}.rr-ana .y{color:#ffcd75}.rr-ana .r{color:#ff7b7b}
+.rr-ana-sum{margin:3px 0}.rr-tip{margin-top:5px;padding:5px 8px;border-radius:8px;background:rgba(115,239,247,.1);color:#e8f8ff}
+#rcoach{position:absolute;left:50%;top:13%;transform:translateX(-50%);max-width:min(560px,86%);padding:8px 14px;border-radius:12px;background:rgba(8,10,20,.86);border:2px solid #73eff7;color:#f4f4f4;font:600 14px/1.4 system-ui,sans-serif;text-align:center;z-index:30;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#rcoach .g{color:#a7f070}#rcoach .y{color:#ffcd75}
+#race .coach-hl{outline:3px solid #73eff7;outline-offset:3px;animation:coachPulse 0.9s ease-in-out infinite}
+@keyframes coachPulse{50%{outline-color:rgba(115,239,247,.2)}}
+#race .rctl.auto .rbtn.clutch{visibility:hidden}
+.gp-head{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.gp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.gp-drv{padding:8px 10px;margin:6px 0;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(148,176,194,.15)}
+.gp-dh{display:flex;gap:10px;align-items:center}.gp-dh small{display:block;color:#94b0c2}.gp-dh .face{border-radius:8px;image-rendering:pixelated}
+.gp-ovr{font:800 22px system-ui;color:#ffcd75;min-width:34px;text-align:right}
+.gp-sk{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 8px;align-items:center;margin-top:6px;font-size:12px;color:#94b0c2}
+.gp-bar{display:block;height:6px;border-radius:3px;background:#1a1f33;overflow:hidden}.gp-bar i{display:block;height:100%;border-radius:3px}
+.gp-mkt{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.gp-tab{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.gp-tab td,.gp-tab th{padding:3px 6px;text-align:left;border-bottom:1px solid rgba(148,176,194,.12)}
+.gp-tab th{color:#94b0c2;font-weight:600;font-size:12px}.gp-tab tr.me td{color:#ffcd75;font-weight:700}
+.gp-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
 .gm-top{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;margin:6px 0 10px}
 .gm-top .btn{display:flex;align-items:center;justify-content:center;gap:6px}
 .gm-sec{border-top:1px solid rgba(148,176,194,.18);padding:8px 0 10px}
@@ -1021,8 +1041,8 @@ const CLASSES = {
   family: { name: 'Familienauto',    r: 6.3, buildDays: 3,  tech: 'ch_family', aff: { family: 1.3,  sport: 0.25, hyper: 0 } },
   suv:    { name: 'SUV',             r: 7.8, buildDays: 4,  tech: 'ch_suv',    aff: { family: 1.2,  sport: 0.4,  hyper: 0.02 } },
   sport:  { name: 'Sportcoupé',      r: 6.5, buildDays: 5,  tech: 'ch_sport',  aff: { family: 0.12, sport: 1.3,  hyper: 0.12 } },
-  super:  { name: 'Supersportwagen', r: 7,   buildDays: 8,  tech: 'ch_super',  aff: { family: 0.02, sport: 0.95, hyper: 0.8 } },
-  hyper:  { name: 'Hypercar',        r: 7.3, buildDays: 14, tech: 'ch_hyper',  aff: { family: 0,    sport: 0.3,  hyper: 1.45 } }
+  super:  { name: 'Supersportwagen', r: 7,   buildDays: 14, tech: 'ch_super',  aff: { family: 0.02, sport: 0.95, hyper: 0.8 } },
+  hyper:  { name: 'Hypercar',        r: 7.3, buildDays: 30, tech: 'ch_hyper',  aff: { family: 0,    sport: 0.3,  hyper: 1.45 } }
 };
 const CLASS_ORDER = ['small', 'family', 'suv', 'sport', 'super', 'hyper'];
 
@@ -1117,12 +1137,12 @@ const BODIES = {
     top: [[0, 9], [1, 14], [6, 16], [18, 17], [28, 19.5], [38, 23], [45, 24.5], [52, 24], [58, 20.5], [64, 15.5], [70, 13], [84, 11], [94, 9], [98, 6]],
     bot: [[0, 4], [5, 2], [94, 2], [98, 3.5]], belt: 15.5, glass: [37, 64], pillars: [], doors: [40, 62],
     head: [89, 8, 7, 2], tail: [0, 11, 2, 3], grille: [91, 3, 6, 3], intake: [30, 6, 7, 7], wing: 7, mirror: 62,
-    w: 1000, cd: 0.28, area: 1.9, safety: 64, comfort: 45, prac: 10, style: 96, cost: 150000, tech: 'ch_hyper' },
+    w: 1000, cd: 0.32, area: 1.95, safety: 64, comfort: 45, prac: 10, style: 96, cost: 150000, tech: 'ch_hyper' },
   hyperB: { cls: 'hyper', name: 'Hyper Haifisch', L: 100, wr: 19, wf: 79, drive: 'AWD', eng: 'mid', fin: true,
     top: [[0, 9.5], [1, 15], [8, 17], [20, 18], [30, 21], [40, 24], [47, 25], [54, 24.5], [60, 20], [66, 15], [72, 13], [86, 11.5], [96, 9], [100, 6]],
     bot: [[0, 4], [5, 2], [96, 2], [100, 3.5]], belt: 15.5, glass: [40, 66], pillars: [], doors: [42, 64],
     head: [91, 8.5, 7, 2], tail: [0, 11, 2, 3], grille: [93, 3, 6, 3], intake: [32, 6, 7, 7], wing: 7, mirror: 64,
-    w: 980, cd: 0.27, area: 1.9, safety: 65, comfort: 44, prac: 10, style: 98, cost: 170000, tech: 'ch_hyperB' },
+    w: 980, cd: 0.3, area: 1.95, safety: 65, comfort: 44, prac: 10, style: 98, cost: 170000, tech: 'ch_hyperB' },
   lmp: { cls: 'hyper', name: 'Le-Mans-Prototyp', L: 104, wr: 20, wf: 82, drive: 'AWD', eng: 'mid', fin: true,
     top: [[0, 10], [1, 17], [10, 18], [24, 18.5], [34, 20], [42, 23.5], [50, 24], [56, 23], [62, 19], [68, 16], [76, 17.5], [84, 18], [90, 16], [98, 11], [104, 7]],
     bot: [[0, 4], [5, 2], [100, 2], [104, 3]], belt: 15.5, glass: [44, 64], pillars: [], doors: [44, 64],
@@ -1375,7 +1395,7 @@ const TECHS = [
   { id: 'tun_airride', cat: 'tun', name: 'Luftfahrwerk', lvl: 8, cost: 1, req: [], desc: 'Tieferlegung bis 75 mm – richtig tief!' },
   { id: 'tun_nos2', cat: 'tun', name: 'NOS gross', lvl: 16, cost: 3, req: ['tun_nos'], desc: 'Grosse Lachgas-Flaschen.' },
   { id: 'tun_slicks', cat: 'tun', name: 'Drag-Slicks', lvl: 16, cost: 2, req: ['tun_radials'], desc: 'Profillose Rennreifen: maximaler Grip beim Start – aber nichts für Regen.' },
-  { id: 'tun_launch', cat: 'tun', name: 'Launch-Assistent', lvl: 18, cost: 2, req: ['tun_dct'], desc: 'Grüner Bereich beim Start breiter.' },
+  { id: 'tun_launch', cat: 'tun', name: 'Launch-Assistent', lvl: 18, cost: 2, req: ['tun_dct'], desc: 'Grüner Bereich beim Start breiter, und die Drehzahl bleibt beim Einkuppeln fast konstant.' },
   // Produktion
   { id: 'prod_werkstatt', cat: 'prod', name: 'Werkstatt', lvl: 3, cost: 1, req: [], desc: 'Ausbau zur Werkstatt erlauben.' },
   { id: 'prod_qc', cat: 'prod', name: 'Qualitätskontrolle', lvl: 5, cost: 1, req: [], desc: 'QK-Upgrades in der Fabrik.' },
@@ -1403,8 +1423,8 @@ const STAGES = [
   { name: 'Garage',      cost: 0,        maxLines: 1, rate: 1.0, rent: 400,   staff: 2,   wh: 8,   lineCost: 0,      tech: null,             lvl: 1 },
   { name: 'Werkstatt',   cost: 60000,    maxLines: 2, rate: 1.4, rent: 1500,  staff: 6,   wh: 20,  lineCost: 25000,  tech: 'prod_werkstatt', lvl: 3 },
   { name: 'Fabrik',      cost: 350000,   maxLines: 3, rate: 2.2, rent: 6000,  staff: 25,  wh: 60,  lineCost: 120000, tech: 'prod_fabrik',    lvl: 8 },
-  { name: 'Grossfabrik', cost: 2000000,  maxLines: 5, rate: 3.5, rent: 25000, staff: 80,  wh: 150, lineCost: 500000, tech: 'prod_gross',     lvl: 15 },
-  { name: 'Megafabrik',  cost: 12000000, maxLines: 8, rate: 5.5, rent: 90000, staff: 250, wh: 400, lineCost: 2000000, tech: 'prod_mega',     lvl: 24 }
+  { name: 'Grossfabrik', cost: 5000000,  maxLines: 5, rate: 3.5, rent: 45000, staff: 80,  wh: 150, lineCost: 1200000, tech: 'prod_gross',     lvl: 15 },
+  { name: 'Megafabrik',  cost: 40000000, maxLines: 8, rate: 5.5, rent: 180000, staff: 250, wh: 400, lineCost: 6000000, tech: 'prod_mega',     lvl: 24 }
 ];
 const WAGE = 2400; // Lohn pro Mitarbeiter und Monat
 const UPGRADES = {
@@ -1416,8 +1436,8 @@ const UPGRADES = {
 // ---------- Kundengruppen ----------
 const SEGMENTS = {
   family: { name: 'Familien',         size: 3.0,  sens: 3.0, budget: 55000,   desc: 'Sicherheit, Verbrauch, Komfort, Preis · Budget bis ca. $55\'000' },
-  sport:  { name: 'Sportfahrer',      size: 1.2,  sens: 2.0, budget: 260000,  desc: 'PS, Beschleunigung, Speed, Stil · Budget bis ca. $260\'000' },
-  hyper:  { name: 'Hypercar-Käufer',  size: 0.25, sens: 0.8, budget: 4500000, desc: 'Leistung, Exklusivität, Luxus · Budget bis ca. $4,5 Mio.' }
+  sport:  { name: 'Sportfahrer',      size: 1.0,  sens: 2.5, budget: 260000,  desc: 'PS, Beschleunigung, Speed, Stil · Budget bis ca. $260\'000' },
+  hyper:  { name: 'Hypercar-Käufer',  size: 0.16, sens: 1.1, budget: 4500000, desc: 'Leistung, Exklusivität, Luxus · Budget bis ca. $4,5 Mio.' }
 };
 
 // ---------- Werbekampagnen ----------
@@ -1520,7 +1540,7 @@ function oppDesign(cls, body, color, color2, extra = {}) {
 }
 const OPPONENTS = [
   { id: 'rookie', name: 'Rookie Rudi', brand: 'Vortek Pico', lvl: 1, fee: 0, prize: 1500, xp: 40, rep: 0.5, react: [0.32, 0.55], skill: 0.35,
-    design: oppDesign('small', 'hatch3', '#ef7d57', '#f4f4f4', { stripe: 'side', rim: 'steel', tire: 1 }), engine: oppEngine('i4', 1.4, 'none', 'steel', 5) },
+    design: oppDesign('small', 'hatch3', '#ef7d57', '#f4f4f4', { stripe: 'side', rim: 'steel', tire: 1 }), engine: oppEngine('i4', 1.1, 'none', 'steel', 5) },   // Einstieg: etwas schwächer als das Startauto – mit gutem Start schlagbar
   { id: 'street', name: 'Street Sarah', brand: 'Kessler Rapido', lvl: 4, fee: 1000, prize: 6000, xp: 90, rep: 1, react: [0.22, 0.4], skill: 0.55,
     design: oppDesign('small', 'hatch5', '#3b5dc9', '#f4f4f4', { stripe: 'racing', number: 7, spoiler: 'ducktail', ride: -1 }), engine: oppEngine('i4', 2.0, 'turbo', 'steel', 6) },
   { id: 'pro', name: 'Pro Paolo', brand: 'Aurion Vex S', lvl: 9, fee: 5000, prize: 25000, xp: 180, rep: 2, react: [0.15, 0.3], skill: 0.7,
@@ -2788,7 +2808,10 @@ function computeCar(d, engOverride) {
   car.engKey = engKey(eDef);
   car.score = scoreCar(car, d);
   const q = Math.max(car.score.family, car.score.sport, car.score.hyper) / 100;
-  car.value = Math.round(prodCost * (1.08 + 0.45 * q) + (B.cls === 'hyper' ? prodCost * 0.4 : B.cls === 'super' ? prodCost * 0.2 : 0));
+  // Marktwert: Alltagsautos ~10–50 % über Herstellkosten; bei Sport-/Supersportwagen ist der Aufschlag kleiner als früher
+  // (echte Hersteller: 20–50 %), sonst wird man im späten Spiel unrealistisch schnell reich
+  const mk = { sport: [1.06, 0.36, 0], super: [1.05, 0.3, 0.08], hyper: [1.05, 0.3, 0.18] }[B.cls] || [1.08, 0.45, 0];
+  car.value = Math.round(prodCost * (mk[0] + mk[1] * q + mk[2]));
   return car;
 }
 
@@ -2870,7 +2893,9 @@ class Vehicle {
       let eRpm = this.rpm, slipClutch = false;
       if (this.gear === 1 && eRpm > rpmV + 80 && !this.locked && !E.isEV) {
         slipClutch = true;
-        eRpm = Math.max(rpmV, E.idle * 0.95, eRpm - dt * (1800 + 9000 * (1 - thr)));
+        // Kupplung schleift: der Fahrer hält die Drehzahl, bis das Auto nachkommt (sie sinkt nur langsam);
+        // der Launch-Assistent hält sie fast konstant. Gas weg → Motor fällt schnell ab.
+        eRpm = Math.max(rpmV, E.idle * 0.95, eRpm - dt * ((has('tun_launch') ? 250 : 700) + 9000 * (1 - thr)));
         if (eRpm - rpmV < 120) this.locked = true;
       } else { this.locked = true; eRpm = Math.max(rpmV, E.isEV ? 0 : E.idle * 0.95); }
       // Begrenzer wie in echt: ab der Drehzahlgrenze wird die Zündung abgeschaltet (Motor bremst leicht), knapp darunter
@@ -2885,9 +2910,9 @@ class Vehicle {
       let tq = this.cut ? -E.torque(E.red) * 0.12 : E.torque(eRpm) * thr * nosMul * bonusMul * boostMul;
       // Gas weg: Motorbremse (Verbrenner, stärker bei hoher Drehzahl) bzw. Rekuperation (E-Auto, schwindet unter ~10 km/h)
       if (!this.cut && thr < 0.05 && !slipClutch) tq = E.isEV ? -E.torque(eRpm) * 0.13 * clamp((this.v - 1) / 2, 0, 1) : -E.torque(E.red) * 0.15 * clamp(eRpm / E.red, 0.15, 1);
-      if (slipClutch) tq *= 1 + clamp((eRpm - rpmV) / E.red, 0, 1) * 0.5;  // Schwungmasse beim Start
+      if (slipClutch) tq *= 1 + clamp((eRpm - rpmV) / E.red, 0, 1) * 0.15;  // Schwungmasse gibt beim Einkuppeln etwas Energie ab
       // Antriebsverluste je Antriebsart – E-Antrieb ohne Getriebe und Kupplung verliert deutlich weniger
-      Fdrive = tq * this.ratio * (E.isEV ? (c.drive === 'AWD' ? 0.9 : 0.93) : c.drive === 'AWD' ? 0.84 : c.drive === 'FWD' ? 0.9 : 0.88) / RW;
+      Fdrive = tq * this.ratio * (E.isEV ? (c.drive === 'AWD' ? 0.9 : 0.93) : c.drive === 'AWD' ? 0.84 : c.drive === 'FWD' ? 0.9 : 0.88) * (E.auto ? 0.97 : 1) / RW;   // Wandler-Automatik: etwas Schlupf
       // drehende Motor- und Getriebeteile schlucken in kleinen Gängen einen Teil der Kraft – aber nur die Motorkraft,
       // nicht die Haftung der Reifen (sonst wären starke Autos am Start zu langsam)
       Fdrive /= 1 + (E.isEV ? 0.00035 : 0.0012) * this.ratio * this.ratio / 1.03;
@@ -2923,7 +2948,7 @@ const _simCache = new Map();
 /** Rennsimulation (teuer) – Ergebnis pro Fahrzeug-Kennwerten zwischenspeichern */
 function simulateRun(car, launchU, opt = {}) {
   const E = car.E, key = [car.ps, car.nm, car.weight, car.mass, car.cd, car.area, car.cl, car.grip, car.drive, car.wd, car.tc, E.red, E.idle, E.peakU, E.type, E.disp, E.ratios.join(','), E.final, E.shiftTime, E.ind, car.nos ? car.nos.mul + ':' + car.nos.dur : 0,
-    launchU, opt.heat, opt.nos, has('tun_radials') ? 1 : 0, car.launch || 0].join('|');
+    launchU, opt.heat, opt.nos, has('tun_radials') ? 1 : 0, car.launch || 0, E.auto ? 'A' : '', has('tun_launch') ? 'L' : ''].join('|');
   const hit = _simCache.get(key); if (hit) return hit;
   const res = simulateRunRaw(car, launchU, opt);
   if (_simCache.size > 600) _simCache.delete(_simCache.keys().next().value);
@@ -5126,7 +5151,7 @@ function finAdd(k, v) {
 }
 function finCloseDay() {
   if (!S.fin) S.fin = { cur: {}, days: [], m0: S.money };
-  const c = S.fin.cur, known = (c.rev || 0) - (c.prod || 0) - (c.fixed || 0) - (c.ads || 0) - (c.inv || 0);
+  const c = S.fin.cur, known = (c.rev || 0) - (c.prod || 0) - (c.fixed || 0) - (c.ads || 0) - (c.inv || 0) - (c.tax || 0);
   const other = Math.round(S.money - S.fin.m0 - known);
   S.fin.days.push(Object.assign({ d: S.day, other }, c)); if (S.fin.days.length > 60) S.fin.days.shift();
   S.fin.cur = {}; S.fin.m0 = S.money;
@@ -5176,6 +5201,56 @@ function tickProduction(dtDays) {
   }
 }
 
+// ---------- Käufergruppen teilen sich auf ----------
+// Wer einen Sportwagen kauft, kauft nur einen: mehrere eigene Modelle, die dieselbe Käufergruppe stark ansprechen,
+// teilen sich diese Kunden (nicht jedes Modell bekommt den ganzen Markt). Einmal pro Spieltag gezählt.
+let _segN = { k: '', n: {} };
+function segCount(seg) {
+  const k = S.day + '|' + S.models.length + '|' + S.factory.lines.map(l => l.active ? l.modelId : '').join(',');
+  if (_segN.k !== k) {
+    const n = {}; for (const sg in SEGMENTS) n[sg] = 0;
+    for (const x of S.models) {
+      if (!((S.stock[x.id] || 0) > 0 || S.factory.lines.some(l => l.active && l.modelId === x.id))) continue;
+      const sc = carOf(x).score; for (const sg in SEGMENTS) if (sc[sg] >= 55) n[sg]++;
+    }
+    _segN = { k, n };
+  }
+  return _segN.n[seg] || 0;
+}
+
+// ---------- Unternehmenssteuer (monatlich, gestaffelt auf den Gewinn) ----------
+const TAX_STEPS = [[100000, 0], [1000000, 0.3], [Infinity, 0.45]];   // je Monat, × ECON_K
+function taxFor(profit) {
+  let tax = 0, lo = 0;
+  for (const [hi0, rate] of TAX_STEPS) { const hi = hi0 * ECON_K; if (profit > lo) tax += (Math.min(profit, hi) - lo) * rate; lo = hi; }
+  return Math.round(tax);
+}
+function monthlyTax() {
+  const days = ((S.fin && S.fin.days) || []).slice(-30);
+  const profit = days.reduce((a, d) => a + (d.rev || 0) - (d.prod || 0) - (d.fixed || 0) - (d.ads || 0), 0);
+  const tax = taxFor(profit); if (tax <= 0) return;
+  S.money -= tax; finAdd('tax', tax);
+  if (typeof inboxAdd === 'function') inboxAdd(`${ico('money')} <b>Unternehmenssteuer:</b> ${fmtMoney(tax)} auf ${fmtMoney(Math.round(profit))} Monatsgewinn (${Math.round(tax / profit * 100)} %).`, '', false);
+}
+
+// ---------- Revanche-Preisgeld ----------
+/** Jeder weitere Sieg gegen denselben Gegner innerhalb von 30 Tagen bringt 30 % weniger (mind. 30 %) */
+function oppPrizeMul(id) {
+  const o = OPPONENTS.find(x => x.id === id); if (o && o.lvl <= 5) return 1;   // Einstiegsgegner zahlen immer voll
+  const W = (S.oppWins || {})[id] || [];
+  const n = W.filter(d => S.day - d < 30).length;
+  return Math.max(0.3, Math.pow(0.7, n));
+}
+function oppWinMark(id) { S.oppWins = S.oppWins || {}; const W = (S.oppWins[id] = (S.oppWins[id] || []).filter(d => S.day - d < 30)); W.push(S.day); }
+
+// ---------- Modell-Lebenszyklus ----------
+/** Neue Modelle verkaufen sich besser, alte verlieren jedes Jahr Käufer (bis −50 %). Eine Überarbeitung frischt bis zu ½ Jahr auf. */
+function modelAgeDays(m) {
+  const c = m.created || 0, upd = Math.max(0, (m.updDay || 0) - c);
+  return Math.max(0, S.day - c - Math.min(180, upd * 0.5));
+}
+const modelLife = m => clamp(1.1 - modelAgeDays(m) / 365 * 0.2, 0.5, 1.1);
+
 // ---------- Nachfrage ----------
 /** Bekanntheit der Marke (0..1): wächst nur durch Werbung, sinkt danach langsam auf eine Grundbekanntheit (abhängig vom Ruf) */
 const awareness = () => (S.aware == null ? 0.2 : S.aware);
@@ -5206,16 +5281,17 @@ function demandBreakdown(m) {
   const evF = (car.isEV || car.E.type === 'hybrid') ? 1 + modSum('ev') : 1;
   let mBoost = 1;
   for (const md of S.mods) if (md.until > S.day && md.modelId === m.id) mBoost += md.mult;
-  const out = {}; let total = 0;
+  const out = {}; let total = 0; const life = modelLife(m);
   for (const seg in SEGMENTS) {
     const G = SEGMENTS[seg];
     const base = G.size * (cls.aff[seg] || 0) * Math.pow(car.score[seg] / 100, 2.2);
     const pf = clamp(Math.exp(-G.sens * (pr - 1)), 0, 3) * (G.budget && price > G.budget ? Math.pow(G.budget / price, 2.5) : 1);   // Kunden haben ein Budget: viel teurer = kaum Käufer
     const segMod = seg === 'sport' ? 1 + modSum('sport') : 1;
-    out[seg] = base * pf * repF * dem * comp * evF * adMult(seg) * segMod * Math.max(0.1, mBoost) * rivF * revF;
+    const share = car.score[seg] >= 55 ? 1 / Math.sqrt(Math.max(1, segCount(seg) - 1)) : 1;   // ab dem 3. Modell teilen sich die Käufer
+    out[seg] = base * pf * repF * dem * comp * evF * adMult(seg) * segMod * Math.max(0.1, mBoost) * rivF * revF * share * life;
     total += out[seg];
   }
-  out.total = total;
+  out.total = total; out.life = life;
   return out;
 }
 
@@ -5223,6 +5299,7 @@ function demandBreakdown(m) {
 const _wkSold = { n: 0, r: 0 };
 function dayTick() {
   S.day++;
+  if (S.day % 30 === 0) monthlyTax();
   awareStep();
   if (typeof ordersDeliver === 'function') ordersDeliver();   // Großauftrag bekommt fertige Autos zuerst
   // Verkäufe
@@ -5247,6 +5324,8 @@ function dayTick() {
     if (typeof companySale === 'function') companySale(m, n);
   }
   finAdd('rev', revToday);
+  // Vertrieb, Händlernetz, Verwaltung und Garantie: wächst mit der Firmengrösse bis ~12 % vom Umsatz (wie bei echten Herstellern)
+  { const ovh = Math.round(revToday * Math.min(0.12, 0.12 * revToday / (250000 * ECON_K))); if (ovh) { S.money -= ovh; finAdd('fixed', ovh); } }
   if (soldToday) chalEvent('sell', soldToday);
   // Verkäufe nicht mehr jeden Tag melden, sondern einmal pro Woche zusammengefasst
   _wkSold.n += soldToday; _wkSold.r += revToday;
@@ -6285,7 +6364,7 @@ const maxGears = () => has('tun_gear10') ? 10 : has('tun_gear8') ? 8 : has('tun_
 function fixEngineDraft() {
   const e = S.engDraft, T = ENGINE_TYPES[e.type];
   e.disp = clamp(+e.disp, T.dmin, e.type === 'ev' ? evMaxKw() : T.dmax);
-  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.hyb = 'none'; e.cam = 'stock'; e.fuel = 'std'; e.motors = clamp(e.motors | 0 || 1, 1, evMaxMotors()); if (!EV_REV[e.evrev] || (EV_REV[e.evrev].tech && !has(EV_REV[e.evrev].tech))) e.evrev = 'std'; }
+  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.hyb = 'none'; e.cam = 'stock'; e.fuel = 'std'; e.trans = 'manual'; e.motors = clamp(e.motors | 0 || 1, 1, evMaxMotors()); if (!EV_REV[e.evrev] || (EV_REV[e.evrev].tech && !has(EV_REV[e.evrev].tech))) e.evrev = 'std'; }
   else { e.evrev = 'std'; e.evmode = 'normal'; if (e.type === 'hybrid' || !HYBRID_KITS[e.hyb] || (HYBRID_KITS[e.hyb].tech && !has(HYBRID_KITS[e.hyb].tech))) e.hyb = 'none'; }
   e.gears = clamp(e.gears | 0, 4, maxGears());
 }
@@ -6301,7 +6380,7 @@ function eSync() {
 function ebegin() { EMODE = 'edit'; fixEngineDraft(); EORIG = clone(S.engDraft); EHIST = []; EFUT = []; if (typeof REVSEL !== 'undefined') REVSEL.engine = 'draft'; }
 function epush(label, snap) { EHIST.push({ snap: snap || clone(S.engDraft), label }); if (EHIST.length > 40) EHIST.shift(); EFUT = []; }
 function engineEnter(prev) { if (EKEEP) { EKEEP = false; return; } if (prev !== 'engine') EMODE = 'pick'; }
-const ELABEL = { cam: 'Nockenwelle', fuel: 'Kraftstoff', evmode: 'Leistungsmodus', type: 'Motortyp', hyb: 'E-Motor', motors: 'E-Motoren', evrev: 'Motor-Drehzahl', ind: 'Aufladung', mat: 'Material', exh: 'Auspuff', nos: 'NOS', ratio: 'Übersetzung', disp: 'Hubraum', gears: 'Gänge', mode: 'Antrieb', name: 'Name' };
+const ELABEL = { trans: 'Getriebe-Art', cam: 'Nockenwelle', fuel: 'Kraftstoff', evmode: 'Leistungsmodus', type: 'Motortyp', hyb: 'E-Motor', motors: 'E-Motoren', evrev: 'Motor-Drehzahl', ind: 'Aufladung', mat: 'Material', exh: 'Auspuff', nos: 'NOS', ratio: 'Übersetzung', disp: 'Hubraum', gears: 'Gänge', mode: 'Antrieb', name: 'Name' };
 /** Antriebsart wählen: Verbrenner / Hybrid (Verbrenner bleibt, E-Motor kommt dazu) / Elektro */
 ACTIONS.emode = d => {
   const e = S.engDraft, m = d.v, setType = t => { e.type = t; const T = ENGINE_TYPES[t]; e.disp = t === 'ev' ? 70 : Math.round((T.dmin + (T.dmax - T.dmin) * 0.4) * 10) / 10; };
@@ -6508,6 +6587,8 @@ TABS.engine = {
           <div class="lbl">Gangzahl: <span id="lbl-egears">${engRangeLabel('gears', e.gears)}</span></div>
           <input type="range" min="4" max="${mg}" step="1" value="${e.gears}" data-inp="erange" data-k="gears">
           ${mg < 10 ? `<div class="hint">${ico('lock')} Mehr Gänge: ${techLabel(mg < 6 ? 'tun_gear6' : mg < 8 ? 'tun_gear8' : 'tun_gear10')}</div>` : ''}`}
+          ${isEV || typeof TRANS === 'undefined' ? '' : `<div class="lbl">Getriebe-Art</div>${optBtns('eset', 'trans', Object.entries(TRANS).map(([k, t]) => [k, t.name, t.tech]), e.trans || 'manual')}
+          <div class="hint">Automatik schaltet im Rennen selbst und startet mit Bremse + Gas statt Kupplung – bequem, aber jede Schaltung dauert länger und es gibt keinen Perfekt-Bonus.</div>`}
           <div class="lbl">Übersetzung</div>${optBtns('eset', 'ratio', Object.entries(RATIOS).map(([k, r]) => [k, r.name]), e.ratio)}
           <div class="hint">Kurz = schnellere Beschleunigung, Lang = höhere Endgeschwindigkeit.</div>
         </div>
@@ -6706,7 +6787,7 @@ function drawGarageDecoLive(ctx, t, d) {
    („??? PS“) – das macht das Entwickeln spannender. Fertigmotoren kauft man
    mit Herstellerangabe und kann sie sofort einbauen.
    ============================================================================= */
-const engKey = e => JSON.stringify([e.type, +(+e.disp).toFixed(2), e.ind, e.mat, e.exh, e.nos, e.gears | 0, e.ratio, e.motors | 0].concat(e.hyb && e.hyb !== 'none' ? [e.hyb] : [], e.evrev && e.evrev !== 'std' ? ['r' + e.evrev] : [], e.cam && e.cam !== 'stock' ? ['c' + e.cam] : [], e.fuel && e.fuel !== 'std' ? ['f' + e.fuel] : [], e.evmode && e.evmode !== 'normal' ? ['m' + e.evmode] : []));
+const engKey = e => JSON.stringify([e.type, +(+e.disp).toFixed(2), e.ind, e.mat, e.exh, e.nos, e.gears | 0, e.ratio, e.motors | 0].concat(e.hyb && e.hyb !== 'none' ? [e.hyb] : [], e.evrev && e.evrev !== 'std' ? ['r' + e.evrev] : [], e.cam && e.cam !== 'stock' ? ['c' + e.cam] : [], e.fuel && e.fuel !== 'std' ? ['f' + e.fuel] : [], e.evmode && e.evmode !== 'normal' ? ['m' + e.evmode] : [], e.trans === 'auto' && e.type !== 'ev' ? ['tA'] : []));
 function dynoKnown(key) { return !!(S && S.dyno && S.dyno[key]); }
 function dynoMark(key) { S.dyno = S.dyno || {}; S.dyno[key] = 1; }
 /** alte Spielstände: alle vorhandenen Motoren gelten als bekannt */
@@ -7104,7 +7185,7 @@ ACTIONS.rstart = d => {
   if (S.money < o.fee) { toast('Zu wenig Geld für das Startgeld.', 'bad'); return; }
   S.money -= o.fee;
   startRace({ player: { design: m.design, engine: m.engine, name: m.name, brand: m.brand, blowAt: m.risk && Math.random() < m.risk ? rand(1.2, 7) : null, salvageId: m.salvage ? m.id : null }, opp: { design: o.design, engine: o.engine, name: o.name, brand: o.brand, react: o.react, skill: o.skill },
-    dist: RSEL.dist, prize: Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1)), xp: Math.round(o.xp * (1 + (distOf(RSEL.dist).prize - 1) * 0.5)), rep: o.rep, fee: o.fee, oppId: o.id, track: RSEL.track, tod: RSEL.tod });
+    dist: RSEL.dist, prize: Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1) * oppPrizeMul(o.id)), xp: Math.round(o.xp * (1 + (distOf(RSEL.dist).prize - 1) * 0.5)), rep: o.rep, fee: o.fee, oppId: o.id, track: RSEL.track, tod: RSEL.tod });
 };
 ACTIONS.rstartOwn = () => {
   const a = raceEntry(RSEL.modelId), b = raceEntry(RSEL.mine2);
@@ -7164,10 +7245,10 @@ TABS.race = {
           <div class="hint" style="margin-top:0">Gegner, die du oft schlägst, rüsten auf: nach je 3 Siegen eine Stufe ★ stärker – mit mehr Preisgeld.</div>
           ${OPPONENTS.map(o0 => { const o = typeof oppLive === 'function' ? oppLive(o0) : o0;
             const oc = computeCar(o.design, o.engine), ot = distTime(oc, RSEL.dist), locked = S.level < o.lvl;
-            const prize = Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1));
+            const pm = oppPrizeMul(o.id), prize = Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1) * pm);
             return `<div class="card ${locked ? 'locked' : ''}"><div class="flex">${faceImg(o.id, 44)}<img ${carThumbLazy(o.design, o.brand)} style="width:110px;image-rendering:pixelated;background:#22263a">
               <div style="flex:1"><b>${o.name}</b><div class="hint" style="margin:0">${o.brand} · ${oc.ps} PS · ca. ${ot.toFixed(2)} s</div>
-              <div><span class="tag">Lvl ${o.lvl}</span><span class="tag r">Start ${fmtMoney(o.fee)}</span><span class="tag g">Preis ${fmtMoney(prize)}</span><span class="tag y">${o.xp} XP</span></div>
+              <div><span class="tag">Lvl ${o.lvl}</span><span class="tag r">Start ${fmtMoney(o.fee)}</span><span class="tag g">Preis ${fmtMoney(prize)}${pm < 1 ? ` (Revanche ${Math.round(pm * 100)} %)` : ''}</span><span class="tag y">${o.xp} XP</span></div>
               ${locked ? '' : `<div class="hint" style="margin:2px 0 0;color:var(--text)"><i>„${esc(oppQuote(o.id, 'hi'))}“</i></div>`}
               <div class="hint" style="margin:2px 0 0">${ot > myT + 0.3 ? '<span class="good">Du bist schneller</span>' : ot < myT - 0.3 ? '<span class="bad">Gegner ist schneller</span>' : '<span class="warn">Ausgeglichen – Fahrkönnen entscheidet!</span>'}</div></div>
               <button class="btn ${locked ? 'lock' : 'green'}" data-act="rstart" data-v="${o.id}" data-why="Erst ab Level ${o.lvl}">Rennen!</button></div></div>`;
@@ -7185,15 +7266,15 @@ INPUTS.ghostOn = el => { S.ghostOn = !!el.checked; };
 function financePanelHTML() {
   const days = ((S.fin && S.fin.days) || []).slice(-30);
   const sum = k => days.reduce((a, d) => a + (d[k] || 0), 0);
-  const rev = sum('rev'), prod = sum('prod'), fixed = sum('fixed'), ads = sum('ads'), inv = sum('inv'), other = sum('other');
-  const net = rev - prod - fixed - ads - inv + other;
-  const prof = days.map(d => (d.rev || 0) - (d.prod || 0) - (d.fixed || 0) - (d.ads || 0) - (d.inv || 0) + (d.other || 0));
+  const rev = sum('rev'), prod = sum('prod'), fixed = sum('fixed'), ads = sum('ads'), inv = sum('inv'), other = sum('other'), tax = sum('tax');
+  const net = rev - prod - fixed - ads - inv - tax + other;
+  const prof = days.map(d => (d.rev || 0) - (d.prod || 0) - (d.fixed || 0) - (d.ads || 0) - (d.inv || 0) - (d.tax || 0) + (d.other || 0));
   const mx = Math.max(1, ...prof.map(Math.abs));
   const bars = prof.map(v => `<i title="${fmtMoney(Math.round(v))}" style="display:block;width:8px;height:${Math.max(1, Math.round(Math.abs(v) / mx * 30))}px;background:${v >= 0 ? 'var(--lime)' : '#ff7b8a'};align-self:${v >= 0 ? 'flex-end' : 'flex-start'}"></i>`).join('');
   const row = (n, v, cls) => `<div>${n}</div><div class="${cls || ''}">${fmtMoney(Math.round(v))}</div>`;
   return `<div class="panel"><h3>${ico('money')}Finanzen – letzte ${days.length || 0} Tage</h3>
     ${days.length ? `<div class="row"><div class="col" style="flex:1 1 260px"><div class="grid2">
-      ${row('Verkäufe', rev, 'good')}${row('Produktion', -prod, 'bad')}${row('Miete, Löhne, Zinsen', -fixed, 'bad')}${row('Werbung', -ads, 'bad')}${row('Investitionen (Ausbau, Entwicklung)', -inv, 'bad')}${row('Sonstiges (Rennen, Shop, Schrottplatz …)', other, other >= 0 ? 'good' : 'bad')}
+      ${row('Verkäufe', rev, 'good')}${row('Produktion', -prod, 'bad')}${row('Miete, Löhne, Vertrieb, Garantie', -fixed, 'bad')}${row('Werbung', -ads, 'bad')}${row('Investitionen (Ausbau, Entwicklung)', -inv, 'bad')}${tax ? row('Unternehmenssteuer', -tax, 'bad') : ''}${row('Sonstiges (Rennen, Shop, Schrottplatz …)', other, other >= 0 ? 'good' : 'bad')}
       <div><b>Ergebnis</b></div><div class="${net >= 0 ? 'good' : 'bad'}"><b>${fmtMoney(Math.round(net))}</b></div></div></div>
       <div class="col" style="flex:1 1 260px"><div class="hint" style="margin:0 0 4px">Gewinn pro Tag</div>
       <div style="display:flex;gap:2px;height:62px;align-items:center;background:#14182a;padding:2px 4px;border-radius:4px">${bars}</div>
@@ -8767,7 +8848,7 @@ const GEM_PACKS = [
   { id: 'gems_s',  gems: 100,  bonus: 0,    price: 'CHF 1.00' },
   { id: 'gems_m',  gems: 550,  bonus: 50,   price: 'CHF 5.00',  tag: 'Beliebt' },
   { id: 'gems_l',  gems: 1200, bonus: 200,  price: 'CHF 10.00' },
-  { id: 'gems_xl', gems: 2600, bonus: 600,  price: 'CHF 20.00', tag: 'Bester Wert' },
+  { id: 'gems_xl', gems: 2600, bonus: 600,  price: 'CHF 20.00' },
   { id: 'gems_xxl', gems: 7000, bonus: 2000, price: 'CHF 50.00' }
 ];
 const STARTER = { id: 'starter', name: 'Starterpaket', price: 'CHF 3.00', gems: 500, money: 75000, car: 'pc_ronin', desc: '500 Diamanten + $75\'000 + Premium-Auto „Neon Ronin“ – nur einmal kaufbar!' };
@@ -8790,7 +8871,6 @@ const PREMIUM_CARS = [
 ];
 const BOOSTERS = [
   { id: 'xp2',    name: 'Doppelte XP (7 Tage)',   price: 120, desc: 'Alle XP zählen 7 Spieltage lang doppelt.' },
-  { id: 'cash',   name: 'Geldkoffer',             price: 80,  desc: 'Sofort Bargeld – wächst mit deinem Level.' },
   { id: 'rp',     name: 'Forscher-Paket (+2 FP)', price: 150, desc: 'Zwei Forschungspunkte sofort.' },
   { id: 'skip',   name: 'Zeitsprung (7 Tage)',    price: 60,  desc: 'Produktion & Verkauf von 7 Tagen sofort.' },
   { id: 'repair', name: 'Turbo-Mechaniker',       price: 40,  desc: 'Alle Reparaturen am Schrottplatz sofort fertig.' },
@@ -8803,6 +8883,15 @@ const STYLE_ITEMS = [
 const GLOWS_PRO = ['#ff2040', '#20ff90', '#ffe040', '#9040ff', '#ff8020', '#40c0ff'];
 const RIM_COLORS_PRO = ['#ffe080', '#e0e8ff', '#ff6040', '#40ff80', '#8a40ff', '#101014'];
 const cashAmount = () => Math.round(15000 * Math.pow(S.level, 1.3) / 1000) * 1000;
+// Geld kaufen: Betrag wächst mit dem Level, grössere Koffer lohnen sich mehr
+const CASH_PACKS = [
+  { id: 'cash_s', name: 'Geldkoffer', gems: 80, mul: 1 },
+  { id: 'cash_m', name: 'Geldtresor', gems: 350, mul: 5 },
+  { id: 'cash_l', name: 'Investoren-Runde', gems: 1200, mul: 19 }
+];
+const cashPackAmount = C => Math.round(cashAmount() * C.mul / 1000) * 1000;
+const cashPackBonus = C => Math.round((C.mul / (C.gems / CASH_PACKS[0].gems) - 1) * 100);
+const firstBuyOpen = () => !(S.shopStats && S.shopStats.bought);
 
 // ---------- Premium-Autos im Spiel ----------
 const premiumById = id => PREMIUM_CARS.find(p => p.id === id);
@@ -8825,8 +8914,9 @@ ACTIONS.shopPack = async d => {
   const P = GEM_PACKS.find(x => x.id === d.v); if (!P) return;
   const ok = await IAP.purchase({ id: P.id, name: `${P.gems + P.bonus} Diamanten`, price: P.price });
   if (!ok) return;
-  S.gems = (S.gems || 0) + P.gems + P.bonus; S.shopStats = S.shopStats || {}; S.shopStats.bought = (S.shopStats.bought || 0) + 1;
-  toast(`${ico('gem', 'big')} <b>+${P.gems + P.bonus} Diamanten!</b>`, 'good'); saveGame(); rerender();
+  const first = firstBuyOpen(), n = (P.gems + P.bonus) * (first ? 2 : 1);
+  S.gems = (S.gems || 0) + n; S.shopStats = S.shopStats || {}; S.shopStats.bought = (S.shopStats.bought || 0) + 1;
+  toast(`${ico('gem', 'big')} <b>+${fmtNum(n)} Diamanten!</b>${first ? ' (Erstkauf: doppelt)' : ''}`, 'good'); saveGame(); rerender();
 };
 ACTIONS.shopStarter = async () => {
   if (S.starterBought) return;
@@ -8858,6 +8948,14 @@ ACTIONS.shopBoost = d => {
   }
   saveGame(); rerender();
 };
+ACTIONS.shopCash = d => {
+  const C = CASH_PACKS.find(x => x.id === d.v); if (!C) return;
+  const amt = cashPackAmount(C);
+  confirmBox(`<b>${C.name}</b>: ${fmtMoney(amt)} für ${ico('gem')} ${C.gems} Diamanten?`, () => {
+    if (!spendGems(C.gems, C.name)) return;
+    S.money += amt; saveGame(); rerender();
+  }, 'Kaufen');
+};
 ACTIONS.shopStyle = d => {
   const I = STYLE_ITEMS.find(x => x.id === d.v); if (!I || has(I.id)) return;
   if (!spendGems(I.price, I.name)) return;
@@ -8888,11 +8986,19 @@ TABS.shop = {
       <button class="btn yellow big" data-act="shopStarter">${STARTER.price}</button></div></div>`}
     <div class="panel"><h3>${ico('gem')}Diamanten kaufen</h3>
       <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${GEM_PACKS.map(P => `<div class="card" style="text-align:center">
-        ${P.tag ? `<div class="tag y">${P.tag}</div>` : '<div class="tag" style="visibility:hidden">-</div>'}
+        ${(() => { const best = GEM_PACKS.reduce((a, b) => (b.bonus / b.gems > a.bonus / a.gems ? b : a)), t = P === best ? 'Bester Wert' : P.tag; return t ? `<div class="tag y">${t}</div>` : '<div class="tag" style="visibility:hidden">-</div>'; })()}
         <div style="margin:6px 0">${Array.from({ length: Math.min(5, 1 + GEM_PACKS.indexOf(P)) }, () => ico('gem', 'big')).join('')}</div>
-        <b style="font-size:22px">${fmtNum(P.gems)}</b>${P.bonus ? `<div class="good">+${fmtNum(P.bonus)} Bonus</div>` : '<div>&nbsp;</div>'}
+        <b style="font-size:22px">${fmtNum(P.gems)}</b>${P.bonus ? `<div class="good">+${fmtNum(P.bonus)} Bonus (+${Math.round(P.bonus / P.gems * 100)} %)</div>` : '<div>&nbsp;</div>'}
+        ${firstBuyOpen() ? `<div class="tag g" style="margin:2px 0">Erstkauf: ${fmtNum((P.gems + P.bonus) * 2)}</div>` : ''}
         <button class="btn green" style="width:90%" data-act="shopPack" data-v="${P.id}">${P.price}</button></div>`).join('')}</div>
-      <div class="hint"><b class="warn">Testmodus:</b> Käufe werden nur simuliert, es wird kein echtes Geld abgebucht.</div></div>
+      <div class="hint">${firstBuyOpen() ? '<b class="good">Dein erster Kauf zählt doppelt.</b> ' : ''}Keine Lootboxen, keine Zufallskäufe: Du siehst immer genau, was du bekommst. <b class="warn">Testmodus:</b> Käufe werden nur simuliert, es wird kein echtes Geld abgebucht.</div></div>
+    <div class="panel"><h3>${ico('money')}Geld kaufen</h3>
+      <div class="hint" style="margin-top:0">Der Betrag wächst mit deinem Level (jetzt Level ${S.level}).</div>
+      <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${CASH_PACKS.map(C => `<div class="card" style="text-align:center">
+        ${cashPackBonus(C) > 0 ? `<div class="tag y">+${cashPackBonus(C)} % mehr Geld</div>` : '<div class="tag" style="visibility:hidden">-</div>'}
+        <div style="margin:6px 0">${Array.from({ length: 1 + CASH_PACKS.indexOf(C) * 2 }, () => ico('money', 'big')).join('')}</div>
+        <b>${C.name}</b><div style="font-size:20px;color:var(--lime);font-weight:800">${fmtMoney(cashPackAmount(C))}</div>
+        <button class="btn green" style="width:90%" data-act="shopCash" data-v="${C.id}">${ico('gem')} ${fmtNum(C.gems)}</button></div>`).join('')}</div></div>
     <div class="panel"><h3>${ico('car')}Premium-Rennwagen</h3>
       <div class="hint" style="margin-bottom:6px">Exklusive Autos, die du nicht selbst bauen kannst. Fahrbar im Drag Race und in der Liga, tunbar in der Werkstatt.</div>
       <div class="cards">${PREMIUM_CARS.map(P => { const c = computeCar(P.design, P.engine), own = ownsPremium(P.id);
@@ -10039,7 +10145,7 @@ function raceStage() {
   const R = RACE; if (!R || R.phase !== 'prestage') return;
   R.phase = 'staging'; R.stageT = R.t; R.inp.burnout = false;
   const sb = $('#rb-stage'); if (sb) sb.classList.add('gone'); const rq = $('#rquote'); if (rq) rq.classList.add('gone');
-  raceMsg('KUPPLUNG + GAS: NADEL INS GRÜNE!', '#73eff7', 3);
+  raceMsg(R.pc.E.auto ? 'BREMSE + GAS HALTEN · BEI GRÜN BREMSE LOS' : 'KUPPLUNG + GAS: NADEL INS GRÜNE!', '#73eff7', 3);
 }
 function raceShift(dir) {
   const R = RACE; if (!R || !R.pv.launched || R.p.fin) return;
@@ -10050,7 +10156,7 @@ function raceShift(dir) {
     if (R.pc.E.lag) blowOff();
     R.p.shifts.push(q);
     const M = { perfect: ['PERFEKT!', '#a7f070'], good: ['GUT', '#73eff7'], early: ['ZU FRÜH', '#ffcd75'], late: ['ZU SPÄT!', '#ef7d57'] }[q];
-    raceMsg(M[0], M[1], 0.8);
+    if (M) raceMsg(M[0], M[1], 0.8);
     shiftFeel(R, q);
   } else if (R.pv.shiftDown()) { R.pv.vR = (R.pv.vR || 0) - 1.2; downshiftFeel(R); }
 }
@@ -10094,13 +10200,15 @@ function raceStep(dt) {
   const thr = throttleStep(R, dt, I.gas && !(pv.launched && I.brake) ? 1 : 0);
   if (!pv.launched) {
     const canLaunch = R.phase === 'tree' || R.phase === 'race';
-    if (canLaunch && I.gas && !I.clutch) {
+    const hold = R.pc.E.auto ? I.brake : I.clutch;                   // Automatik: Bremse hält das Auto statt Kupplung
+    if (canLaunch && I.gas && !hold) {
       pv.launched = true; pv.locked = false; R.p.launchT = R.t;
       if (R.t < R.greenT) { R.p.foul = true; raceMsg('FRÜHSTART! ROT!', '#ff4b55', 3); }
       else {
         R.p.react = R.t - R.greenT;
         // Startdrehzahl bewerten (grüner Bereich auf dem Drehzahlmesser)
-        if (!R.pc.E.isEV) {
+        if (R.pc.E.auto) { raceMsg('START!', '#a7f070', 1); R.p.launchQ = 'auto'; }
+        else if (!R.pc.E.isEV) {
           const z = launchZone(R.pc), u = pv.rpm / R.pc.E.red;
           if (Math.abs(u - z.c) <= z.w) { raceMsg('PERFEKTER START!', '#a7f070', 1.2); pv.bonusT = 1.0; R.p.launchQ = 'perfect'; }
           else if (u > z.c) { raceMsg('ZU VIEL GAS!', '#ef7d57', 1.2); R.p.launchQ = 'high'; }
@@ -10110,6 +10218,7 @@ function raceStep(dt) {
       R.shake = 2;
     }
     pv.step(dt, { thr, clutch: true, burnout: R.phase === 'prestage' && I.burnout });
+    if (R.pc.E.auto && !pv.launched && R.phase !== 'prestage') pv.rpm = Math.min(pv.rpm, R.pc.E.idle + 0.38 * (R.pc.E.red - R.pc.E.idle));   // Wandler: Drehzahl bleibt beim Bremsen auf Stall
     if (R.phase === 'prestage' && I.burnout && I.gas) emitSmoke('p', 2);
   } else {
     const pb = R.cfg.player.blowAt;
@@ -10120,8 +10229,9 @@ function raceStep(dt) {
       pv.step(dt, { thr, clutch: I.clutch });
       if (pv.limiterT > 0 && pv.gear < R.pc.E.ratios.length) {                                  // Begrenzer im letzten Gang zählt nicht
         R.p.limT = (R.p.limT || 0) + dt;
-        if (pv.limiterT > 0.3 && R.limHint !== pv.gear) { R.limHint = pv.gear; raceMsg('HOCHSCHALTEN!', '#ff4b55', 0.8); }   // einmal pro Gang
+        if (pv.limiterT > 0.3 && R.limHint !== pv.gear && !R.pc.E.auto) { R.limHint = pv.gear; raceMsg('HOCHSCHALTEN!', '#ff4b55', 0.8); }   // einmal pro Gang
       }
+      if (R.pc.E.auto && !R.p.fin && pv.shiftT <= 0 && pv.gear < R.pc.E.ratios.length && pv.rpm >= R.pc.E.red * 0.95) raceShift(1);   // Automatik schaltet selbst
     }
     if (I.brake && pv.v > 0) pv.v = Math.max(0, pv.v - (R.p.fin ? 4 : 9.5) * dt);                       // Bremse: ~1 g Verzögerung
     tireSmokeStep('p', pv, dt);
@@ -10615,7 +10725,7 @@ function showRaceResult() {
   S.stats.races++;
   if (win) {
     S.stats.wins++;
-    if (cfg.oppId) { S.stats.beat = S.stats.beat || {}; S.stats.beat[cfg.oppId] = (S.stats.beat[cfg.oppId] || 0) + 1; }
+    if (cfg.oppId) { S.stats.beat = S.stats.beat || {}; S.stats.beat[cfg.oppId] = (S.stats.beat[cfg.oppId] || 0) + 1; if (OPPONENTS.some(x => x.id === cfg.oppId) && !cfg.weekly) oppWinMark(cfg.oppId); }
     S.money += cfg.prize; addXP(cfg.xp); if (cfg.rep) addRep(cfg.rep);
     if (cfg.weekly && !(S.weekly || {})[cfg.weekly]) { S.weekly = S.weekly || {}; S.weekly[cfg.weekly] = 1; S.gems = (S.gems || 0) + 15; toast(`${ico('date')} <b>Wochen-Event gewonnen!</b> +15 Diamanten`, 'good', 5000); }
     reward = `${cfg.prize ? `<div class="good">+${fmtMoney(cfg.prize)}</div>` : ''}<div class="good">+${cfg.xp} XP${cfg.rep ? ` · +${cfg.rep} Ruf` : ''}</div>`;
@@ -10660,8 +10770,8 @@ function showRaceResult() {
   if (newRec) pills.push(['trophy', 'Neue Bestzeit auf dieser Strecke!', 'g']);
   if (win) { if (cfg.prize) pills.push(['money', `+<b data-count="${cfg.prize}" data-money="1">${fmtMoney(cfg.prize)}</b>`, 'g']); pills.push(['level', `+<b data-count="${cfg.xp}">${cfg.xp}</b> XP`, 'g']); if (cfg.rep) pills.push(['rep', '+' + cfg.rep + ' Ruf', 'g']); }
   else pills.push(['level', '+' + Math.round(cfg.xp * 0.25) + ' XP fürs Mitmachen', '']);
-  if (p.launchQ) pills.push(['race', 'Start: ' + ({ perfect: 'perfekt', high: 'zu viel Gas', low: 'zu wenig Drehzahl' })[p.launchQ], p.launchQ === 'perfect' ? 'g' : 'y']);
-  if (p.shifts.length) pills.push(['star', `Perfekt geschaltet: ${perf} / ${p.shifts.length}`, perf === p.shifts.length ? 'g' : '']);
+  if (p.launchQ && p.launchQ !== 'auto') pills.push(['race', 'Start: ' + ({ perfect: 'perfekt', high: 'zu viel Gas', low: 'zu wenig Drehzahl' })[p.launchQ], p.launchQ === 'perfect' ? 'g' : 'y']);
+  if (p.shifts.length) pills.push(R.pc.E.auto ? ['star', `Automatik: ${p.shifts.length} Schaltungen`, ''] : ['star', `Perfekt geschaltet: ${perf} / ${p.shifts.length}`, perf === p.shifts.length ? 'g' : '']);
   if (p.t100) pills.push(['date', '0–100: ' + p.t100.toFixed(2) + ' s', '']);
   box.innerHTML = `<div class="mbox small rr">
     <div class="rr-head ${win ? 'win' : 'lose'}">${win ? 'SIEG!' : 'NIEDERLAGE'}${mg != null && !p.foul && !o.foul ? `<small>${win ? 'vorne' : 'hinten'} um ${Math.abs(mg).toFixed(3)} s${R.photo ? ' · FOTOFINISH' : ''}</small>` : ''}</div>
@@ -13202,10 +13312,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 29;
+const NEWS_VER = 30;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Grand Prix mit eigenem Rennteam', 'Rennen → Grand Prix (ab Level 6): Stelle zwei Rennfahrer ein (Reaktion, Start, Schalten, Konstanz – junge Talente werden besser), wähle dein Teamauto und fahre gegen die vier Konkurrenzmarken. 8 Rennen pro Saison, Punkte, Preisgeld, Sponsoren und Aufstieg von Klasse C (bis 300 PS) über B (bis 650 PS) in die offene Klasse A. Siege bringen Ruf und mehr Verkäufe.')}
+    ${li('Wirtschaft realistischer', 'Man wird nicht mehr in drei Jahren hunderte Millionen reich: Unternehmenssteuer (gestaffelt, kleine Firmen zahlen nichts), Vertrieb & Garantie wachsen mit der Firma, eigene Modelle teilen sich Käufer, Modelle altern (neue verkaufen sich besser), Supersportler werden von Hand gebaut und haben realistischere Gewinnspannen, Grossfabriken kosten mehr. Gegner zahlen bei wiederholten Siegen innerhalb von 30 Tagen weniger Preisgeld (Einstiegsgegner immer voll). Rookie Rudi ist jetzt mit dem Startauto schlagbar.')}
+    ${li('Automatikgetriebe, Coach & Auswertung', 'Neu im Motor-Designer: Getriebe-Art Automatik – schaltet selbst, Start mit Bremse + Gas. Nach jedem Rennen zeigt die Auswertung, wo du Zeit verloren hast (Start, jede Schaltung, Begrenzer, Reaktion) mit einem konkreten Tipp. Im ersten Rennen erklärt ein Rennfahr-Coach Schritt für Schritt (Einstellungen → nochmals zeigen). Anfahren: Die Kupplung hält jetzt die Drehzahl, statt den Motor abzuwürgen.')}
+    ${li('Shop', 'Geld kaufen in drei Grössen (wächst mit deinem Level), Bonus in Prozent bei jedem Diamanten-Paket, erster Kauf doppelt. Keine Lootboxen – du siehst immer genau, was du bekommst.')}
     ${li('Begrenzer und Motorbremse wie in echt', 'Im Begrenzer wurde das Auto bisher weiter schneller, obwohl die Nadel am Anschlag stand. Jetzt schaltet der Begrenzer die Zündung ab wie bei einem echten Motor: Das Auto hält die Geschwindigkeit, bis du hochschaltest – bleibst du hängen, erscheint einmal pro Gang „HOCHSCHALTEN!“. Neu ist auch die Motorbremse beim Gaswegnehmen (in kleinen Gängen stärker) und beim E-Auto die Rekuperation.')}
     ${li('Start wie in echt', 'Starke Autos waren am Start zu langsam: Die Physik hat die drehenden Motorteile auch dann abgezogen, wenn die Reifen schon am Limit waren. Das ist korrigiert, dazu regelt die Traktionskontrolle feiner und der E-Antrieb verliert weniger Kraft. Mit voller Forschung im Vergleich zu echten Autos: Mittelmotor-V8 mit 500 PS 3,3 s auf 100 (echt 3,5), E-Limousine mit 3 Motoren und 1000 PS 2,3 s (echt 2,1–2,4), Viertelmeile meist auf 1–5 % genau. Die Forschung „Drag-Radials“ gibt ihren Grip jetzt nur noch mit Drag-Reifen. Die Arena-Autos sind wieder gleich schnell.')}
     ${li('Grafik passt sich an', 'Einstellungen → Grafik: Auto (Standard), Hoch, Mittel, Niedrig. Auto schaltet bei Rucklern eine Stufe runter und nach längerer flüssiger Zeit wieder hoch.')}
@@ -15424,6 +15538,7 @@ function settingsHTML(inGame) {
     ${row('Kino-Modus bei Pause', 'Nach 60 s ohne Eingabe zeigt die Kamera dein Auto', tog('setCinema', cinemaOn()))}
     ${row('Grösse der Oberfläche', 'Alles grösser oder kleiner darstellen', opt('setUi', SET.ui, [[85, 'Klein'], [100, 'Normal'], [115, 'Gross'], [130, 'Sehr gross']]))}
     ${row('Spieltempo beim Start', 'Wie schnell die Tage nach dem Laden laufen', opt('setSpeed', SET.startSpeed, [[0, 'Pause'], [1, '1x'], [2, '2x'], [5, '5x']]))}
+    ${inGame ? row('Rennfahr-Coach', 'Erklärt im nächsten Drag Race Schritt für Schritt Start, Schalten und Begrenzer', `<button class="btn sm yellow" data-act="setCoach">Nochmals zeigen</button>`) : ''}
     ${row('Tutorial', 'Die Erklär-Tour beim nächsten Spielstart nochmals zeigen', `<button class="btn sm yellow" data-act="setTour">${inGame ? 'Jetzt zeigen' : 'Wieder zeigen'}</button>`)}
     <div class="flex" style="margin-top:8px"><span class="sp"></span><button class="btn gray" data-act="${inGame ? 'close' : 'titleBack'}">Fertig</button></div>`;
 }
@@ -17384,6 +17499,398 @@ for (const t of [
     const k = C.lope * (1 - u / 0.32), t = now * (V.type === 'v8' ? 2.1 : 2.6) + (V._lph || (V._lph = Math.random() * 9));
     const wob = 1 + (Math.sin(t * 6.283) * 0.6 + (Math.random() - 0.5) * 0.8) * 0.045 * k;       // Leerlauf „galoppiert“
     V.src.playbackRate.setTargetAtTime(rpm / ENG_BASE_RPM * wob, now, 0.03);
+  };
+}
+/* ===================== AutoTycoon – Plus-Paket (2026-12) =====================
+   1) Automatikgetriebe (Wandler) als Motor-Option
+   2) Schalt-Protokoll + Ergebnis-Auswertung „Wo ging Zeit verloren?“ mit Tipp
+   3) Rennfahr-Coach im ersten Drag Race
+   ============================================================================ */
+
+// ---------- 1) Automatikgetriebe ----------
+const TRANS = {
+  manual: { name: 'Handschaltung', tech: null },
+  auto: { name: 'Automatik', tech: null }
+};
+{
+  const _ce = computeEngine;
+  computeEngine = function (e) {
+    const E = _ce(e);
+    if (e && e.trans === 'auto' && !E.isEV) {
+      // Wandler: kein Doppelkupplungs-Vorteil, ~0,15–0,19 s pro Schaltung, etwas schwerer und teurer
+      E.auto = true;
+      E.shiftTime = Math.max(0.15, (0.24 - E.gears * 0.008) * (e.shiftMul || 1));
+      E.weight += 18; E.cost += Math.round(1200 * ECON_K); E.cons *= 1.03;
+    }
+    return E;
+  };
+}
+{
+  const _up = Vehicle.prototype.shiftUp;
+  Vehicle.prototype.shiftUp = function () {
+    const q = _up.call(this);
+    if (q && this.c.E.auto) { this.bonusT = 0; this.shiftT = this.c.E.shiftTime; this.lastShift = 'auto'; return 'auto'; }   // kein Perfekt-Bonus
+    return q;
+  };
+}
+
+// ---------- 2) Schalt-Protokoll ----------
+{
+  const _rs = raceShift;
+  raceShift = function (dir) {
+    const R = RACE;
+    const pre = R && R.pv && R.pv.launched && dir > 0 ? { g: R.pv.gear, u: R.pv.rpm / R.pc.E.red, lim: R.pv.limiterT || 0 } : null;
+    const n0 = R ? R.p.shifts.length : 0;
+    const r = _rs(dir);
+    if (pre && RACE === R && R.p.shifts.length > n0) (R.p.shiftLog = R.p.shiftLog || []).push(Object.assign(pre, { q: R.p.shifts[R.p.shifts.length - 1] }));
+    return r;
+  };
+}
+const fmtS = (x, d = 2) => x.toFixed(d).replace('.', ',');
+
+/** Auswertung nach dem Rennen: Bestzeit des Autos (perfekter Fahrer) gegen die eigene Zeit, Gründe und ein Tipp */
+function rrAnalysisHTML(R) {
+  const p = R.p, cfg = R.cfg, E = R.pc.E;
+  if (p.blown || !p.et) {
+    if (p.foul) return `<div class="rr-ana"><b>Tipp</b><div class="rr-tip">Frühstart: Erst losfahren, wenn die Ampel <b>grün</b> wird – die gelben Lichter zählen herunter.</div></div>`;
+    return '';
+  }
+  const dist = cfg.dist || 'quarter', ideal = distTime(R.pc, dist), oIdeal = distTime(R.oc, dist);
+  const lost = Math.max(0, p.et - ideal), log = p.shiftLog || [];
+  const limLost = log.reduce((a, s) => a + (s.q === 'late' ? s.lim : 0), 0);
+  const early = log.filter(s => s.q === 'early'), late = log.filter(s => s.q === 'late');
+  const rows = [];
+  if (p.launchQ && p.launchQ !== 'auto') rows.push('Start: ' + { perfect: '<span class="g">perfekt</span>', high: '<span class="y">zu viel Gas</span> (Räder drehen durch)', low: '<span class="y">zu wenig Drehzahl</span>' }[p.launchQ]);
+  if (log.length && !E.auto) rows.push('Schaltungen: ' + log.map(s => `${s.g}→${s.g + 1} ${s.q === 'perfect' ? '<span class="g">perfekt</span>' : s.q === 'good' ? 'gut' : s.q === 'early' ? `<span class="y">zu früh (${Math.round(s.u * 100)} %)</span>` : `<span class="r">zu spät (${fmtS(s.lim)} s im Begrenzer)</span>`}`).join(' · '));
+  if (E.auto && log.length) rows.push(`Automatik: ${log.length} Schaltungen, je ${fmtS(E.shiftTime)} s`);
+  if (p.react != null) rows.push(`Reaktion: ${fmtS(p.react, 3)} s${p.react > 0.2 ? ' <span class="y">(gut wäre unter 0,15 s)</span>' : ''}`);
+  // ein Tipp – der wichtigste zuerst
+  let tip;
+  if (late.length && limLost > 0.15) tip = `Du hängst im Begrenzer fest (zusammen ${fmtS(limLost)} s). Schalte, sobald die Schaltlichter <b>blau</b> werden.`;
+  else if (early.length >= 2) tip = `Du schaltest zu früh. Warte, bis die Nadel im <b>grünen Bogen</b> ist (ab ${Math.round(SHIFT_PERFECT * 100)} % der Drehzahl).`;
+  else if (p.launchQ === 'low') tip = 'Mehr Drehzahl beim Start: Kupplung + Gas halten, bis die Nadel im <b>grünen Bereich</b> steht.';
+  else if (p.launchQ === 'high') tip = R.pc.tireType === 'street' || R.pc.tireType === 'sport' ? 'Zu viel Gas am Start lässt die Räder durchdrehen. Weniger Drehzahl – oder <b>Drag-Reifen</b> in der Rennvorbereitung.' : 'Weniger Drehzahl beim Start, sonst drehen die Räder durch.';
+  else if (p.react != null && p.react > 0.25) tip = 'Deine Reaktion kostet Zeit: Kupplung genau loslassen, wenn das <b>dritte gelbe Licht</b> ausgeht.';
+  else if (E.auto && lost > 0.2) tip = 'Die Automatik startet nur mit Stall-Drehzahl und schaltet langsamer. Mit <b>Handschaltung</b> (Motor-Designer → Getriebe-Art) holst du mehr heraus, wenn du sauber schaltest.';
+  else if (!playerWins() && lost < 0.3 && ideal > oIdeal + 0.02) tip = `Gut gefahren – aber selbst perfekt wärst du hier ${fmtS(ideal - oIdeal)} s langsamer als dein Gegner. Du brauchst ein schnelleres Auto: mehr Leistung (Motor, Tuning), weniger Gewicht oder bessere Reifen.`;
+  else if (lost < 0.08) tip = 'Fast perfekt gefahren – viel schneller geht es mit diesem Auto nicht.';
+  else tip = 'Achte auf sauberes Schalten im blauen Bereich – dort liegt noch Zeit.';
+  return `<div class="rr-ana"><b>Wo ging Zeit verloren?</b>
+    <div class="rr-ana-sum">Bestmöglich mit diesem Auto hier: <b>${fmtS(ideal, 3)} s</b> · deine Zeit ${fmtS(p.et, 3)} s → ${lost < 0.03 ? '<span class="g">praktisch nichts verschenkt</span>' : `<span class="${lost > 0.4 ? 'r' : 'y'}">${fmtS(lost)} s verschenkt</span>`}</div>
+    ${rows.length ? `<ul>${rows.map(r => `<li>${r}</li>`).join('')}</ul>` : ''}
+    <div class="rr-tip">${ico('star')} ${tip}</div></div>`;
+}
+{
+  const _srr = showRaceResult;
+  showRaceResult = function () {
+    const R = RACE, r = _srr.apply(this, arguments);
+    try {
+      if (R && !R.cfg.duel) {
+        const box = $('#race .rr'), ex = box && box.querySelector('.rr-extra');
+        if (ex) ex.insertAdjacentHTML('beforebegin', rrAnalysisHTML(R));
+        if (R.coach && S) { S.coachDone = true; coachShow(R, null); }
+      }
+    } catch (e) { console.error(e); }
+    return r;
+  };
+}
+
+// ---------- 3) Rennfahr-Coach (erstes Drag Race) ----------
+function coachShow(R, txt, hl) {
+  let el = document.getElementById('rcoach');
+  if (!txt) { if (el) el.remove(); document.querySelectorAll('.coach-hl').forEach(b => b.classList.remove('coach-hl')); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'rcoach'; const st = document.querySelector('#race .rstage') || document.getElementById('race'); if (!st) return; st.appendChild(el); }
+  if (el._t !== txt) { el._t = txt; el.innerHTML = txt; }
+  const want = hl || [];
+  document.querySelectorAll('.coach-hl').forEach(b => { if (!want.some(s => b.matches(s))) b.classList.remove('coach-hl'); });
+  want.forEach(s => document.querySelectorAll('#race ' + s).forEach(b => b.classList.add('coach-hl')));
+}
+function coachStep(R) {
+  const pv = R.pv, E = R.pc.E, touch = matchMedia('(pointer: coarse)').matches, auto = !!E.auto;
+  const k = (t, key) => touch ? `<b>${t}</b>` : `<b>${t}</b> (Taste ${key})`;
+  const hold = auto ? k('BREMSE', 'B') : k('KUPPLUNG', 'Shift'), holdSel = auto ? '.rbtn.brake' : '.rbtn.clutch';
+  if (R.phase === 'prestage') return coachShow(R, `${ico('star')} <b>Rennfahr-Coach</b><br>Tippe auf ${k('STAGE', 'S')} – dein Auto rollt an die Startlinie.`, ['#rb-stage']);
+  if (!pv.launched) {
+    if (R.phase === 'race') return coachShow(R, `<b>GRÜN!</b> Lass ${hold} los – ${k('GAS', 'Leertaste')} bleibt gedrückt!`, [holdSel]);
+    if (auto) return coachShow(R, `Halte ${hold} und ${k('GAS', 'Leertaste')} gedrückt. Bei <b>Grün</b> die Bremse loslassen.`, [holdSel, '.rbtn.gas']);
+    const u = pv.rpm / E.red, z = launchZone(R.pc);
+    return coachShow(R, `Halte ${hold} und ${k('GAS', 'Leertaste')} gedrückt und bring die Nadel in den <b>grünen Bereich</b>${Math.abs(u - z.c) <= z.w ? ' – <span class="g">genau so!</span>' : u > z.c + z.w ? ' – <span class="y">etwas weniger Gas</span>' : ''}. Warte auf Grün.`, [holdSel, '.rbtn.gas']);
+  }
+  if (E.isEV) return coachShow(R, R.t - R.p.launchT < 4 ? 'E-Autos haben keinen Gang zum Schalten – einfach <b>Gas halten</b>!' : null);
+  if (auto) return coachShow(R, R.t - R.p.launchT < 4 ? 'Die <b>Automatik</b> schaltet selbst – einfach Gas halten.' : null);
+  const n = R.p.shifts.length;
+  if (n >= 3 || R.p.fin) return coachShow(R, null);
+  if (pv.rpm / E.red >= SHIFT_PERFECT && pv.gear < E.ratios.length) return coachShow(R, `<b>JETZT HOCHSCHALTEN!</b> ${k('+', 'Pfeil hoch')} drücken`, ['#rb-up']);
+  return coachShow(R, n ? `${R.p.shifts[n - 1] === 'perfect' ? '<span class="g">Perfekt!</span> ' : ''}Gas halten – schalte wieder, wenn die Lichter <b>blau</b> werden.` : 'Gas halten! Schalte hoch, wenn die Schaltlichter <b>blau</b> werden.', n ? [] : ['#rb-up']);
+}
+{
+  const _sr = startRace;
+  startRace = function (cfg) {
+    const r = _sr(cfg), R = RACE;
+    if (R && R.cfg === cfg) {
+      const ctl = document.querySelector('#race .rctl'); if (ctl) ctl.classList.toggle('auto', !!R.pc.E.auto);
+      R.coach = !!(S && !cfg.duel && !cfg.cruise && (S.coachDone === false || (S.coachDone == null && !(S.stats && S.stats.races))));   // nur im allerersten Rennen oder auf Wunsch
+    }
+    return r;
+  };
+  const _st = raceStep;
+  raceStep = function (dt) { _st(dt); const R = RACE; if (R && R.coach && !R.resultShown) { R._coachT = (R._coachT || 0) + dt; if (R._coachT > 0.05) { R._coachT = 0; coachStep(R); } } };
+  const _end = endRace;
+  endRace = function (quit, silent) { coachShow(RACE, null); return _end(quit, silent); };
+}
+ACTIONS.setCoach = () => { if (S) S.coachDone = false; toast(`${ico('star')} Der Rennfahr-Coach begleitet dich im nächsten Drag Race.`, 'good'); };
+/* ===================== Rennteam & Grand Prix =====================
+   Eigene Rennfahrer anstellen, die mit deinen Autos in der Grand-Prix-Serie fahren.
+   5 Teams (du + 4 Konkurrenzmarken) × 2 Fahrer, 8 Rennen pro Saison, Klassen C → B → A.
+   Ergebnis = Bestzeit des Autos auf der Strecke + Fahrerkönnen (Reaktion, Start, Schalten, Konstanz) + Zufall.
+   ================================================================= */
+const GP_TIERS = [
+  { id: 'C', name: 'GP-Klasse C', cap: 300, fee: 12000, prize: [90000, 60000, 42000, 30000, 21000, 15000, 10000, 7000, 0, 0], sponsor: [600000, 380000, 220000, 120000, 60000], body: ['coupe', 'hatch5', 'fastback', 'rally'] },
+  { id: 'B', name: 'GP-Klasse B', cap: 650, fee: 40000, prize: [380000, 250000, 170000, 120000, 85000, 60000, 40000, 28000, 0, 0], sponsor: [3e6, 1.8e6, 1e6, 5.5e5, 2.5e5], body: ['midship', 'gt', 'fastback', 'coupe'] },
+  { id: 'A', name: 'GP-Klasse A – offen', cap: 99999, fee: 150000, prize: [2e6, 1.3e6, 9e5, 6.5e5, 4.5e5, 3.2e5, 2.2e5, 1.5e5, 0, 0], sponsor: [1.6e7, 9e6, 5e6, 2.5e6, 1e6], body: ['hyperA', 'hyperB', 'midship', 'lmp'] }
+];
+const GP_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+const GP_ROUNDS = 8, GP_GAP = 12, GP_LVL = 6;
+const GP_TRACKS = ['sunset', 'desert', 'airfield', 'night', 'harbor', 'japan', 'alpine', 'tokyo', 'samui', 'volcano', 'swiss', 'china'];
+const GP_DISTS = ['quarter', 'eighth', 'quarter', 'half', 'quarter', 'eighth', 'half', 'quarter'];
+const GP_FIRST = ['Lena', 'Marco', 'Yuki', 'Sofia', 'Jonas', 'Aylin', 'Kenji', 'Mia', 'Luca', 'Nora', 'Tariq', 'Elif', 'Finn', 'Hana', 'Diego', 'Lea', 'Ravi', 'Ines', 'Oskar', 'Mara', 'Timo', 'Zoe', 'Nico', 'Sina'];
+const GP_LAST = ['Brandt', 'Kovač', 'Moreau', 'Tanaka', 'Lindqvist', 'Rossi', 'Novak', 'Keller', 'Okafor', 'Reyes', 'Petrov', 'Haas', 'Silva', 'Berger', 'Yilmaz', 'Varga', 'Sato', 'Ferrer', 'Holm', 'Wagner'];
+const GP_FACE = { skin: ['#f0c0a0', '#e0a880', '#c08860', '#8a5a3c', '#f4d0b0'], hair: ['#2a1e14', '#8a5a3c', '#d4a640', '#1a1c2c', '#b13e53', '#c8ccd4'], shirt: ['#3b5dc9', '#b13e53', '#38b764', '#ef7d57', '#5d275d', '#29366f'] };
+
+const gpRnd = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
+const gpOvr = d => Math.round((d.reac + d.start + d.shift + d.cons) / 4);
+const gpSalary = d => Math.round(9000 * Math.exp((gpOvr(d) - 50) / 12) * ECON_K / 1000) * 1000;
+const gpTier = () => GP_TIERS[(S.team && S.team.tier) || 0];
+
+/** Fahrer erzeugen (Talent je nach Stärke q 0..1) und Gesicht fürs Porträt anmelden */
+function gpMakeDriver(seed, q) {
+  const r = gpRnd(seed), pick = a => a[Math.floor(r() * a.length)];
+  const base = 38 + q * 50, sk = () => clamp(Math.round(base + (r() - 0.5) * 18), 20, 99);
+  const age = 19 + Math.floor(r() * 16);
+  const d = { id: 'gpd_' + seed, name: pick(GP_FIRST) + ' ' + pick(GP_LAST), age, reac: sk(), start: sk(), shift: sk(), cons: sk(), xp: 0,
+    face: { skin: pick(GP_FACE.skin), hair: pick(GP_FACE.hair), style: pick(['short', 'cap', 'long', 'short']), cap: pick(GP_FACE.shirt), shirt: pick(GP_FACE.shirt), glasses: r() < 0.2 } };
+  d.pot = clamp(gpOvr(d) + Math.round((age < 24 ? 14 : age < 29 ? 7 : 1) * r()), gpOvr(d), 99);
+  gpRegisterFace(d);
+  return d;
+}
+function gpRegisterFace(d) { if (typeof OPP_INFO !== 'undefined' && !OPP_INFO[d.id]) OPP_INFO[d.id] = Object.assign({ hi: [''], win: [''], lose: [''] }, d.face); }
+
+/** Konkurrenz-Auto passend zur Klasse (PS knapp unter der Grenze, in Klasse A frei) */
+function gpRivalCar(tier, rivalIdx, season) {
+  const T = GP_TIERS[tier], r = gpRnd('car' + tier + '|' + rivalIdx + '|' + season);
+  const body = T.body[rivalIdx % T.body.length], B = BODIES[body];
+  const types = tier === 0 ? [['i4', 'turbo'], ['v6', 'none'], ['i6', 'turbo'], ['v8', 'none']] : tier === 1 ? [['v8', 'twin'], ['v6', 'twin'], ['v10', 'none'], ['i6', 'twin']] : [['v12', 'twin'], ['v8', 'twin'], ['w16', 'twin'], ['ev', 'none']];
+  const [type, ind] = types[rivalIdx % types.length], ET = ENGINE_TYPES[type];
+  const target = tier === 2 ? 1150 + r() * 600 + season * 40 : T.cap * (0.74 + r() * 0.2 + Math.min(0.05, season * 0.01));
+  const mk = d => type === 'ev' ? oppEngine('ev', d, 'none', 'alu', 1, 'none', 3) : Object.assign(oppEngine(type, d, ind, 'alu', tier === 0 ? 6 : 7), { exh: 'race' });
+  let lo = type === 'ev' ? 10 : ET.dmin, hi = type === 'ev' ? 300 : ET.dmax;
+  for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (computeEngine(mk(m)).ps < target) lo = m; else hi = m; }
+  const R0 = RIVALS[rivalIdx % RIVALS.length];
+  return { design: oppDesign(B.cls, body, R0.color, '#f4f4f4', { tire: 5, tireType: tier === 0 ? 'sport' : 'semi', stripe: 'racing', spoiler: tier ? 'gt' : 'low' }), engine: mk(lo) };
+}
+
+function gpEnsure() {
+  if (!S || !S.team) return null;
+  const T = S.team;
+  T.drivers = T.drivers || []; T.market = T.market || []; T.hist = T.hist || [];
+  [...T.drivers, ...T.market, ...Object.values(T.rivalDrv || {}).flat()].forEach(gpRegisterFace);
+  return T;
+}
+function gpNewSeason(T) {
+  T.season = (T.season || 0) + 1; T.round = 0; T.next = S.day + GP_GAP; T.drv = {}; T.tm = {}; T.res = []; T.last = null;
+  const r = gpRnd('season' + T.season + '|' + S.company);
+  T.cal = Array.from({ length: GP_ROUNDS }, (_, i) => ({ track: GP_TRACKS[Math.floor(r() * GP_TRACKS.length)], dist: GP_DISTS[i] }));
+  // Konkurrenz: je 2 Fahrer, Stärke steigt mit der Klasse
+  T.rivalDrv = {}; T.rivalCar = {};
+  RIVALS.forEach((R0, i) => { T.rivalDrv[R0.id] = [0, 1].map(k => gpMakeDriver('riv' + T.tier + '|' + T.season + '|' + i + '|' + k, clamp(0.25 + T.tier * 0.22 + r() * 0.3, 0, 1))); T.rivalCar[R0.id] = gpRivalCar(T.tier, i, T.season); });
+  // Fahrermarkt: 6 Fahrer, von günstig bis Star
+  T.market = Array.from({ length: 6 }, (_, k) => gpMakeDriver('mkt' + T.season + '|' + S.day + '|' + k, clamp(0.12 + k * 0.16 + T.tier * 0.12 + r() * 0.1, 0, 1)));
+}
+ACTIONS.gpFound = () => {
+  const cost = Math.round(150000 * ECON_K);
+  if (S.level < GP_LVL) { toast(`Das Rennteam gibt es ab Level ${GP_LVL}.`, 'bad'); return; }
+  if (S.money < cost) { toast('Zu wenig Geld für die Teamgründung (' + fmtMoney(cost) + ').', 'bad'); return; }
+  S.money -= cost; finAdd('inv', cost);
+  S.team = { tier: 0, season: 0, drivers: [], car: S.models[0].id, titles: 0 };
+  gpNewSeason(S.team); gpEnsure();
+  toast(`${ico('trophy')} <b>Rennteam gegründet!</b> Stelle zwei Fahrer ein und wähle dein Teamauto.`, 'good', 6000); rerender();
+};
+ACTIONS.gpHire = d => {
+  const T = gpEnsure(); if (!T) return; if (T.drivers.length >= 2) { toast('Dein Team hat schon zwei Fahrer – entlasse zuerst einen.', 'bad'); return; }
+  const dr = T.market.find(x => x.id === d.v); if (!dr) return;
+  const fee = gpSalary(dr) * 2;
+  if (S.money < fee) { toast('Zu wenig Geld für die Unterschrift (' + fmtMoney(fee) + ').', 'bad'); return; }
+  S.money -= fee; finAdd('fixed', fee); T.market = T.market.filter(x => x !== dr); T.drivers.push(dr);
+  toast(`${ico('check')} <b>${esc(dr.name)}</b> fährt jetzt für ${esc(S.company)}.`, 'good'); rerender();
+};
+ACTIONS.gpFire = d => {
+  const T = gpEnsure(); if (!T) return; const dr = T.drivers.find(x => x.id === d.v); if (!dr) return;
+  const pay = gpSalary(dr); S.money -= pay; finAdd('fixed', pay);
+  T.drivers = T.drivers.filter(x => x !== dr); toast(`${esc(dr.name)} verlässt das Team (Abfindung ${fmtMoney(pay)}).`, ''); rerender();
+};
+INPUTS.gpcar = el => { const T = gpEnsure(); if (T) { T.car = el.value; rerender(); } };
+const gpCarOk = T => { const e = T && raceEntry(T.car); return e && e.car.ps <= gpTier().cap + 0.5 ? e : null; };
+
+/** Ein Lauf: Rundenzeit aus Auto-Bestzeit + Fahrer */
+function gpRun(car, d, track, dist, r) {
+  const TT = TRACKS[track] || {}, c = TT.grip ? Object.assign({}, car, { grip: Math.max(0.3, car.grip * TT.grip + (car.tireWet || 0)), launch: (car.launch || 0) * 0.3 }) : car;
+  const base = distTime(c, dist), gauss = () => (r() + r() + r() - 1.5) / 0.87;
+  if (r() < 0.03 * (1 - d.cons / 100) + 0.004) return { t: null, dnf: r() < 0.5 ? 'Frühstart' : 'Defekt' };
+  const shifts = car.E.isEV || car.E.auto ? 0 : Math.min(car.E.ratios.length - 1, { eighth: 3, quarter: 4, half: 5, mile: 6 }[dist] || 4);
+  const react = clamp(0.34 - 0.28 * d.reac / 100 + gauss() * 0.02, 0.03, 0.5);
+  const launch = (1 - d.start / 100) * 0.32 * (0.6 + r() * 0.8), shift = shifts * (1 - d.shift / 100) * 0.05 * (0.6 + r() * 0.8);
+  const noise = gauss() * (1 - d.cons / 100) * 0.05 * base / 11;
+  return { t: react + base + launch + shift + noise, react };
+}
+function gpRace(T) {
+  const cal = T.cal[T.round]; if (!cal) return;
+  const r = gpRnd('race' + T.season + '|' + T.round + '|' + S.day), tier = gpTier(), rows = [];
+  const me = gpCarOk(T);
+  for (const R0 of RIVALS) {
+    const cc = T.rivalCar[R0.id], car = computeCar(cc.design, cc.engine);
+    T.rivalDrv[R0.id].forEach(d => rows.push(Object.assign({ team: R0.id, tname: R0.name, col: R0.color, d, car: car.ps + ' PS' }, gpRun(car, d, cal.track, cal.dist, r))));
+  }
+  if (me && T.drivers.length) T.drivers.forEach(d => rows.push(Object.assign({ team: 'me', tname: S.company, col: '#ffcd75', d, car: me.name, me: true }, gpRun(me.car, d, cal.track, cal.dist, r))));
+  rows.sort((a, b) => (a.t == null) - (b.t == null) || a.t - b.t);
+  let money = 0;
+  rows.forEach((x, i) => {
+    x.pos = x.t == null ? null : i + 1; x.pts = x.pos ? GP_POINTS[i] || 0 : 0;
+    T.drv[x.d.id] = (T.drv[x.d.id] || 0) + x.pts; T.tm[x.team] = (T.tm[x.team] || 0) + x.pts;
+    if (x.me) { const pr = x.pos ? Math.round((tier.prize[i] || 0) * ECON_K) : 0; money += pr; x.prize = pr; x.d.xp++; gpDevelop(x.d); }
+  });
+  const fees = me && T.drivers.length ? Math.round(tier.fee * ECON_K) * T.drivers.length : 0;
+  S.money += money - fees; if (fees) finAdd('fixed', fees);
+  // Ruf, Bekanntheit, Verkäufe: „Sonntags gewinnen, montags verkaufen“
+  const best = rows.find(x => x.me && x.pos);
+  if (best) {
+    const tm = 1 + T.tier * 0.6;
+    if (best.pos <= 3) { addRep((4 - best.pos) * 0.8 * tm); S.aware = clamp((S.aware || 0.2) + 0.01 * (4 - best.pos) * tm, 0, 1); }
+    if (best.pos === 1) S.mods.push({ modelId: T.car, mult: 0.25 + T.tier * 0.15, until: S.day + 14, gp: 1 });
+  }
+  T.last = { round: T.round + 1, track: cal.track, dist: cal.dist, rows: rows.map(x => ({ n: x.d.name, id: x.d.id, team: x.team, tname: x.tname, col: x.col, car: x.car, t: x.t, pos: x.pos, pts: x.pts, dnf: x.dnf, me: !!x.me, prize: x.prize || 0 })), money, fees };
+  T.res.push({ round: T.round + 1, track: cal.track, best: best ? best.pos : null });
+  T.round++; T.next = S.day + GP_GAP;
+  const TN = (TRACKS[cal.track] || {}).name || cal.track;
+  inboxAdd(`${ico('trophy')} <b>Grand Prix ${T.round}/${GP_ROUNDS} – ${esc(TN)}:</b> ${best ? `${esc(best.d.name)} auf Platz <b>${best.pos}</b>` : me && T.drivers.length ? 'beide Autos ausgefallen' : 'ohne dein Team (Fahrer oder Teamauto fehlt)'}${money - fees ? ' · ' + (money - fees > 0 ? '+' : '') + fmtMoney(money - fees) : ''}`, best && best.pos <= 3 ? 'good' : '', true);
+  if (T.round >= GP_ROUNDS) gpSeasonEnd(T);
+}
+/** Junge Fahrer lernen dazu, ältere bauen langsam ab */
+function gpDevelop(d) {
+  for (const k of ['reac', 'start', 'shift', 'cons']) {
+    if (d.age < 30 && d[k] < d.pot) d[k] = Math.min(99, d[k] + (Math.random() < 0.35 ? 1 : 0));
+    else if (d.age > 34 && Math.random() < 0.15) d[k] = Math.max(20, d[k] - 1);
+  }
+}
+function gpSeasonEnd(T) {
+  const order = ['me', ...RIVALS.map(r => r.id)].sort((a, b) => (T.tm[b] || 0) - (T.tm[a] || 0)), pos = order.indexOf('me') + 1;
+  const sp = Math.round((gpTier().sponsor[pos - 1] || 0) * ECON_K);
+  S.money += sp; if (pos === 1) T.titles = (T.titles || 0) + 1;
+  const up = pos === 1 && T.tier < GP_TIERS.length - 1;
+  T.hist.push({ season: T.season, tier: gpTier().id, pos, pts: T.tm.me || 0, sp });
+  toast(`${ico('trophy', 'big')} <div><b>Grand-Prix-Saison ${T.season} beendet: Platz ${pos} der Teamwertung!</b><br>Sponsorengeld ${fmtMoney(sp)}${up ? `<br>Aufstieg in die <b>${GP_TIERS[T.tier + 1].name}</b>!` : ''}</div>`, pos <= 2 ? 'good' : '', 9000);
+  if (up) T.tier++;
+  T.drivers.forEach(d => { d.age++; });
+  gpNewSeason(T);
+}
+/** Tageswechsel: Gehälter (alle 30 Tage) und Rennen nach Kalender */
+{
+  const _dt = dayTick;
+  dayTick = function () {
+    _dt();
+    const T = S && S.team; if (!T) return;
+    if (S.day % 30 === 0 && T.drivers && T.drivers.length) { const sal = T.drivers.reduce((a, d) => a + gpSalary(d), 0); S.money -= sal; finAdd('fixed', sal); }
+    if (T.cal && S.day >= T.next) { gpEnsure(); gpRace(T); if (curTab === 'gp') rerender(); }
+  };
+}
+ACTIONS.gpNow = () => { const T = gpEnsure(); if (T && S.day >= T.next - GP_GAP + 3) { T.next = S.day; gpRace(T); rerender(); } };
+
+// ---------- Seite „Grand Prix“ ----------
+const gpBar = (v, col) => `<span class="gp-bar"><i style="width:${v}%;background:${col}"></i></span>`;
+function gpDriverCard(d, mode) {
+  const sal = gpSalary(d);
+  return `<div class="gp-drv">
+    <div class="gp-dh">${faceImg(d.id, 40)}<div><b>${esc(d.name)}</b><small>${d.age} J. · Stärke <b>${gpOvr(d)}</b>${d.pot > gpOvr(d) + 2 ? ` · Talent ${d.pot}` : ''}</small></div><span class="sp"></span><span class="gp-ovr">${gpOvr(d)}</span></div>
+    <div class="gp-sk"><span>Reaktion</span>${gpBar(d.reac, '#73eff7')}<span>Start</span>${gpBar(d.start, '#a7f070')}<span>Schalten</span>${gpBar(d.shift, '#ffcd75')}<span>Konstanz</span>${gpBar(d.cons, '#ef7d57')}</div>
+    <div class="flex" style="margin-top:6px"><small class="muted">${fmtMoney(sal)} / Monat</small><span class="sp"></span>
+    ${mode === 'hire' ? `<button class="btn sm green" data-act="gpHire" data-v="${d.id}">Anstellen (${fmtMoney(sal * 2)})</button>` : `<button class="btn sm gray" data-act="gpFire" data-v="${d.id}">Entlassen</button>`}</div></div>`;
+}
+function gpReplay() {
+  const T = gpEnsure(), L = T && T.last, cv = $('#gpcv'); if (!L || !cv) return;
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, rows = L.rows.slice().sort((a, b) => (a.pos || 99) - (b.pos || 99));
+  const tmax = Math.max(...rows.filter(x => x.t).map(x => x.t)), lane = (H - 10) / rows.length, t0 = performance.now();
+  cancelAnimationFrame(cv._raf);
+  const draw = now => {
+    if (!cv.isConnected) return;
+    const t = (now - t0) / 1000 * (tmax / 4.5);
+    ctx.fillStyle = '#10131f'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#ffffff22'; ctx.fillRect(W - 40, 0, 3, H);
+    rows.forEach((x, i) => {
+      const y = 5 + i * lane, f = x.t ? clamp(Math.pow(clamp(t / x.t, 0, 1), 1.6), 0, 1) : clamp(t / tmax, 0, 0.3);
+      ctx.fillStyle = '#ffffff10'; ctx.fillRect(0, y + lane - 2, W, 1);
+      const px = 110 + f * (W - 160);
+      ctx.fillStyle = x.col; ctx.fillRect(px - 16, y + lane * 0.25, 22, lane * 0.5); ctx.fillStyle = '#000a'; ctx.fillRect(px - 12, y + lane * 0.62, 5, lane * 0.2); ctx.fillRect(px - 1, y + lane * 0.62, 5, lane * 0.2);
+      ctx.fillStyle = x.me ? '#ffcd75' : '#c8ccd4'; ctx.font = (x.me ? 'bold ' : '') + '11px system-ui'; ctx.fillText(x.n.split(' ')[1] || x.n, 4, y + lane * 0.62);
+      if (x.t && t >= x.t) { ctx.fillStyle = '#a7f070'; ctx.fillText('P' + x.pos, W - 34, y + lane * 0.62); }
+      if (!x.t && t > tmax * 0.3) { ctx.fillStyle = '#ff7b7b'; ctx.fillText('DNF', W - 34, y + lane * 0.62); }
+    });
+    if (t < tmax + 0.5) cv._raf = requestAnimationFrame(draw);
+  };
+  cv._raf = requestAnimationFrame(draw);
+}
+TABS.gp = {
+  title: 'Grand Prix', icon: 'trophy',
+  render(el) {
+    const T = gpEnsure();
+    if (!T) {
+      const cost = Math.round(150000 * ECON_K);
+      el.innerHTML = `<h2 class="title">${ico('trophy', 'big')} Grand Prix – dein Rennteam</h2>
+        <div class="panel"><p style="margin:0 0 8px;line-height:1.5">Gründe ein Werks-Rennteam: Du stellst <b>zwei Rennfahrer</b> ein, sie fahren mit deinem Auto in der <b>Grand-Prix-Serie</b> gegen die vier Konkurrenzmarken – alle ${GP_GAP} Tage ein Rennen, ${GP_ROUNDS} pro Saison.
+        Siege bringen Preisgeld, Sponsoren, Ruf und mehr Verkäufe. Fahrer kosten aber Gehalt, und jedes Rennen Startgeld. Wer die Saison gewinnt, steigt auf: Klasse C (bis 300 PS) → B (bis 650 PS) → A (offen).</p>
+        <button class="btn green big" data-act="gpFound" ${S.level < GP_LVL ? 'disabled' : ''}>${ico('trophy')} Team gründen (${fmtMoney(cost)})</button>${S.level < GP_LVL ? ` <span class="hint">ab Level ${GP_LVL}</span>` : ''}</div>`;
+      return;
+    }
+    const tier = gpTier(), cal = T.cal[T.round], me = raceEntry(T.car), ok = gpCarOk(T);
+    const order = ['me', ...RIVALS.map(r => r.id)].sort((a, b) => (T.tm[b] || 0) - (T.tm[a] || 0));
+    const tName = id => id === 'me' ? S.company : (RIVALS.find(r => r.id === id) || {}).name;
+    const drvAll = [...T.drivers.map(d => [d, 'me']), ...RIVALS.flatMap(R0 => T.rivalDrv[R0.id].map(d => [d, R0.id]))].sort((a, b) => (T.drv[b[0].id] || 0) - (T.drv[a[0].id] || 0));
+    const L = T.last, dl = d => (DISTS[d] || {}).name || d;
+    const sal = T.drivers.reduce((a, d) => a + gpSalary(d), 0);
+    el.innerHTML = `<h2 class="title">${ico('trophy', 'big')} Grand Prix – ${tier.name}</h2>
+      <div class="gp-head panel"><div><b>Saison ${T.season}</b> · Rennen ${Math.min(T.round + 1, GP_ROUNDS)} / ${GP_ROUNDS}${T.titles ? ` · ${T.titles}× Meister` : ''}</div>
+        <div>${cal ? `Nächstes Rennen: <b>${esc((TRACKS[cal.track] || {}).name || cal.track)}</b> · ${esc(dl(cal.dist))} · in <b>${Math.max(0, T.next - S.day)}</b> Tagen` : ''}</div>
+        <div class="muted">Startgeld ${fmtMoney(Math.round(tier.fee * ECON_K))} pro Auto · Gehälter ${fmtMoney(sal)} / Monat${tier.cap < 9999 ? ` · PS-Grenze <b>${tier.cap}</b>` : ''}</div>
+        ${cal && S.day >= T.next - GP_GAP + 3 ? `<button class="btn sm yellow" data-act="gpNow">Rennen jetzt fahren</button>` : ''}</div>
+      <div class="gp-grid">
+        <div class="panel"><h3>${ico('user')}Deine Fahrer (${T.drivers.length}/2)</h3>${T.drivers.map(d => gpDriverCard(d, 'fire')).join('') || '<div class="hint">Noch keine Fahrer – stelle unten welche ein.</div>'}</div>
+        <div class="panel"><h3>${ico('car')}Teamauto</h3>${carPickHTML('gpcar', T.car)}
+          <div class="hint" style="color:var(--text)">${me ? `${esc(me.name)}: ${psStr(me.car)} · Bestzeit 1/4 ${me.car.t14.toFixed(2)} s` : ''}${!ok && me ? ` <span class="bad">– zu stark für diese Klasse (max. ${tier.cap} PS)</span>` : ''}</div></div>
+      </div>
+      ${L ? `<div class="panel"><h3>${ico('race')}Letztes Rennen: ${esc((TRACKS[L.track] || {}).name || L.track)} · ${esc(dl(L.dist))}</h3>
+        <canvas id="gpcv" width="640" height="${L.rows.length * 24 + 10}" style="width:100%;max-width:640px;display:block;border-radius:8px"></canvas>
+        <table class="gp-tab"><tr><th>Pos</th><th>Fahrer</th><th>Team</th><th>Auto</th><th>Zeit</th><th>Pkt</th></tr>
+        ${L.rows.slice().sort((a, b) => (a.pos || 99) - (b.pos || 99)).map(x => `<tr class="${x.me ? 'me' : ''}"><td>${x.pos || '–'}</td><td>${esc(x.n)}</td><td><i class="gp-dot" style="background:${x.col}"></i>${esc(x.tname)}</td><td>${esc(x.car)}</td><td>${x.t ? x.t.toFixed(3) + ' s' : '<span class="bad">' + x.dnf + '</span>'}</td><td>${x.pts || ''}</td></tr>`).join('')}</table>
+        ${L.money || L.fees ? `<div class="hint">Preisgeld ${fmtMoney(L.money)} · Startgeld −${fmtMoney(L.fees)}</div>` : ''}
+        <button class="btn sm" data-act="gpReplay">Nochmal ansehen</button></div>` : ''}
+      <div class="gp-grid">
+        <div class="panel"><h3>${ico('trophy')}Teamwertung</h3><table class="gp-tab">${order.map((id, i) => `<tr class="${id === 'me' ? 'me' : ''}"><td>${i + 1}.</td><td>${esc(tName(id))}</td><td>${T.tm[id] || 0} Pkt</td></tr>`).join('')}</table>
+          <div class="hint">Sponsoren am Saisonende: Platz 1 ${fmtMoney(Math.round(tier.sponsor[0] * ECON_K))}, Platz 2 ${fmtMoney(Math.round(tier.sponsor[1] * ECON_K))} …${T.tier < 2 ? ' · Meister steigt auf' : ''}</div></div>
+        <div class="panel"><h3>${ico('star')}Fahrerwertung</h3><table class="gp-tab">${drvAll.slice(0, 10).map(([d, tm], i) => `<tr class="${tm === 'me' ? 'me' : ''}"><td>${i + 1}.</td><td>${esc(d.name)}</td><td>${T.drv[d.id] || 0} Pkt</td></tr>`).join('')}</table></div>
+      </div>
+      <div class="panel"><h3>${ico('user')}Fahrermarkt</h3><div class="hint" style="margin-top:0">Unterschrift = 2 Monatsgehälter. Junge Fahrer mit Talent werden mit jedem Rennen besser.</div>
+        <div class="gp-mkt">${T.market.map(d => gpDriverCard(d, 'hire')).join('')}</div></div>
+      ${T.hist.length ? `<div class="panel"><h3>${ico('list')}Frühere Saisons</h3>${T.hist.slice(-5).reverse().map(h => `<div>Saison ${h.season} · Klasse ${h.tier}: Platz ${h.pos} (${h.pts} Pkt) · Sponsoren ${fmtMoney(h.sp)}</div>`).join('')}</div>` : ''}`;
+    setTimeout(gpReplay, 60);
+  }
+};
+ACTIONS.gpReplay = () => gpReplay();
+// Navigation: als Unter-Seite von „Rennen“, Kachel in „Alle Modi“
+{
+  const N = NAV.find(n => n.id === 'racing'); if (N && !N.tabs.includes('gp')) { N.tabs.push('gp'); N.sub.push('Grand Prix'); }
+  TAB_LVL.gp = GP_LVL; TAB_NAME.gp = 'Grand Prix'; PAGE_DESC.gp = 'Dein Werks-Rennteam: Fahrer anstellen, Teamauto wählen und in der Grand-Prix-Serie um Punkte, Preisgeld und Sponsoren fahren.';
+  const _pt = playHubTiles;
+  playHubTiles = function () {
+    const t = _pt(), T = S.team;
+    t.splice(2, 0, { t: 'Grand Prix', ic: 'trophy', col: '#c8202c', act: 'tab', v: 'gp', sub: T ? `${gpTier().name} · Rennen ${Math.min(T.round + 1, GP_ROUNDS)}/${GP_ROUNDS}` : 'Rennteam gründen', badge: !T && S.level >= GP_LVL ? 'NEU' : '' });
+    return t;
   };
 }
 /* =============================================================================

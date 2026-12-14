@@ -20,7 +20,7 @@ function finAdd(k, v) {
 }
 function finCloseDay() {
   if (!S.fin) S.fin = { cur: {}, days: [], m0: S.money };
-  const c = S.fin.cur, known = (c.rev || 0) - (c.prod || 0) - (c.fixed || 0) - (c.ads || 0) - (c.inv || 0);
+  const c = S.fin.cur, known = (c.rev || 0) - (c.prod || 0) - (c.fixed || 0) - (c.ads || 0) - (c.inv || 0) - (c.tax || 0);
   const other = Math.round(S.money - S.fin.m0 - known);
   S.fin.days.push(Object.assign({ d: S.day, other }, c)); if (S.fin.days.length > 60) S.fin.days.shift();
   S.fin.cur = {}; S.fin.m0 = S.money;
@@ -70,6 +70,56 @@ function tickProduction(dtDays) {
   }
 }
 
+// ---------- Käufergruppen teilen sich auf ----------
+// Wer einen Sportwagen kauft, kauft nur einen: mehrere eigene Modelle, die dieselbe Käufergruppe stark ansprechen,
+// teilen sich diese Kunden (nicht jedes Modell bekommt den ganzen Markt). Einmal pro Spieltag gezählt.
+let _segN = { k: '', n: {} };
+function segCount(seg) {
+  const k = S.day + '|' + S.models.length + '|' + S.factory.lines.map(l => l.active ? l.modelId : '').join(',');
+  if (_segN.k !== k) {
+    const n = {}; for (const sg in SEGMENTS) n[sg] = 0;
+    for (const x of S.models) {
+      if (!((S.stock[x.id] || 0) > 0 || S.factory.lines.some(l => l.active && l.modelId === x.id))) continue;
+      const sc = carOf(x).score; for (const sg in SEGMENTS) if (sc[sg] >= 55) n[sg]++;
+    }
+    _segN = { k, n };
+  }
+  return _segN.n[seg] || 0;
+}
+
+// ---------- Unternehmenssteuer (monatlich, gestaffelt auf den Gewinn) ----------
+const TAX_STEPS = [[100000, 0], [1000000, 0.3], [Infinity, 0.45]];   // je Monat, × ECON_K
+function taxFor(profit) {
+  let tax = 0, lo = 0;
+  for (const [hi0, rate] of TAX_STEPS) { const hi = hi0 * ECON_K; if (profit > lo) tax += (Math.min(profit, hi) - lo) * rate; lo = hi; }
+  return Math.round(tax);
+}
+function monthlyTax() {
+  const days = ((S.fin && S.fin.days) || []).slice(-30);
+  const profit = days.reduce((a, d) => a + (d.rev || 0) - (d.prod || 0) - (d.fixed || 0) - (d.ads || 0), 0);
+  const tax = taxFor(profit); if (tax <= 0) return;
+  S.money -= tax; finAdd('tax', tax);
+  if (typeof inboxAdd === 'function') inboxAdd(`${ico('money')} <b>Unternehmenssteuer:</b> ${fmtMoney(tax)} auf ${fmtMoney(Math.round(profit))} Monatsgewinn (${Math.round(tax / profit * 100)} %).`, '', false);
+}
+
+// ---------- Revanche-Preisgeld ----------
+/** Jeder weitere Sieg gegen denselben Gegner innerhalb von 30 Tagen bringt 30 % weniger (mind. 30 %) */
+function oppPrizeMul(id) {
+  const o = OPPONENTS.find(x => x.id === id); if (o && o.lvl <= 5) return 1;   // Einstiegsgegner zahlen immer voll
+  const W = (S.oppWins || {})[id] || [];
+  const n = W.filter(d => S.day - d < 30).length;
+  return Math.max(0.3, Math.pow(0.7, n));
+}
+function oppWinMark(id) { S.oppWins = S.oppWins || {}; const W = (S.oppWins[id] = (S.oppWins[id] || []).filter(d => S.day - d < 30)); W.push(S.day); }
+
+// ---------- Modell-Lebenszyklus ----------
+/** Neue Modelle verkaufen sich besser, alte verlieren jedes Jahr Käufer (bis −50 %). Eine Überarbeitung frischt bis zu ½ Jahr auf. */
+function modelAgeDays(m) {
+  const c = m.created || 0, upd = Math.max(0, (m.updDay || 0) - c);
+  return Math.max(0, S.day - c - Math.min(180, upd * 0.5));
+}
+const modelLife = m => clamp(1.1 - modelAgeDays(m) / 365 * 0.2, 0.5, 1.1);
+
 // ---------- Nachfrage ----------
 /** Bekanntheit der Marke (0..1): wächst nur durch Werbung, sinkt danach langsam auf eine Grundbekanntheit (abhängig vom Ruf) */
 const awareness = () => (S.aware == null ? 0.2 : S.aware);
@@ -100,16 +150,17 @@ function demandBreakdown(m) {
   const evF = (car.isEV || car.E.type === 'hybrid') ? 1 + modSum('ev') : 1;
   let mBoost = 1;
   for (const md of S.mods) if (md.until > S.day && md.modelId === m.id) mBoost += md.mult;
-  const out = {}; let total = 0;
+  const out = {}; let total = 0; const life = modelLife(m);
   for (const seg in SEGMENTS) {
     const G = SEGMENTS[seg];
     const base = G.size * (cls.aff[seg] || 0) * Math.pow(car.score[seg] / 100, 2.2);
     const pf = clamp(Math.exp(-G.sens * (pr - 1)), 0, 3) * (G.budget && price > G.budget ? Math.pow(G.budget / price, 2.5) : 1);   // Kunden haben ein Budget: viel teurer = kaum Käufer
     const segMod = seg === 'sport' ? 1 + modSum('sport') : 1;
-    out[seg] = base * pf * repF * dem * comp * evF * adMult(seg) * segMod * Math.max(0.1, mBoost) * rivF * revF;
+    const share = car.score[seg] >= 55 ? 1 / Math.sqrt(Math.max(1, segCount(seg) - 1)) : 1;   // ab dem 3. Modell teilen sich die Käufer
+    out[seg] = base * pf * repF * dem * comp * evF * adMult(seg) * segMod * Math.max(0.1, mBoost) * rivF * revF * share * life;
     total += out[seg];
   }
-  out.total = total;
+  out.total = total; out.life = life;
   return out;
 }
 
@@ -117,6 +168,7 @@ function demandBreakdown(m) {
 const _wkSold = { n: 0, r: 0 };
 function dayTick() {
   S.day++;
+  if (S.day % 30 === 0) monthlyTax();
   awareStep();
   if (typeof ordersDeliver === 'function') ordersDeliver();   // Großauftrag bekommt fertige Autos zuerst
   // Verkäufe
@@ -141,6 +193,8 @@ function dayTick() {
     if (typeof companySale === 'function') companySale(m, n);
   }
   finAdd('rev', revToday);
+  // Vertrieb, Händlernetz, Verwaltung und Garantie: wächst mit der Firmengrösse bis ~12 % vom Umsatz (wie bei echten Herstellern)
+  { const ovh = Math.round(revToday * Math.min(0.12, 0.12 * revToday / (250000 * ECON_K))); if (ovh) { S.money -= ovh; finAdd('fixed', ovh); } }
   if (soldToday) chalEvent('sell', soldToday);
   // Verkäufe nicht mehr jeden Tag melden, sondern einmal pro Woche zusammengefasst
   _wkSold.n += soldToday; _wkSold.r += revToday;

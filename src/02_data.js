@@ -10,8 +10,8 @@ const CLASSES = {
   family: { name: 'Familienauto',    r: 6.3, buildDays: 3,  tech: 'ch_family', aff: { family: 1.3,  sport: 0.25, hyper: 0 } },
   suv:    { name: 'SUV',             r: 7.8, buildDays: 4,  tech: 'ch_suv',    aff: { family: 1.2,  sport: 0.4,  hyper: 0.02 } },
   sport:  { name: 'Sportcoupé',      r: 6.5, buildDays: 5,  tech: 'ch_sport',  aff: { family: 0.12, sport: 1.3,  hyper: 0.12 } },
-  super:  { name: 'Supersportwagen', r: 7,   buildDays: 8,  tech: 'ch_super',  aff: { family: 0.02, sport: 0.95, hyper: 0.8 } },
-  hyper:  { name: 'Hypercar',        r: 7.3, buildDays: 14, tech: 'ch_hyper',  aff: { family: 0,    sport: 0.3,  hyper: 1.45 } }
+  super:  { name: 'Supersportwagen', r: 7,   buildDays: 14, tech: 'ch_super',  aff: { family: 0.02, sport: 0.95, hyper: 0.8 } },
+  hyper:  { name: 'Hypercar',        r: 7.3, buildDays: 30, tech: 'ch_hyper',  aff: { family: 0,    sport: 0.3,  hyper: 1.45 } }
 };
 const CLASS_ORDER = ['small', 'family', 'suv', 'sport', 'super', 'hyper'];
 
@@ -106,12 +106,12 @@ const BODIES = {
     top: [[0, 9], [1, 14], [6, 16], [18, 17], [28, 19.5], [38, 23], [45, 24.5], [52, 24], [58, 20.5], [64, 15.5], [70, 13], [84, 11], [94, 9], [98, 6]],
     bot: [[0, 4], [5, 2], [94, 2], [98, 3.5]], belt: 15.5, glass: [37, 64], pillars: [], doors: [40, 62],
     head: [89, 8, 7, 2], tail: [0, 11, 2, 3], grille: [91, 3, 6, 3], intake: [30, 6, 7, 7], wing: 7, mirror: 62,
-    w: 1000, cd: 0.28, area: 1.9, safety: 64, comfort: 45, prac: 10, style: 96, cost: 150000, tech: 'ch_hyper' },
+    w: 1000, cd: 0.32, area: 1.95, safety: 64, comfort: 45, prac: 10, style: 96, cost: 150000, tech: 'ch_hyper' },
   hyperB: { cls: 'hyper', name: 'Hyper Haifisch', L: 100, wr: 19, wf: 79, drive: 'AWD', eng: 'mid', fin: true,
     top: [[0, 9.5], [1, 15], [8, 17], [20, 18], [30, 21], [40, 24], [47, 25], [54, 24.5], [60, 20], [66, 15], [72, 13], [86, 11.5], [96, 9], [100, 6]],
     bot: [[0, 4], [5, 2], [96, 2], [100, 3.5]], belt: 15.5, glass: [40, 66], pillars: [], doors: [42, 64],
     head: [91, 8.5, 7, 2], tail: [0, 11, 2, 3], grille: [93, 3, 6, 3], intake: [32, 6, 7, 7], wing: 7, mirror: 64,
-    w: 980, cd: 0.27, area: 1.9, safety: 65, comfort: 44, prac: 10, style: 98, cost: 170000, tech: 'ch_hyperB' },
+    w: 980, cd: 0.3, area: 1.95, safety: 65, comfort: 44, prac: 10, style: 98, cost: 170000, tech: 'ch_hyperB' },
   lmp: { cls: 'hyper', name: 'Le-Mans-Prototyp', L: 104, wr: 20, wf: 82, drive: 'AWD', eng: 'mid', fin: true,
     top: [[0, 10], [1, 17], [10, 18], [24, 18.5], [34, 20], [42, 23.5], [50, 24], [56, 23], [62, 19], [68, 16], [76, 17.5], [84, 18], [90, 16], [98, 11], [104, 7]],
     bot: [[0, 4], [5, 2], [100, 2], [104, 3]], belt: 15.5, glass: [44, 64], pillars: [], doors: [44, 64],
@@ -364,7 +364,7 @@ const TECHS = [
   { id: 'tun_airride', cat: 'tun', name: 'Luftfahrwerk', lvl: 8, cost: 1, req: [], desc: 'Tieferlegung bis 75 mm – richtig tief!' },
   { id: 'tun_nos2', cat: 'tun', name: 'NOS gross', lvl: 16, cost: 3, req: ['tun_nos'], desc: 'Grosse Lachgas-Flaschen.' },
   { id: 'tun_slicks', cat: 'tun', name: 'Drag-Slicks', lvl: 16, cost: 2, req: ['tun_radials'], desc: 'Profillose Rennreifen: maximaler Grip beim Start – aber nichts für Regen.' },
-  { id: 'tun_launch', cat: 'tun', name: 'Launch-Assistent', lvl: 18, cost: 2, req: ['tun_dct'], desc: 'Grüner Bereich beim Start breiter.' },
+  { id: 'tun_launch', cat: 'tun', name: 'Launch-Assistent', lvl: 18, cost: 2, req: ['tun_dct'], desc: 'Grüner Bereich beim Start breiter, und die Drehzahl bleibt beim Einkuppeln fast konstant.' },
   // Produktion
   { id: 'prod_werkstatt', cat: 'prod', name: 'Werkstatt', lvl: 3, cost: 1, req: [], desc: 'Ausbau zur Werkstatt erlauben.' },
   { id: 'prod_qc', cat: 'prod', name: 'Qualitätskontrolle', lvl: 5, cost: 1, req: [], desc: 'QK-Upgrades in der Fabrik.' },
@@ -392,8 +392,8 @@ const STAGES = [
   { name: 'Garage',      cost: 0,        maxLines: 1, rate: 1.0, rent: 400,   staff: 2,   wh: 8,   lineCost: 0,      tech: null,             lvl: 1 },
   { name: 'Werkstatt',   cost: 60000,    maxLines: 2, rate: 1.4, rent: 1500,  staff: 6,   wh: 20,  lineCost: 25000,  tech: 'prod_werkstatt', lvl: 3 },
   { name: 'Fabrik',      cost: 350000,   maxLines: 3, rate: 2.2, rent: 6000,  staff: 25,  wh: 60,  lineCost: 120000, tech: 'prod_fabrik',    lvl: 8 },
-  { name: 'Grossfabrik', cost: 2000000,  maxLines: 5, rate: 3.5, rent: 25000, staff: 80,  wh: 150, lineCost: 500000, tech: 'prod_gross',     lvl: 15 },
-  { name: 'Megafabrik',  cost: 12000000, maxLines: 8, rate: 5.5, rent: 90000, staff: 250, wh: 400, lineCost: 2000000, tech: 'prod_mega',     lvl: 24 }
+  { name: 'Grossfabrik', cost: 5000000,  maxLines: 5, rate: 3.5, rent: 45000, staff: 80,  wh: 150, lineCost: 1200000, tech: 'prod_gross',     lvl: 15 },
+  { name: 'Megafabrik',  cost: 40000000, maxLines: 8, rate: 5.5, rent: 180000, staff: 250, wh: 400, lineCost: 6000000, tech: 'prod_mega',     lvl: 24 }
 ];
 const WAGE = 2400; // Lohn pro Mitarbeiter und Monat
 const UPGRADES = {
@@ -405,8 +405,8 @@ const UPGRADES = {
 // ---------- Kundengruppen ----------
 const SEGMENTS = {
   family: { name: 'Familien',         size: 3.0,  sens: 3.0, budget: 55000,   desc: 'Sicherheit, Verbrauch, Komfort, Preis · Budget bis ca. $55\'000' },
-  sport:  { name: 'Sportfahrer',      size: 1.2,  sens: 2.0, budget: 260000,  desc: 'PS, Beschleunigung, Speed, Stil · Budget bis ca. $260\'000' },
-  hyper:  { name: 'Hypercar-Käufer',  size: 0.25, sens: 0.8, budget: 4500000, desc: 'Leistung, Exklusivität, Luxus · Budget bis ca. $4,5 Mio.' }
+  sport:  { name: 'Sportfahrer',      size: 1.0,  sens: 2.5, budget: 260000,  desc: 'PS, Beschleunigung, Speed, Stil · Budget bis ca. $260\'000' },
+  hyper:  { name: 'Hypercar-Käufer',  size: 0.16, sens: 1.1, budget: 4500000, desc: 'Leistung, Exklusivität, Luxus · Budget bis ca. $4,5 Mio.' }
 };
 
 // ---------- Werbekampagnen ----------
@@ -509,7 +509,7 @@ function oppDesign(cls, body, color, color2, extra = {}) {
 }
 const OPPONENTS = [
   { id: 'rookie', name: 'Rookie Rudi', brand: 'Vortek Pico', lvl: 1, fee: 0, prize: 1500, xp: 40, rep: 0.5, react: [0.32, 0.55], skill: 0.35,
-    design: oppDesign('small', 'hatch3', '#ef7d57', '#f4f4f4', { stripe: 'side', rim: 'steel', tire: 1 }), engine: oppEngine('i4', 1.4, 'none', 'steel', 5) },
+    design: oppDesign('small', 'hatch3', '#ef7d57', '#f4f4f4', { stripe: 'side', rim: 'steel', tire: 1 }), engine: oppEngine('i4', 1.1, 'none', 'steel', 5) },   // Einstieg: etwas schwächer als das Startauto – mit gutem Start schlagbar
   { id: 'street', name: 'Street Sarah', brand: 'Kessler Rapido', lvl: 4, fee: 1000, prize: 6000, xp: 90, rep: 1, react: [0.22, 0.4], skill: 0.55,
     design: oppDesign('small', 'hatch5', '#3b5dc9', '#f4f4f4', { stripe: 'racing', number: 7, spoiler: 'ducktail', ride: -1 }), engine: oppEngine('i4', 2.0, 'turbo', 'steel', 6) },
   { id: 'pro', name: 'Pro Paolo', brand: 'Aurion Vex S', lvl: 9, fee: 5000, prize: 25000, xp: 180, rep: 2, react: [0.15, 0.3], skill: 0.7,

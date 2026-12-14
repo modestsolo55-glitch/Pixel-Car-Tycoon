@@ -35,6 +35,7 @@ function settingsHTML(inGame) {
     ${row('Kino-Modus bei Pause', 'Nach 60 s ohne Eingabe zeigt die Kamera dein Auto', tog('setCinema', cinemaOn()))}
     ${row('Grösse der Oberfläche', 'Alles grösser oder kleiner darstellen', opt('setUi', SET.ui, [[85, 'Klein'], [100, 'Normal'], [115, 'Gross'], [130, 'Sehr gross']]))}
     ${row('Spieltempo beim Start', 'Wie schnell die Tage nach dem Laden laufen', opt('setSpeed', SET.startSpeed, [[0, 'Pause'], [1, '1x'], [2, '2x'], [5, '5x']]))}
+    ${inGame ? row('Rennfahr-Coach', 'Erklärt im nächsten Drag Race Schritt für Schritt Start, Schalten und Begrenzer', `<button class="btn sm yellow" data-act="setCoach">Nochmals zeigen</button>`) : ''}
     ${row('Tutorial', 'Die Erklär-Tour beim nächsten Spielstart nochmals zeigen', `<button class="btn sm yellow" data-act="setTour">${inGame ? 'Jetzt zeigen' : 'Wieder zeigen'}</button>`)}
     <div class="flex" style="margin-top:8px"><span class="sp"></span><button class="btn gray" data-act="${inGame ? 'close' : 'titleBack'}">Fertig</button></div>`;
 }

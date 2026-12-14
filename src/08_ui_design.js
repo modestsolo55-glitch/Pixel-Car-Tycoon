@@ -405,7 +405,7 @@ const maxGears = () => has('tun_gear10') ? 10 : has('tun_gear8') ? 8 : has('tun_
 function fixEngineDraft() {
   const e = S.engDraft, T = ENGINE_TYPES[e.type];
   e.disp = clamp(+e.disp, T.dmin, e.type === 'ev' ? evMaxKw() : T.dmax);
-  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.hyb = 'none'; e.cam = 'stock'; e.fuel = 'std'; e.motors = clamp(e.motors | 0 || 1, 1, evMaxMotors()); if (!EV_REV[e.evrev] || (EV_REV[e.evrev].tech && !has(EV_REV[e.evrev].tech))) e.evrev = 'std'; }
+  if (e.type === 'ev') { e.ind = 'none'; e.nos = 'none'; e.exh = 'stock'; e.hyb = 'none'; e.cam = 'stock'; e.fuel = 'std'; e.trans = 'manual'; e.motors = clamp(e.motors | 0 || 1, 1, evMaxMotors()); if (!EV_REV[e.evrev] || (EV_REV[e.evrev].tech && !has(EV_REV[e.evrev].tech))) e.evrev = 'std'; }
   else { e.evrev = 'std'; e.evmode = 'normal'; if (e.type === 'hybrid' || !HYBRID_KITS[e.hyb] || (HYBRID_KITS[e.hyb].tech && !has(HYBRID_KITS[e.hyb].tech))) e.hyb = 'none'; }
   e.gears = clamp(e.gears | 0, 4, maxGears());
 }
@@ -421,7 +421,7 @@ function eSync() {
 function ebegin() { EMODE = 'edit'; fixEngineDraft(); EORIG = clone(S.engDraft); EHIST = []; EFUT = []; if (typeof REVSEL !== 'undefined') REVSEL.engine = 'draft'; }
 function epush(label, snap) { EHIST.push({ snap: snap || clone(S.engDraft), label }); if (EHIST.length > 40) EHIST.shift(); EFUT = []; }
 function engineEnter(prev) { if (EKEEP) { EKEEP = false; return; } if (prev !== 'engine') EMODE = 'pick'; }
-const ELABEL = { cam: 'Nockenwelle', fuel: 'Kraftstoff', evmode: 'Leistungsmodus', type: 'Motortyp', hyb: 'E-Motor', motors: 'E-Motoren', evrev: 'Motor-Drehzahl', ind: 'Aufladung', mat: 'Material', exh: 'Auspuff', nos: 'NOS', ratio: 'Übersetzung', disp: 'Hubraum', gears: 'Gänge', mode: 'Antrieb', name: 'Name' };
+const ELABEL = { trans: 'Getriebe-Art', cam: 'Nockenwelle', fuel: 'Kraftstoff', evmode: 'Leistungsmodus', type: 'Motortyp', hyb: 'E-Motor', motors: 'E-Motoren', evrev: 'Motor-Drehzahl', ind: 'Aufladung', mat: 'Material', exh: 'Auspuff', nos: 'NOS', ratio: 'Übersetzung', disp: 'Hubraum', gears: 'Gänge', mode: 'Antrieb', name: 'Name' };
 /** Antriebsart wählen: Verbrenner / Hybrid (Verbrenner bleibt, E-Motor kommt dazu) / Elektro */
 ACTIONS.emode = d => {
   const e = S.engDraft, m = d.v, setType = t => { e.type = t; const T = ENGINE_TYPES[t]; e.disp = t === 'ev' ? 70 : Math.round((T.dmin + (T.dmax - T.dmin) * 0.4) * 10) / 10; };
@@ -628,6 +628,8 @@ TABS.engine = {
           <div class="lbl">Gangzahl: <span id="lbl-egears">${engRangeLabel('gears', e.gears)}</span></div>
           <input type="range" min="4" max="${mg}" step="1" value="${e.gears}" data-inp="erange" data-k="gears">
           ${mg < 10 ? `<div class="hint">${ico('lock')} Mehr Gänge: ${techLabel(mg < 6 ? 'tun_gear6' : mg < 8 ? 'tun_gear8' : 'tun_gear10')}</div>` : ''}`}
+          ${isEV || typeof TRANS === 'undefined' ? '' : `<div class="lbl">Getriebe-Art</div>${optBtns('eset', 'trans', Object.entries(TRANS).map(([k, t]) => [k, t.name, t.tech]), e.trans || 'manual')}
+          <div class="hint">Automatik schaltet im Rennen selbst und startet mit Bremse + Gas statt Kupplung – bequem, aber jede Schaltung dauert länger und es gibt keinen Perfekt-Bonus.</div>`}
           <div class="lbl">Übersetzung</div>${optBtns('eset', 'ratio', Object.entries(RATIOS).map(([k, r]) => [k, r.name]), e.ratio)}
           <div class="hint">Kurz = schnellere Beschleunigung, Lang = höhere Endgeschwindigkeit.</div>
         </div>

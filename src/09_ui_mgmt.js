@@ -285,7 +285,7 @@ ACTIONS.rstart = d => {
   if (S.money < o.fee) { toast('Zu wenig Geld für das Startgeld.', 'bad'); return; }
   S.money -= o.fee;
   startRace({ player: { design: m.design, engine: m.engine, name: m.name, brand: m.brand, blowAt: m.risk && Math.random() < m.risk ? rand(1.2, 7) : null, salvageId: m.salvage ? m.id : null }, opp: { design: o.design, engine: o.engine, name: o.name, brand: o.brand, react: o.react, skill: o.skill },
-    dist: RSEL.dist, prize: Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1)), xp: Math.round(o.xp * (1 + (distOf(RSEL.dist).prize - 1) * 0.5)), rep: o.rep, fee: o.fee, oppId: o.id, track: RSEL.track, tod: RSEL.tod });
+    dist: RSEL.dist, prize: Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1) * oppPrizeMul(o.id)), xp: Math.round(o.xp * (1 + (distOf(RSEL.dist).prize - 1) * 0.5)), rep: o.rep, fee: o.fee, oppId: o.id, track: RSEL.track, tod: RSEL.tod });
 };
 ACTIONS.rstartOwn = () => {
   const a = raceEntry(RSEL.modelId), b = raceEntry(RSEL.mine2);
@@ -345,10 +345,10 @@ TABS.race = {
           <div class="hint" style="margin-top:0">Gegner, die du oft schlägst, rüsten auf: nach je 3 Siegen eine Stufe ★ stärker – mit mehr Preisgeld.</div>
           ${OPPONENTS.map(o0 => { const o = typeof oppLive === 'function' ? oppLive(o0) : o0;
             const oc = computeCar(o.design, o.engine), ot = distTime(oc, RSEL.dist), locked = S.level < o.lvl;
-            const prize = Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1));
+            const pm = oppPrizeMul(o.id), prize = Math.round(o.prize * distOf(RSEL.dist).prize * (TRACKS[RSEL.track].prizeMul || 1) * pm);
             return `<div class="card ${locked ? 'locked' : ''}"><div class="flex">${faceImg(o.id, 44)}<img ${carThumbLazy(o.design, o.brand)} style="width:110px;image-rendering:pixelated;background:#22263a">
               <div style="flex:1"><b>${o.name}</b><div class="hint" style="margin:0">${o.brand} · ${oc.ps} PS · ca. ${ot.toFixed(2)} s</div>
-              <div><span class="tag">Lvl ${o.lvl}</span><span class="tag r">Start ${fmtMoney(o.fee)}</span><span class="tag g">Preis ${fmtMoney(prize)}</span><span class="tag y">${o.xp} XP</span></div>
+              <div><span class="tag">Lvl ${o.lvl}</span><span class="tag r">Start ${fmtMoney(o.fee)}</span><span class="tag g">Preis ${fmtMoney(prize)}${pm < 1 ? ` (Revanche ${Math.round(pm * 100)} %)` : ''}</span><span class="tag y">${o.xp} XP</span></div>
               ${locked ? '' : `<div class="hint" style="margin:2px 0 0;color:var(--text)"><i>„${esc(oppQuote(o.id, 'hi'))}“</i></div>`}
               <div class="hint" style="margin:2px 0 0">${ot > myT + 0.3 ? '<span class="good">Du bist schneller</span>' : ot < myT - 0.3 ? '<span class="bad">Gegner ist schneller</span>' : '<span class="warn">Ausgeglichen – Fahrkönnen entscheidet!</span>'}</div></div>
               <button class="btn ${locked ? 'lock' : 'green'}" data-act="rstart" data-v="${o.id}" data-why="Erst ab Level ${o.lvl}">Rennen!</button></div></div>`;
@@ -366,15 +366,15 @@ INPUTS.ghostOn = el => { S.ghostOn = !!el.checked; };
 function financePanelHTML() {
   const days = ((S.fin && S.fin.days) || []).slice(-30);
   const sum = k => days.reduce((a, d) => a + (d[k] || 0), 0);
-  const rev = sum('rev'), prod = sum('prod'), fixed = sum('fixed'), ads = sum('ads'), inv = sum('inv'), other = sum('other');
-  const net = rev - prod - fixed - ads - inv + other;
-  const prof = days.map(d => (d.rev || 0) - (d.prod || 0) - (d.fixed || 0) - (d.ads || 0) - (d.inv || 0) + (d.other || 0));
+  const rev = sum('rev'), prod = sum('prod'), fixed = sum('fixed'), ads = sum('ads'), inv = sum('inv'), other = sum('other'), tax = sum('tax');
+  const net = rev - prod - fixed - ads - inv - tax + other;
+  const prof = days.map(d => (d.rev || 0) - (d.prod || 0) - (d.fixed || 0) - (d.ads || 0) - (d.inv || 0) - (d.tax || 0) + (d.other || 0));
   const mx = Math.max(1, ...prof.map(Math.abs));
   const bars = prof.map(v => `<i title="${fmtMoney(Math.round(v))}" style="display:block;width:8px;height:${Math.max(1, Math.round(Math.abs(v) / mx * 30))}px;background:${v >= 0 ? 'var(--lime)' : '#ff7b8a'};align-self:${v >= 0 ? 'flex-end' : 'flex-start'}"></i>`).join('');
   const row = (n, v, cls) => `<div>${n}</div><div class="${cls || ''}">${fmtMoney(Math.round(v))}</div>`;
   return `<div class="panel"><h3>${ico('money')}Finanzen – letzte ${days.length || 0} Tage</h3>
     ${days.length ? `<div class="row"><div class="col" style="flex:1 1 260px"><div class="grid2">
-      ${row('Verkäufe', rev, 'good')}${row('Produktion', -prod, 'bad')}${row('Miete, Löhne, Zinsen', -fixed, 'bad')}${row('Werbung', -ads, 'bad')}${row('Investitionen (Ausbau, Entwicklung)', -inv, 'bad')}${row('Sonstiges (Rennen, Shop, Schrottplatz …)', other, other >= 0 ? 'good' : 'bad')}
+      ${row('Verkäufe', rev, 'good')}${row('Produktion', -prod, 'bad')}${row('Miete, Löhne, Vertrieb, Garantie', -fixed, 'bad')}${row('Werbung', -ads, 'bad')}${row('Investitionen (Ausbau, Entwicklung)', -inv, 'bad')}${tax ? row('Unternehmenssteuer', -tax, 'bad') : ''}${row('Sonstiges (Rennen, Shop, Schrottplatz …)', other, other >= 0 ? 'good' : 'bad')}
       <div><b>Ergebnis</b></div><div class="${net >= 0 ? 'good' : 'bad'}"><b>${fmtMoney(Math.round(net))}</b></div></div></div>
       <div class="col" style="flex:1 1 260px"><div class="hint" style="margin:0 0 4px">Gewinn pro Tag</div>
       <div style="display:flex;gap:2px;height:62px;align-items:center;background:#14182a;padding:2px 4px;border-radius:4px">${bars}</div>

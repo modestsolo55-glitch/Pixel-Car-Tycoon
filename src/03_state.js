@@ -211,7 +211,10 @@ function computeCar(d, engOverride) {
   car.engKey = engKey(eDef);
   car.score = scoreCar(car, d);
   const q = Math.max(car.score.family, car.score.sport, car.score.hyper) / 100;
-  car.value = Math.round(prodCost * (1.08 + 0.45 * q) + (B.cls === 'hyper' ? prodCost * 0.4 : B.cls === 'super' ? prodCost * 0.2 : 0));
+  // Marktwert: Alltagsautos ~10–50 % über Herstellkosten; bei Sport-/Supersportwagen ist der Aufschlag kleiner als früher
+  // (echte Hersteller: 20–50 %), sonst wird man im späten Spiel unrealistisch schnell reich
+  const mk = { sport: [1.06, 0.36, 0], super: [1.05, 0.3, 0.08], hyper: [1.05, 0.3, 0.18] }[B.cls] || [1.08, 0.45, 0];
+  car.value = Math.round(prodCost * (mk[0] + mk[1] * q + mk[2]));
   return car;
 }
 
@@ -293,7 +296,9 @@ class Vehicle {
       let eRpm = this.rpm, slipClutch = false;
       if (this.gear === 1 && eRpm > rpmV + 80 && !this.locked && !E.isEV) {
         slipClutch = true;
-        eRpm = Math.max(rpmV, E.idle * 0.95, eRpm - dt * (1800 + 9000 * (1 - thr)));
+        // Kupplung schleift: der Fahrer hält die Drehzahl, bis das Auto nachkommt (sie sinkt nur langsam);
+        // der Launch-Assistent hält sie fast konstant. Gas weg → Motor fällt schnell ab.
+        eRpm = Math.max(rpmV, E.idle * 0.95, eRpm - dt * ((has('tun_launch') ? 250 : 700) + 9000 * (1 - thr)));
         if (eRpm - rpmV < 120) this.locked = true;
       } else { this.locked = true; eRpm = Math.max(rpmV, E.isEV ? 0 : E.idle * 0.95); }
       // Begrenzer wie in echt: ab der Drehzahlgrenze wird die Zündung abgeschaltet (Motor bremst leicht), knapp darunter
@@ -308,9 +313,9 @@ class Vehicle {
       let tq = this.cut ? -E.torque(E.red) * 0.12 : E.torque(eRpm) * thr * nosMul * bonusMul * boostMul;
       // Gas weg: Motorbremse (Verbrenner, stärker bei hoher Drehzahl) bzw. Rekuperation (E-Auto, schwindet unter ~10 km/h)
       if (!this.cut && thr < 0.05 && !slipClutch) tq = E.isEV ? -E.torque(eRpm) * 0.13 * clamp((this.v - 1) / 2, 0, 1) : -E.torque(E.red) * 0.15 * clamp(eRpm / E.red, 0.15, 1);
-      if (slipClutch) tq *= 1 + clamp((eRpm - rpmV) / E.red, 0, 1) * 0.5;  // Schwungmasse beim Start
+      if (slipClutch) tq *= 1 + clamp((eRpm - rpmV) / E.red, 0, 1) * 0.15;  // Schwungmasse gibt beim Einkuppeln etwas Energie ab
       // Antriebsverluste je Antriebsart – E-Antrieb ohne Getriebe und Kupplung verliert deutlich weniger
-      Fdrive = tq * this.ratio * (E.isEV ? (c.drive === 'AWD' ? 0.9 : 0.93) : c.drive === 'AWD' ? 0.84 : c.drive === 'FWD' ? 0.9 : 0.88) / RW;
+      Fdrive = tq * this.ratio * (E.isEV ? (c.drive === 'AWD' ? 0.9 : 0.93) : c.drive === 'AWD' ? 0.84 : c.drive === 'FWD' ? 0.9 : 0.88) * (E.auto ? 0.97 : 1) / RW;   // Wandler-Automatik: etwas Schlupf
       // drehende Motor- und Getriebeteile schlucken in kleinen Gängen einen Teil der Kraft – aber nur die Motorkraft,
       // nicht die Haftung der Reifen (sonst wären starke Autos am Start zu langsam)
       Fdrive /= 1 + (E.isEV ? 0.00035 : 0.0012) * this.ratio * this.ratio / 1.03;
@@ -346,7 +351,7 @@ const _simCache = new Map();
 /** Rennsimulation (teuer) – Ergebnis pro Fahrzeug-Kennwerten zwischenspeichern */
 function simulateRun(car, launchU, opt = {}) {
   const E = car.E, key = [car.ps, car.nm, car.weight, car.mass, car.cd, car.area, car.cl, car.grip, car.drive, car.wd, car.tc, E.red, E.idle, E.peakU, E.type, E.disp, E.ratios.join(','), E.final, E.shiftTime, E.ind, car.nos ? car.nos.mul + ':' + car.nos.dur : 0,
-    launchU, opt.heat, opt.nos, has('tun_radials') ? 1 : 0, car.launch || 0].join('|');
+    launchU, opt.heat, opt.nos, has('tun_radials') ? 1 : 0, car.launch || 0, E.auto ? 'A' : '', has('tun_launch') ? 'L' : ''].join('|');
   const hit = _simCache.get(key); if (hit) return hit;
   const res = simulateRunRaw(car, launchU, opt);
   if (_simCache.size > 600) _simCache.delete(_simCache.keys().next().value);

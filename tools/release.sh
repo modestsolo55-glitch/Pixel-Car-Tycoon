@@ -14,6 +14,9 @@ echo "$OUT" | grep -q '^{"errs":\[\],' || { echo "TEST FEHLGESCHLAGEN (Fehler au
 echo "$OUT" | grep -q '"EXC"' && { echo "TEST FEHLGESCHLAGEN (Ausnahme)"; exit 1; }
 echo "$OUT" | grep -q '"errs":\[\]}}$' || { echo "TEST FEHLGESCHLAGEN (Teilschritt)"; exit 1; }
 echo "$OUT" | grep -q '"shown":true' || { echo "TEST FEHLGESCHLAGEN (Rennen nicht beendet)"; exit 1; }
+PH=$(AT_NOSHOT=1 VTB=20000 python -W ignore tools/harness.py physics physics.js 1300x900)
+echo "Physik: $PH"
+echo "$PH" | grep -q '"ok":true' || { echo "PHYSIK-WÄCHTER SCHLÄGT AN"; exit 1; }
 echo "ALLES GRÜN"
 if [ -n "$1" ]; then
   G="${GIT:-/c/Program Files/Git/cmd/git.exe}"

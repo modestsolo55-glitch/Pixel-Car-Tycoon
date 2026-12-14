@@ -31,7 +31,7 @@ const GEM_PACKS = [
   { id: 'gems_s',  gems: 100,  bonus: 0,    price: 'CHF 1.00' },
   { id: 'gems_m',  gems: 550,  bonus: 50,   price: 'CHF 5.00',  tag: 'Beliebt' },
   { id: 'gems_l',  gems: 1200, bonus: 200,  price: 'CHF 10.00' },
-  { id: 'gems_xl', gems: 2600, bonus: 600,  price: 'CHF 20.00', tag: 'Bester Wert' },
+  { id: 'gems_xl', gems: 2600, bonus: 600,  price: 'CHF 20.00' },
   { id: 'gems_xxl', gems: 7000, bonus: 2000, price: 'CHF 50.00' }
 ];
 const STARTER = { id: 'starter', name: 'Starterpaket', price: 'CHF 3.00', gems: 500, money: 75000, car: 'pc_ronin', desc: '500 Diamanten + $75\'000 + Premium-Auto „Neon Ronin“ – nur einmal kaufbar!' };
@@ -54,7 +54,6 @@ const PREMIUM_CARS = [
 ];
 const BOOSTERS = [
   { id: 'xp2',    name: 'Doppelte XP (7 Tage)',   price: 120, desc: 'Alle XP zählen 7 Spieltage lang doppelt.' },
-  { id: 'cash',   name: 'Geldkoffer',             price: 80,  desc: 'Sofort Bargeld – wächst mit deinem Level.' },
   { id: 'rp',     name: 'Forscher-Paket (+2 FP)', price: 150, desc: 'Zwei Forschungspunkte sofort.' },
   { id: 'skip',   name: 'Zeitsprung (7 Tage)',    price: 60,  desc: 'Produktion & Verkauf von 7 Tagen sofort.' },
   { id: 'repair', name: 'Turbo-Mechaniker',       price: 40,  desc: 'Alle Reparaturen am Schrottplatz sofort fertig.' },
@@ -67,6 +66,15 @@ const STYLE_ITEMS = [
 const GLOWS_PRO = ['#ff2040', '#20ff90', '#ffe040', '#9040ff', '#ff8020', '#40c0ff'];
 const RIM_COLORS_PRO = ['#ffe080', '#e0e8ff', '#ff6040', '#40ff80', '#8a40ff', '#101014'];
 const cashAmount = () => Math.round(15000 * Math.pow(S.level, 1.3) / 1000) * 1000;
+// Geld kaufen: Betrag wächst mit dem Level, grössere Koffer lohnen sich mehr
+const CASH_PACKS = [
+  { id: 'cash_s', name: 'Geldkoffer', gems: 80, mul: 1 },
+  { id: 'cash_m', name: 'Geldtresor', gems: 350, mul: 5 },
+  { id: 'cash_l', name: 'Investoren-Runde', gems: 1200, mul: 19 }
+];
+const cashPackAmount = C => Math.round(cashAmount() * C.mul / 1000) * 1000;
+const cashPackBonus = C => Math.round((C.mul / (C.gems / CASH_PACKS[0].gems) - 1) * 100);
+const firstBuyOpen = () => !(S.shopStats && S.shopStats.bought);
 
 // ---------- Premium-Autos im Spiel ----------
 const premiumById = id => PREMIUM_CARS.find(p => p.id === id);
@@ -89,8 +97,9 @@ ACTIONS.shopPack = async d => {
   const P = GEM_PACKS.find(x => x.id === d.v); if (!P) return;
   const ok = await IAP.purchase({ id: P.id, name: `${P.gems + P.bonus} Diamanten`, price: P.price });
   if (!ok) return;
-  S.gems = (S.gems || 0) + P.gems + P.bonus; S.shopStats = S.shopStats || {}; S.shopStats.bought = (S.shopStats.bought || 0) + 1;
-  toast(`${ico('gem', 'big')} <b>+${P.gems + P.bonus} Diamanten!</b>`, 'good'); saveGame(); rerender();
+  const first = firstBuyOpen(), n = (P.gems + P.bonus) * (first ? 2 : 1);
+  S.gems = (S.gems || 0) + n; S.shopStats = S.shopStats || {}; S.shopStats.bought = (S.shopStats.bought || 0) + 1;
+  toast(`${ico('gem', 'big')} <b>+${fmtNum(n)} Diamanten!</b>${first ? ' (Erstkauf: doppelt)' : ''}`, 'good'); saveGame(); rerender();
 };
 ACTIONS.shopStarter = async () => {
   if (S.starterBought) return;
@@ -122,6 +131,14 @@ ACTIONS.shopBoost = d => {
   }
   saveGame(); rerender();
 };
+ACTIONS.shopCash = d => {
+  const C = CASH_PACKS.find(x => x.id === d.v); if (!C) return;
+  const amt = cashPackAmount(C);
+  confirmBox(`<b>${C.name}</b>: ${fmtMoney(amt)} für ${ico('gem')} ${C.gems} Diamanten?`, () => {
+    if (!spendGems(C.gems, C.name)) return;
+    S.money += amt; saveGame(); rerender();
+  }, 'Kaufen');
+};
 ACTIONS.shopStyle = d => {
   const I = STYLE_ITEMS.find(x => x.id === d.v); if (!I || has(I.id)) return;
   if (!spendGems(I.price, I.name)) return;
@@ -152,11 +169,19 @@ TABS.shop = {
       <button class="btn yellow big" data-act="shopStarter">${STARTER.price}</button></div></div>`}
     <div class="panel"><h3>${ico('gem')}Diamanten kaufen</h3>
       <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${GEM_PACKS.map(P => `<div class="card" style="text-align:center">
-        ${P.tag ? `<div class="tag y">${P.tag}</div>` : '<div class="tag" style="visibility:hidden">-</div>'}
+        ${(() => { const best = GEM_PACKS.reduce((a, b) => (b.bonus / b.gems > a.bonus / a.gems ? b : a)), t = P === best ? 'Bester Wert' : P.tag; return t ? `<div class="tag y">${t}</div>` : '<div class="tag" style="visibility:hidden">-</div>'; })()}
         <div style="margin:6px 0">${Array.from({ length: Math.min(5, 1 + GEM_PACKS.indexOf(P)) }, () => ico('gem', 'big')).join('')}</div>
-        <b style="font-size:22px">${fmtNum(P.gems)}</b>${P.bonus ? `<div class="good">+${fmtNum(P.bonus)} Bonus</div>` : '<div>&nbsp;</div>'}
+        <b style="font-size:22px">${fmtNum(P.gems)}</b>${P.bonus ? `<div class="good">+${fmtNum(P.bonus)} Bonus (+${Math.round(P.bonus / P.gems * 100)} %)</div>` : '<div>&nbsp;</div>'}
+        ${firstBuyOpen() ? `<div class="tag g" style="margin:2px 0">Erstkauf: ${fmtNum((P.gems + P.bonus) * 2)}</div>` : ''}
         <button class="btn green" style="width:90%" data-act="shopPack" data-v="${P.id}">${P.price}</button></div>`).join('')}</div>
-      <div class="hint"><b class="warn">Testmodus:</b> Käufe werden nur simuliert, es wird kein echtes Geld abgebucht.</div></div>
+      <div class="hint">${firstBuyOpen() ? '<b class="good">Dein erster Kauf zählt doppelt.</b> ' : ''}Keine Lootboxen, keine Zufallskäufe: Du siehst immer genau, was du bekommst. <b class="warn">Testmodus:</b> Käufe werden nur simuliert, es wird kein echtes Geld abgebucht.</div></div>
+    <div class="panel"><h3>${ico('money')}Geld kaufen</h3>
+      <div class="hint" style="margin-top:0">Der Betrag wächst mit deinem Level (jetzt Level ${S.level}).</div>
+      <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${CASH_PACKS.map(C => `<div class="card" style="text-align:center">
+        ${cashPackBonus(C) > 0 ? `<div class="tag y">+${cashPackBonus(C)} % mehr Geld</div>` : '<div class="tag" style="visibility:hidden">-</div>'}
+        <div style="margin:6px 0">${Array.from({ length: 1 + CASH_PACKS.indexOf(C) * 2 }, () => ico('money', 'big')).join('')}</div>
+        <b>${C.name}</b><div style="font-size:20px;color:var(--lime);font-weight:800">${fmtMoney(cashPackAmount(C))}</div>
+        <button class="btn green" style="width:90%" data-act="shopCash" data-v="${C.id}">${ico('gem')} ${fmtNum(C.gems)}</button></div>`).join('')}</div></div>
     <div class="panel"><h3>${ico('car')}Premium-Rennwagen</h3>
       <div class="hint" style="margin-bottom:6px">Exklusive Autos, die du nicht selbst bauen kannst. Fahrbar im Drag Race und in der Liga, tunbar in der Werkstatt.</div>
       <div class="cards">${PREMIUM_CARS.map(P => { const c = computeCar(P.design, P.engine), own = ownsPremium(P.id);

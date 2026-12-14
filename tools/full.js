@@ -119,6 +119,14 @@ if (typeof DIRT !== 'undefined' && DIRT) {
   if (!D.over) bad('Dirt nicht beendet', f);
   step('dirt end', () => { if (typeof dirtEnd === 'function') dirtEnd(); else if (typeof dirtResult === 'function') dirtResult(); closeModal(); });
 } else bad('Dirt startet nicht');
+// Grand Prix: Team gründen, 2 Fahrer, 2 Rennen
+step('gp', () => { S.level = Math.max(S.level, GP_LVL); if (!S.team) ACTIONS.gpFound(); const T = S.team; while (T.drivers.length < 2 && T.market.length) ACTIONS.gpHire({ v: T.market[0].id });
+  for (let i = 0; i < 26; i++) dayTick(); setTab('gp'); out.gp = { round: T.round, rows: T.last && T.last.rows.length, me: T.last && T.last.rows.filter(x => x.me).map(x => x.pos || x.dnf) }; if (!T.last) bad('Grand Prix: kein Rennen gefahren'); closeModal(); });
+// Automatik: Rennen mit Bremse + Gas starten, schaltet selbst
+step('auto', () => { const e = Object.assign({}, ent.engine, { trans: 'auto' }); startRace({ player: { design: ent.design, engine: e, name: 'Auto', brand: ent.brand }, opp: { design: OPPONENTS[0].design, engine: OPPONENTS[0].engine, name: 'T', brand: 'T', react: [0.2, 0.3], skill: 0.5 }, dist: 'quarter', prize: 0, xp: 0, rep: 0, fee: 0, track: 'sunset', tod: 'day' }); });
+if (RACE) { const R = RACE; while (R.loading) await wait(20); cancelAnimationFrame(R.raf); R.manual = true; raceStage();
+  for (let f = 0; f < 12000 && !R.resultShown; f++) { if (R.phase === 'tree') { R.inp.brake = true; R.inp.gas = true; } if (R.phase === 'race' && R.inp.brake) R.inp.brake = false; for (let i = 0; i < 4; i++) raceStep(1 / 240); }
+  out.auto = { shown: R.resultShown, shifts: R.p.shifts.length, ana: !!document.querySelector('.rr-ana') }; if (!R.resultShown || !R.p.shifts.length) bad('Automatik-Rennen', out.auto); endRace(true); }
 // Cruisen
 step('cruise', () => { setTab('race'); ACTIONS.cruise(); });
 if (RACE) {

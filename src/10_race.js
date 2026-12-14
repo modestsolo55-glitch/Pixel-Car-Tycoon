@@ -404,7 +404,7 @@ function raceStage() {
   const R = RACE; if (!R || R.phase !== 'prestage') return;
   R.phase = 'staging'; R.stageT = R.t; R.inp.burnout = false;
   const sb = $('#rb-stage'); if (sb) sb.classList.add('gone'); const rq = $('#rquote'); if (rq) rq.classList.add('gone');
-  raceMsg('KUPPLUNG + GAS: NADEL INS GRÜNE!', '#73eff7', 3);
+  raceMsg(R.pc.E.auto ? 'BREMSE + GAS HALTEN · BEI GRÜN BREMSE LOS' : 'KUPPLUNG + GAS: NADEL INS GRÜNE!', '#73eff7', 3);
 }
 function raceShift(dir) {
   const R = RACE; if (!R || !R.pv.launched || R.p.fin) return;
@@ -415,7 +415,7 @@ function raceShift(dir) {
     if (R.pc.E.lag) blowOff();
     R.p.shifts.push(q);
     const M = { perfect: ['PERFEKT!', '#a7f070'], good: ['GUT', '#73eff7'], early: ['ZU FRÜH', '#ffcd75'], late: ['ZU SPÄT!', '#ef7d57'] }[q];
-    raceMsg(M[0], M[1], 0.8);
+    if (M) raceMsg(M[0], M[1], 0.8);
     shiftFeel(R, q);
   } else if (R.pv.shiftDown()) { R.pv.vR = (R.pv.vR || 0) - 1.2; downshiftFeel(R); }
 }
@@ -459,13 +459,15 @@ function raceStep(dt) {
   const thr = throttleStep(R, dt, I.gas && !(pv.launched && I.brake) ? 1 : 0);
   if (!pv.launched) {
     const canLaunch = R.phase === 'tree' || R.phase === 'race';
-    if (canLaunch && I.gas && !I.clutch) {
+    const hold = R.pc.E.auto ? I.brake : I.clutch;                   // Automatik: Bremse hält das Auto statt Kupplung
+    if (canLaunch && I.gas && !hold) {
       pv.launched = true; pv.locked = false; R.p.launchT = R.t;
       if (R.t < R.greenT) { R.p.foul = true; raceMsg('FRÜHSTART! ROT!', '#ff4b55', 3); }
       else {
         R.p.react = R.t - R.greenT;
         // Startdrehzahl bewerten (grüner Bereich auf dem Drehzahlmesser)
-        if (!R.pc.E.isEV) {
+        if (R.pc.E.auto) { raceMsg('START!', '#a7f070', 1); R.p.launchQ = 'auto'; }
+        else if (!R.pc.E.isEV) {
           const z = launchZone(R.pc), u = pv.rpm / R.pc.E.red;
           if (Math.abs(u - z.c) <= z.w) { raceMsg('PERFEKTER START!', '#a7f070', 1.2); pv.bonusT = 1.0; R.p.launchQ = 'perfect'; }
           else if (u > z.c) { raceMsg('ZU VIEL GAS!', '#ef7d57', 1.2); R.p.launchQ = 'high'; }
@@ -475,6 +477,7 @@ function raceStep(dt) {
       R.shake = 2;
     }
     pv.step(dt, { thr, clutch: true, burnout: R.phase === 'prestage' && I.burnout });
+    if (R.pc.E.auto && !pv.launched && R.phase !== 'prestage') pv.rpm = Math.min(pv.rpm, R.pc.E.idle + 0.38 * (R.pc.E.red - R.pc.E.idle));   // Wandler: Drehzahl bleibt beim Bremsen auf Stall
     if (R.phase === 'prestage' && I.burnout && I.gas) emitSmoke('p', 2);
   } else {
     const pb = R.cfg.player.blowAt;
@@ -485,8 +488,9 @@ function raceStep(dt) {
       pv.step(dt, { thr, clutch: I.clutch });
       if (pv.limiterT > 0 && pv.gear < R.pc.E.ratios.length) {                                  // Begrenzer im letzten Gang zählt nicht
         R.p.limT = (R.p.limT || 0) + dt;
-        if (pv.limiterT > 0.3 && R.limHint !== pv.gear) { R.limHint = pv.gear; raceMsg('HOCHSCHALTEN!', '#ff4b55', 0.8); }   // einmal pro Gang
+        if (pv.limiterT > 0.3 && R.limHint !== pv.gear && !R.pc.E.auto) { R.limHint = pv.gear; raceMsg('HOCHSCHALTEN!', '#ff4b55', 0.8); }   // einmal pro Gang
       }
+      if (R.pc.E.auto && !R.p.fin && pv.shiftT <= 0 && pv.gear < R.pc.E.ratios.length && pv.rpm >= R.pc.E.red * 0.95) raceShift(1);   // Automatik schaltet selbst
     }
     if (I.brake && pv.v > 0) pv.v = Math.max(0, pv.v - (R.p.fin ? 4 : 9.5) * dt);                       // Bremse: ~1 g Verzögerung
     tireSmokeStep('p', pv, dt);
@@ -980,7 +984,7 @@ function showRaceResult() {
   S.stats.races++;
   if (win) {
     S.stats.wins++;
-    if (cfg.oppId) { S.stats.beat = S.stats.beat || {}; S.stats.beat[cfg.oppId] = (S.stats.beat[cfg.oppId] || 0) + 1; }
+    if (cfg.oppId) { S.stats.beat = S.stats.beat || {}; S.stats.beat[cfg.oppId] = (S.stats.beat[cfg.oppId] || 0) + 1; if (OPPONENTS.some(x => x.id === cfg.oppId) && !cfg.weekly) oppWinMark(cfg.oppId); }
     S.money += cfg.prize; addXP(cfg.xp); if (cfg.rep) addRep(cfg.rep);
     if (cfg.weekly && !(S.weekly || {})[cfg.weekly]) { S.weekly = S.weekly || {}; S.weekly[cfg.weekly] = 1; S.gems = (S.gems || 0) + 15; toast(`${ico('date')} <b>Wochen-Event gewonnen!</b> +15 Diamanten`, 'good', 5000); }
     reward = `${cfg.prize ? `<div class="good">+${fmtMoney(cfg.prize)}</div>` : ''}<div class="good">+${cfg.xp} XP${cfg.rep ? ` · +${cfg.rep} Ruf` : ''}</div>`;
@@ -1025,8 +1029,8 @@ function showRaceResult() {
   if (newRec) pills.push(['trophy', 'Neue Bestzeit auf dieser Strecke!', 'g']);
   if (win) { if (cfg.prize) pills.push(['money', `+<b data-count="${cfg.prize}" data-money="1">${fmtMoney(cfg.prize)}</b>`, 'g']); pills.push(['level', `+<b data-count="${cfg.xp}">${cfg.xp}</b> XP`, 'g']); if (cfg.rep) pills.push(['rep', '+' + cfg.rep + ' Ruf', 'g']); }
   else pills.push(['level', '+' + Math.round(cfg.xp * 0.25) + ' XP fürs Mitmachen', '']);
-  if (p.launchQ) pills.push(['race', 'Start: ' + ({ perfect: 'perfekt', high: 'zu viel Gas', low: 'zu wenig Drehzahl' })[p.launchQ], p.launchQ === 'perfect' ? 'g' : 'y']);
-  if (p.shifts.length) pills.push(['star', `Perfekt geschaltet: ${perf} / ${p.shifts.length}`, perf === p.shifts.length ? 'g' : '']);
+  if (p.launchQ && p.launchQ !== 'auto') pills.push(['race', 'Start: ' + ({ perfect: 'perfekt', high: 'zu viel Gas', low: 'zu wenig Drehzahl' })[p.launchQ], p.launchQ === 'perfect' ? 'g' : 'y']);
+  if (p.shifts.length) pills.push(R.pc.E.auto ? ['star', `Automatik: ${p.shifts.length} Schaltungen`, ''] : ['star', `Perfekt geschaltet: ${perf} / ${p.shifts.length}`, perf === p.shifts.length ? 'g' : '']);
   if (p.t100) pills.push(['date', '0–100: ' + p.t100.toFixed(2) + ' s', '']);
   box.innerHTML = `<div class="mbox small rr">
     <div class="rr-head ${win ? 'win' : 'lose'}">${win ? 'SIEG!' : 'NIEDERLAGE'}${mg != null && !p.foul && !o.foul ? `<small>${win ? 'vorne' : 'hinten'} um ${Math.abs(mg).toFixed(3)} s${R.photo ? ' · FOTOFINISH' : ''}</small>` : ''}</div>
