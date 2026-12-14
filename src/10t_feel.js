@@ -242,10 +242,11 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 26;
+const NEWS_VER = 27;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Alle Grundmodelle neu', 'Die 22 Grund-Karosserien (Hatch, City-Floh, Limousine, Kombi, Van, SUV, Geländewagen, SUV-Coupé, Coupé, Fastback, Roadster, Keil, Mittelmotor, Gran Turismo, beide Hypercars, Le-Mans-Prototyp, Muscle-Car, Kei-Car, Rallye-Kompakt, 90er-Van) sind neu gezeichnet – mit echten Massen und Proportionen nach realen Vorbildern, über Seitenfotos abgeglichen. Keine Spielzeug-Kästen mehr.')}
     ${li('Offline spielen', 'Nach einem Besuch mit Internet läuft das Spiel jetzt komplett offline – auch als App auf dem Home-Bildschirm (mit eigenem App-Symbol). Updates kommen automatisch, sobald wieder Internet da ist.')}
     ${li('Realistisches Schalten', 'Beim Hochschalten fällt die Drehzahl so schnell wie bei einem echten Motor (grosse Motoren langsamer), beim Einkuppeln gibt es einen Schaltruck. Runterschalten dreht mit Zwischengas hoch – und wenn der kleinere Gang den Motor überdrehen würde, verweigert das Getriebe (Motorschutz).')}
     ${li('E-Autos wie in echt', 'Volles Drehmoment bis ca. 50 km/h, feine Schlupfregelung, Zwei-Motor-E-Autos haben Allrad. Getestet gegen echte Werte: kleines E-Auto 7,8 s auf 100 (echt 7,9), Taycan-Klasse 2,9 s (echt 2,8). Gegner wurden angepasst, damit sie gleich stark bleiben.')}
