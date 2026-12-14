@@ -176,7 +176,9 @@ function computeCar(d, engOverride) {
   const cd = Math.max(0.2, (B.cd + sp.cd + lip.cd + sk.cd + df.cd + d.ride * 0.003) * (1 + bonus('cdMul')));
   const cl = sp.df + lip.df + df.df + kit.df;
   // Grip
-  const grip = 0.92 + tire.grip + tt.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0) + (E.isEV ? 0.09 : 0);   // E-Motor regelt Schlupf tausendmal pro Sekunde
+  // Drag-Radial-Forschung hilft nur mit Drag-Reifen (Radial/Slick), nicht mit Strassenreifen
+  const dragTire = tt === TIRE_TYPES.radial || tt === TIRE_TYPES.slick || tt === TIRE_TYPES.pro;
+  const grip = 0.92 + tire.grip + tt.grip + bonus('grip') - (!dragTire && has('tun_radials') ? 0.1 : 0) + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0) + (E.isEV ? 0.09 : 0);   // E-Motor regelt Schlupf tausendmal pro Sekunde
   // Antrieb & Gewichtsverteilung (statisch angetriebener Anteil)
   // E-Autos (ab Mittelklasse) und Hybride: zusätzlicher E-Motor an der zweiten Achse = Allrad
   const drive = (E.isEV && eDef.evAxle !== 'rear' && ((B.cls !== 'small' && B.cls !== 'family') || (E.motors | 0) >= 2)) || E.type === 'hybrid' || E.hyAwd ? 'AWD' : B.drive;
@@ -302,7 +304,11 @@ class Vehicle {
       let tq = E.torque(eRpm) * thr * nosMul * bonusMul * boostMul;
       if (this.limiterT > 0) tq *= 0.15;                            // Begrenzer schneidet Leistung
       if (slipClutch) tq *= 1 + clamp((eRpm - rpmV) / E.red, 0, 1) * 0.5;  // Schwungmasse beim Start
-      Fdrive = tq * this.ratio * (c.drive === 'AWD' ? 0.84 : c.drive === 'FWD' ? 0.9 : 0.88) / RW;   // Antriebsverluste je Antriebsart
+      // Antriebsverluste je Antriebsart – E-Antrieb ohne Getriebe und Kupplung verliert deutlich weniger
+      Fdrive = tq * this.ratio * (E.isEV ? (c.drive === 'AWD' ? 0.9 : 0.93) : c.drive === 'AWD' ? 0.84 : c.drive === 'FWD' ? 0.9 : 0.88) / RW;
+      // drehende Motor- und Getriebeteile schlucken in kleinen Gängen einen Teil der Kraft – aber nur die Motorkraft,
+      // nicht die Haftung der Reifen (sonst wären starke Autos am Start zu langsam)
+      Fdrive /= 1 + (E.isEV ? 0.00035 : 0.0012) * this.ratio * this.ratio / 1.03;
     }
     // Traktion
     const transfer = clamp(this.acc / g, 0, 2) * 0.28;
@@ -313,15 +319,16 @@ class Vehicle {
     if (c.tc && Fdrive > Fmax * c.tc) Fdrive = Fmax * c.tc;          // Traktionskontrolle regelt die Kraft an der Haftgrenze
     let F = Fdrive;
     if (Fdrive > Fmax) {
-      this.slip = clamp((Fdrive - Fmax) / Fmax, c.tc ? 0.02 : 0.15, 1); F = Fmax * (0.97 - 0.17 * this.slip);   // durchdrehende Reifen haften schlechter
+      // durchdrehende Reifen haften schlechter; eine Traktionskontrolle hält den Schlupf nahe am Optimum
+      const over = (Fdrive - Fmax) / Fmax;
+      this.slip = clamp(over, c.tc ? 0.02 : 0.15, 1); F = Fmax * (1 - 0.37 * clamp(over, 0, 1));
       this.heat = Math.min(1.1, this.heat + dt * 0.25 * this.slip);
       if (this.locked) this.rpm = Math.min(E.red, this.rpm + dt * 2500 * this.slip);
     } else this.slip = Math.max(0, this.slip - dt * 4);
     this.heat = Math.max(0.2, this.heat - dt * 0.012);
     const Faero = 0.5 * 1.2 * c.cd * c.area * this.v * this.v * AERO_K;
     const Froll = 0.013 * m * g * (this.v > 0.1 ? 1 : 0);
-    const mEff = m * (1.03 + (this.launched && !inp.clutch ? (E.isEV ? 0.00035 : 0.0012) * this.ratio * this.ratio : 0));   // drehende Massen: in kleinen Gängen träger
-    const a = this.launched ? (F - Faero - Froll) / mEff : 0;
+    const a = this.launched ? (F - Faero - Froll) / (m * 1.03) : 0;   // Räder drehen immer mit
     this.acc = a;
     this.v = Math.max(0, this.v + a * dt);
     this.x += this.v * dt;

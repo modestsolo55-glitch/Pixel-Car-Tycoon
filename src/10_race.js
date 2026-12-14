@@ -256,7 +256,7 @@ function preloadRace(R) {
 }
 function drawLoading(R, f) {
   const cv = $('#racecv'); if (!cv) return;
-  const ctx = hdCtx(cv, SET.gfx !== 'low' ? 3 : 2); R.q = cv._hd;
+  const ctx = hdCtx(cv, gfxScale()); R.q = cv._hd;
   ctx.drawImage(_raceBG.sky, 0, 0); ctx.drawImage(_raceBG.skyline, 0, 10);
   ctx.fillStyle = 'rgba(7,8,15,0.72)'; ctx.fillRect(0, 0, RW_, RH_);
   cxText(ctx, _raceBG.T.name.toUpperCase(), RW_ / 2, 62, '#ffcd75', 3, 'c', '#000');
@@ -270,7 +270,7 @@ function raceCarArgs(R, who, angle, braking) {
   const d = who === 'p' ? R.cfg.player.design : R.cfg.opp.design;
   const eng = who === 'p' ? R.cfg.player.engine : R.cfg.opp.engine;
   const night = !!(_raceBG && (_raceBG.T.night || _raceBG.T.lights)) || !!(R.cruise && R.inTunnel);
-  return [d, { angle, brake: braking, lights: night, exh: eng.exh, brand: who === 'p' ? (R.cfg.player.brand || S.company) : R.cfg.opp.brand, sc: R.q || (SET.gfx !== 'low' ? 3 : 2) }];
+  return [d, { angle, brake: braking, lights: night, exh: eng.exh, brand: who === 'p' ? (R.cfg.player.brand || S.company) : R.cfg.opp.brand, sc: R.q || gfxScale() }];
 }
 
 // ---------- Pedale (echte Alu-Pedale mit Gummistreifen) + Seite der Schaltknöpfe ----------
@@ -573,7 +573,7 @@ function emitSmoke(who, amount, black) {
 // ---------- Zeichnen ----------
 function drawRace() {
   const R = RACE, cv = $('#racecv'); if (!cv) return;
-  const ctx = hdCtx(cv, SET.gfx !== 'low' ? 3 : 2); R.q = cv._hd;   // Autos werden in genau dieser Dichte gezeichnet (scharf, nichts geht verloren)
+  const ctx = hdCtx(cv, gfxScale()); R.q = cv._hd;   // Autos werden in genau dieser Dichte gezeichnet (scharf, nichts geht verloren)
   const pv = R.pv, ov = R.ov;
   // Cruise-Zoom: mehr Strasse sichtbar (Szene wird verkleinert, Cockpit bleibt gleich)
   const z = R.cruise ? (R.zoom || 1) : 1;

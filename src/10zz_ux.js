@@ -338,23 +338,11 @@ window.addEventListener('resize', () => setTimeout(setChrome, 50));
   };
 }
 
-// ---------- 16) Handy: Vibration (wo das Gerät es kann), automatische Grafikstufe bei Rucklern ----------
+// ---------- 16) Handy: Vibration (wo das Gerät es kann) ----------
 const buzz = p => { try { if (navigator.vibrate && SET.vibe !== false) navigator.vibrate(p); } catch (e) { /* egal */ } };
 { const _rs = raceShift; raceShift = function (dir) { const R = RACE, g0 = R && R.pv.gear; const r = _rs(dir); if (R && R.pv.gear !== g0) buzz(R.pv.lastShift === 'perfect' ? [8, 30, 8] : 10); return r; }; }
 { const _rn = raceNos; raceNos = function () { const R = RACE, had = R && R.pv.nosT > 0; const r = _rn(); if (R && !had && R.pv.nosT > 0) buzz([20, 20, 40]); return r; }; }
 { const _rm = raceMsg; raceMsg = function (txt, col, dur) { _rm(txt, col, dur); if (/START|FRÜHSTART|MOTORSCHADEN|SCHALLMAUER/i.test(String(txt))) buzz(/FRÜH|SCHADEN/.test(txt) ? [40, 40, 40] : 25); }; }
-{
-  const _dr = drawRace; let acc = 0, n = 0, last = 0;
-  drawRace = function () {
-    const now = performance.now();
-    if (RACE && !RACE.manual && last && now - last < 200 && !document.hidden) {
-      acc += now - last; n++;
-      if (n >= 300) { const avg = acc / n; acc = 0; n = 0;
-        if (avg > 27 && SET.gfx !== 'low' && !SET.gfxManual) { SET.gfx = 'low'; saveSettings(); toast(`${ico('check')} Grafik automatisch auf <b>Niedrig</b> gestellt, damit es flüssig läuft (änderbar in den Einstellungen).`, 'good', 5000); } }
-    } else { acc = 0; n = 0; }
-    last = now; _dr();
-  };
-}
 
 // ---------- 17) Preise ×1,5 auch für später definierte Geldwerte ----------
 for (const K of Object.values(MARKETS)) { K.open = Math.round(K.open * ECON_K); K.month = Math.round(K.month * ECON_K); }

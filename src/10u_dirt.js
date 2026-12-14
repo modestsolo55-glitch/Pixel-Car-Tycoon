@@ -202,7 +202,7 @@ function dirtAudioStop() { const D = DIRT; if (!D || !D.snd) return; try { D.snd
 // ---------- Zeichnen ----------
 function dirtDraw() {
   const D = DIRT, cv = $('#racecv'); if (!cv) return;
-  const ctx = hdCtx(cv, SET.gfx === 'low' ? 2 : 3), T = D.T, P = DIRT_PPM, W0 = 320, H0 = 180;
+  const ctx = hdCtx(cv, gfxScale()), T = D.T, P = DIRT_PPM, W0 = 320, H0 = 180;
   const sh = D.shake > 0 && SET.shake ? (Math.random() - 0.5) * D.shake * 2 : 0;
   const camX = D.x + 3.2 + clamp(D.vx * 0.12, -1, 3), camY = D.y * 0.6 + dirtH(T, camX) * 0.4 + 1.2;
   const SX = x => (x - camX) * P + 135 + sh, SY = y => 112 - (y - camY) * P;
@@ -290,7 +290,7 @@ function dirtLoop(now) {
   const D = DIRT; if (!D) return;
   const dt = clamp((now - D.last) / 1000, 0, 0.05); D.last = now;
   for (let i = 0; i < 4; i++) dirtStep(dt / 4);
-  dirtDraw(); dirtAudioUpdate();
+  dirtDraw(); dirtAudioUpdate(); gfxFrame(now, D.manual);
   if (D.over && D.overT > 1.4 && !D.resultShown) dirtResult();
   D.raf = requestAnimationFrame(dirtLoop);
 }

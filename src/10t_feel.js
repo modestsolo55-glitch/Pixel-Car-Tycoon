@@ -242,10 +242,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 27;
+const NEWS_VER = 28;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Start wie in echt', 'Starke Autos waren am Start zu langsam: Die Physik hat die drehenden Motorteile auch dann abgezogen, wenn die Reifen schon am Limit waren. Das ist korrigiert, dazu regelt die Traktionskontrolle feiner und der E-Antrieb verliert weniger Kraft. Mit voller Forschung im Vergleich zu echten Autos: Mittelmotor-V8 mit 500 PS 3,3 s auf 100 (echt 3,5), E-Limousine mit 3 Motoren und 1000 PS 2,3 s (echt 2,1–2,4), Viertelmeile meist auf 1–5 % genau. Die Forschung „Drag-Radials“ gibt ihren Grip jetzt nur noch mit Drag-Reifen. Die Arena-Autos sind wieder gleich schnell.')}
+    ${li('Grafik passt sich an', 'Einstellungen → Grafik: Auto (Standard), Hoch, Mittel, Niedrig. Auto schaltet bei Rucklern eine Stufe runter und nach längerer flüssiger Zeit wieder hoch.')}
+    ${li('Aufgeräumtes Spiel-Menü', 'Oben Weiterspielen, Speichern, Einstellungen. Darunter die Sicherung als eigener Block, ganz unten getrennt Neues Spiel und Abmelden. Ton und Kino-Schalter gibt es nur noch in den Einstellungen.')}
+    ${li('Vier Autos nach Foto', 'Kleinwagen-Dreitürer, Mittelmotor-Sportwagen, Hypercar „Klinge“ und der 80er-Keil sind an echten Seitenfotos nachgemessen: Frontscheibe, Haube, Heck und Lufteinlässe sitzen jetzt richtig.')}
     ${li('Alle Grundmodelle neu', 'Die 22 Grund-Karosserien (Hatch, City-Floh, Limousine, Kombi, Van, SUV, Geländewagen, SUV-Coupé, Coupé, Fastback, Roadster, Keil, Mittelmotor, Gran Turismo, beide Hypercars, Le-Mans-Prototyp, Muscle-Car, Kei-Car, Rallye-Kompakt, 90er-Van) sind neu gezeichnet – mit echten Massen und Proportionen nach realen Vorbildern, über Seitenfotos abgeglichen. Keine Spielzeug-Kästen mehr.')}
     ${li('Offline spielen', 'Nach einem Besuch mit Internet läuft das Spiel jetzt komplett offline – auch als App auf dem Home-Bildschirm (mit eigenem App-Symbol). Updates kommen automatisch, sobald wieder Internet da ist.')}
     ${li('Realistisches Schalten', 'Beim Hochschalten fällt die Drehzahl so schnell wie bei einem echten Motor (grosse Motoren langsamer), beim Einkuppeln gibt es einen Schaltruck. Runterschalten dreht mit Zwischengas hoch – und wenn der kleinere Gang den Motor überdrehen würde, verweigert das Getriebe (Motorschutz).')}
@@ -330,17 +334,31 @@ function newsMaybe() {
   S.newsSeen = NEWS_VER; setTimeout(() => openModal(newsHTML(), true), 900);
 }
 
-// ---------- Grafik passt sich an: ruckelt es, wird automatisch auf „Niedrig“ gestellt ----------
-function perfTrack(R, now) {
-  if (SET.gfxManual || SET.gfx === 'low' || document.hidden || R.manual) return;
-  const P = R.perf || (R.perf = { last: now, acc: 0, n: 0, t0: now });
-  const d = now - P.last; P.last = now;
-  if (d > 0 && d < 250) { P.acc += d; P.n++; }
-  if (now - P.t0 > 6000) {
-    if (P.n > 30 && P.acc / P.n > 25) { SET.gfx = 'low'; saveSettings(); raceMsg('GRAFIK AUTOMATISCH AUF NIEDRIG', '#94b0c2', 2.2); }
-    P.t0 = now; P.acc = 0; P.n = 0;
-  }
+// ---------- Grafik passt sich an (Auto): Stufe runter bei Rucklern, wieder hoch, wenn es lange flüssig läuft ----------
+const GFX_MON = { last: 0, acc: 0, n: 0, t0: 0, good: 0, cool: 0, fails: {} };
+/** Stufe setzen und die Renn-Leinwand in der neuen Dichte neu anlegen */
+function gfxSet(level) {
+  SET.gfx = GFX_LEVELS.includes(level) ? level : 'high'; saveSettings();
+  const cv = document.getElementById('racecv');
+  if (cv && cv._hd && cv._hd !== gfxScale()) { cv.width = cv._lw; cv.height = cv._lh; delete cv._hd; }
 }
+/** Bildzeiten messen (Rennen, Cruisen, Dirt). Nur im Auto-Modus und nur, wenn das Spiel sichtbar ist. */
+function gfxFrame(now, manual) {
+  const M = GFX_MON;
+  if (SET.gfxMode !== 'auto' || document.hidden || manual) { M.last = 0; return; }
+  const d = M.last ? now - M.last : 0; M.last = now;
+  if (!(d > 0 && d < 200)) { M.acc = 0; M.n = 0; M.t0 = now; return; }       // Pause oder Tab-Wechsel: neu messen
+  M.acc += d; M.n++;
+  if (now - M.t0 < 4000 || M.n < 60) return;
+  const avg = M.acc / M.n, i = GFX_LEVELS.indexOf(SET.gfx);
+  M.acc = 0; M.n = 0; M.t0 = now;
+  if (avg > 24 && i > 0) {                                                       // unter ~42 Bildern pro Sekunde: eine Stufe runter
+    M.fails[SET.gfx] = (M.fails[SET.gfx] || 0) + 1; gfxSet(GFX_LEVELS[i - 1]); M.good = 0; M.cool = now;
+  } else if (avg < 17.5 && i < 2 && now - M.cool > 30000 && (M.fails[GFX_LEVELS[i + 1]] || 0) < 2) {
+    if (++M.good >= 3) { gfxSet(GFX_LEVELS[i + 1]); M.good = 0; }           // 12 s am Stück flüssig: eine Stufe hoch
+  } else M.good = 0;
+}
+function perfTrack(R, now) { gfxFrame(now, R.manual); }
 
 // ---------- Soundtest in den Einstellungen: Motor anhören (Leerlauf, Gasstoss, Knallen, zweiter Stoss) ----------
 let _sndTest = null, _sndInd = 'none';

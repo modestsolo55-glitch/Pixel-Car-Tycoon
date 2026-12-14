@@ -483,7 +483,7 @@ function engThumbLazy(e) {
   const hit = _engThumb.get(key); if (hit) return `src="${hit}"`;
   const id = 'ez' + (++_engN); _engJobs.set(id, [e, key]);
   if (!_engT) _engT = setTimeout(engThumbRun, 40);
-  return `src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-ez="${id}"`;
+  return `src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-ez="${id}"`;
 }
 function engThumbRun() {
   _engT = 0; const t0 = performance.now();

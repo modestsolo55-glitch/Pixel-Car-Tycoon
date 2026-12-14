@@ -188,7 +188,7 @@ function showLevelUp(level, rp) {
 // ---------- Neues Spiel ----------
 function showNewGame(canCancel) {
   openModal(`<h2 class="title">${ico('car', 'big')} AutoTycoon</h2>
-    <p style="margin:4px 4px 10px;line-height:1.45">Gründe deine eigene Autofirma! Du startest mit einer kleinen Garage, ${fmtMoney(40000)} und einem einfachen Kleinwagen.
+    <p style="margin:4px 4px 10px;line-height:1.45">Gründe deine eigene Autofirma! Du startest mit einer kleinen Garage, ${fmtMoney(S && S.money ? S.money : 60000)} und einem einfachen Kleinwagen.
     Entwirf Autos und Motoren, baue die Fabrik aus, mach Werbung, gewinne Drag Races und erforsche neue Technik – bis zum Hypercar.</p>
     <div class="lbl">Firmenname</div>
     <input type="text" id="ng-name" maxlength="22" value="Pixel Motors" style="width:100%">

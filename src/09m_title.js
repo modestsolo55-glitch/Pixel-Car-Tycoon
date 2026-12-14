@@ -8,6 +8,12 @@
 // ---------- Einstellungen (gelten für alle Konten in diesem Browser) ----------
 const SET_KEY = 'at_settings';
 const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { s = {}; } return Object.assign({ shake: true, ui: 100, startSpeed: 1, music: true, musicVol: 0.5, gfx: 'high' }, s); })();
+// Grafik: Modus (auto/high/mid/low) und die gerade wirksame Stufe (high/mid/low)
+const GFX_LEVELS = ['low', 'mid', 'high'], GFX_NAMES = { auto: 'Auto', high: 'Hoch', mid: 'Mittel', low: 'Niedrig' };
+if (!SET.gfxMode) SET.gfxMode = SET.gfxManual ? SET.gfx : 'auto';
+if (!GFX_LEVELS.includes(SET.gfx)) SET.gfx = 'high';
+/** Pixeldichte der Renn-Leinwand: Hoch = 3-fach, Mittel/Niedrig = 2-fach (spart über die Hälfte der Pixel) */
+const gfxScale = () => SET.gfx === 'high' ? 3 : 2;
 function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* egal */ } }
 function applySettings() { document.body.style.zoom = SET.ui === 100 ? '' : String(SET.ui / 100); document.body.classList.add('real'); }
 const raceMuted = () => { try { return localStorage.getItem('at_mute') === '1'; } catch (e) { return false; } };
@@ -20,7 +26,7 @@ function settingsHTML(inGame) {
     ${row('Soundeffekte', 'Klicks, Kasse, Level-Aufstieg', tog('setSfx', SFX.on))}
     ${row('Musik', 'Eigene Pixel-Musik: ruhig im Menü, treibend beim Cruisen, spannend im Rennen', tog('setMusic', SET.music !== false))}
     ${row('Musik-Lautstärke', '', opt('setMusicVol', SET.musicVol, [[0.25, 'Leise'], [0.5, 'Mittel'], [0.75, 'Laut'], [1, 'Voll']]))}
-    ${row('Grafik', 'Niedrig: weniger Rauch, keine Spiegelungen und Licht-Effekte – für ältere Handys', opt('setGfx', SET.gfx, [['high', 'Hoch'], ['low', 'Niedrig']]))}
+    ${row('Grafik', SET.gfxMode === 'auto' ? `Passt sich deinem Gerät an, damit es flüssig läuft – gerade: <b>${GFX_NAMES[SET.gfx]}</b>` : 'Mittel: etwas weniger scharf. Niedrig: zusätzlich weniger Rauch, keine Spiegelungen und Licht-Effekte', opt('setGfx', SET.gfxMode, [['auto', 'Auto'], ['high', 'Hoch'], ['mid', 'Mittel'], ['low', 'Niedrig']]))}
     ${row('Motorsound im Rennen', 'Motor, Turbo, NOS und Hupe beim Fahren', tog('setRaceSnd', !raceMuted()))}
     ${typeof soundTestHTML === 'function' ? soundTestHTML() : ''}
     ${row('Schaltknöpfe', 'Wo + (hochschalten) im Rennen liegt. Links (Standard) oder rechts', opt('setShiftSide', SET.shiftPlus || 'left', [['left', '+ links'], ['right', '+ rechts']]))}
@@ -37,7 +43,7 @@ ACTIONS.setSfx = () => { SFX.on = !SFX.on; try { localStorage.setItem('at_sfx', 
 ACTIONS.setRaceSnd = () => { try { localStorage.setItem('at_mute', raceMuted() ? '0' : '1'); } catch (e) { /* egal */ } _setRefresh(); };
 ACTIONS.setMusic = () => { SET.music = SET.music === false; saveSettings(); _setRefresh(); };
 ACTIONS.setMusicVol = d => { SET.musicVol = +d.v; saveSettings(); _setRefresh(); };
-ACTIONS.setGfx = d => { SET.gfx = d.v === 'low' ? 'low' : 'high'; SET.gfxManual = true; saveSettings(); _setRefresh(); };
+ACTIONS.setGfx = d => { const m = GFX_NAMES[d.v] ? d.v : 'auto'; SET.gfxMode = m; SET.gfxManual = m !== 'auto'; if (m !== 'auto') gfxSet(m); else saveSettings(); _setRefresh(); };
 ACTIONS.setShiftSide = d => { SET.shiftPlus = d.v === 'right' ? 'right' : 'left'; saveSettings(); const c = $('#race .rctl'); if (c) c.classList.toggle('pl', SET.shiftPlus !== 'right'); _setRefresh(); };
 ACTIONS.setPrep = () => { SET.skipPrep = !SET.skipPrep; saveSettings(); _setRefresh(); };
 ACTIONS.setShake = () => { SET.shake = !SET.shake; saveSettings(); _setRefresh(); };

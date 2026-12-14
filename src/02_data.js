@@ -355,7 +355,7 @@ const TECHS = [
   { id: 'tun_rims2', cat: 'tun', name: 'Designfelgen', lvl: 9, cost: 1, req: ['tun_rims'], desc: 'Kreuzspeichen, Tiefbett, Turbine.' },
   { id: 'tun_nos', cat: 'tun', name: 'NOS-System', lvl: 9, cost: 2, req: [], desc: 'Lachgas-Einspritzung (klein).' },
   { id: 'tun_gear8', cat: 'tun', name: '8-Gang-Getriebe', lvl: 11, cost: 2, req: ['tun_gear6'], desc: 'Bis zu 8 Gänge.' },
-  { id: 'tun_radials', cat: 'tun', name: 'Drag-Radials', lvl: 13, cost: 2, req: ['tun_tires'], desc: '+0.1 Grip, Reifen heizen schneller.', fx: { grip: 0.1 } },
+  { id: 'tun_radials', cat: 'tun', name: 'Drag-Radials', lvl: 13, cost: 2, req: ['tun_tires'], desc: '+0.1 Grip mit Drag-Reifen (Radial, Slick), Reifen heizen schneller.', fx: { grip: 0.1 } },
   { id: 'tun_dct', cat: 'tun', name: 'Doppelkupplung', lvl: 14, cost: 3, req: ['tun_gear8'], desc: 'Schaltzeit nur 0.08 s.' },
   { id: 'tun_forged', cat: 'tun', name: 'Schmiedefelgen', lvl: 15, cost: 2, req: ['tun_rims2'], desc: 'Ultraleichte Felgen.' },
   { id: 'tun_glow', cat: 'tun', name: 'Neon-Unterboden', lvl: 4, cost: 1, req: [], desc: 'Unterbodenbeleuchtung in vielen Farben.' },

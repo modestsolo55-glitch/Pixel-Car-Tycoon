@@ -284,6 +284,15 @@ table.t tr:nth-child(even) td{background:rgba(255,255,255,.035)}
 button.chip.menubtn{font-family:inherit;color:var(--text);border:0;cursor:pointer;background:var(--panel)}
 button.chip.menubtn:hover{background:var(--panel2)}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0 8px}
+.gm-top{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;margin:6px 0 10px}
+.gm-top .btn{display:flex;align-items:center;justify-content:center;gap:6px}
+.gm-sec{border-top:1px solid rgba(148,176,194,.18);padding:8px 0 10px}
+.gm-h{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#94b0c2;margin-bottom:6px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.gm-age{text-transform:none;letter-spacing:0;font-size:12px;color:#7d8fa8}
+.gm-age.warn{color:#ffcd75}
+.gm-row{display:flex;flex-wrap:wrap;gap:6px}
+.gm-danger{border-top:1px solid rgba(148,176,194,.18);padding-top:10px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.gm-out{background:transparent!important;border:1px solid rgba(239,125,87,.55)!important;color:#ef9d87!important;box-shadow:none!important}
 .mgrid .btn{text-align:left;display:flex;align-items:center;gap:6px}
 .next{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(90deg,#2b3a5a,#333c57);padding:12px 14px;margin:4px 4px 14px;box-shadow:0 0 0 4px var(--line),inset 0 0 0 2px var(--yellow)}
 .next .nl{display:flex;gap:10px;align-items:flex-start;flex:1 1 300px}
@@ -1357,7 +1366,7 @@ const TECHS = [
   { id: 'tun_rims2', cat: 'tun', name: 'Designfelgen', lvl: 9, cost: 1, req: ['tun_rims'], desc: 'Kreuzspeichen, Tiefbett, Turbine.' },
   { id: 'tun_nos', cat: 'tun', name: 'NOS-System', lvl: 9, cost: 2, req: [], desc: 'Lachgas-Einspritzung (klein).' },
   { id: 'tun_gear8', cat: 'tun', name: '8-Gang-Getriebe', lvl: 11, cost: 2, req: ['tun_gear6'], desc: 'Bis zu 8 Gänge.' },
-  { id: 'tun_radials', cat: 'tun', name: 'Drag-Radials', lvl: 13, cost: 2, req: ['tun_tires'], desc: '+0.1 Grip, Reifen heizen schneller.', fx: { grip: 0.1 } },
+  { id: 'tun_radials', cat: 'tun', name: 'Drag-Radials', lvl: 13, cost: 2, req: ['tun_tires'], desc: '+0.1 Grip mit Drag-Reifen (Radial, Slick), Reifen heizen schneller.', fx: { grip: 0.1 } },
   { id: 'tun_dct', cat: 'tun', name: 'Doppelkupplung', lvl: 14, cost: 3, req: ['tun_gear8'], desc: 'Schaltzeit nur 0.08 s.' },
   { id: 'tun_forged', cat: 'tun', name: 'Schmiedefelgen', lvl: 15, cost: 2, req: ['tun_rims2'], desc: 'Ultraleichte Felgen.' },
   { id: 'tun_glow', cat: 'tun', name: 'Neon-Unterboden', lvl: 4, cost: 1, req: [], desc: 'Unterbodenbeleuchtung in vielen Farben.' },
@@ -2429,16 +2438,16 @@ const REAL_ART = {
     handle: [[30, 14.8]], mirror: [48.4, 17.8] },
   // ---------- Hatch 3-Türer · Vorbild Kleinwagen-Dreitürer (3,95 m, 1,48 m, Radstand 2,49 m) ----------
   hatch3: { L: 79, R: 6, wr: 13.2, wf: 63, wing: 4,
-    body: [['M', 1.2, 3.6], ['L', 0, 4.8], ['L', 0.2, 13.6], ['L', 1, 16.4], ['L', 3.2, 26.6], ['Q', 3.8, 28.4, 6, 28.8], ['Q', 22, 30, 34, 29.6], ['Q', 39, 29.2, 42, 27.8],
-      ['L', 55, 19.6], ['Q', 56.6, 18.8, 58.6, 18.6], ['L', 72, 16.8], ['Q', 76.6, 16, 78, 14], ['L', 79, 10.6], ['L', 78.8, 6.2], ['Q', 78.2, 4.2, 76.6, 3.8], ['L', 2.4, 3.6]],
-    glass: [['M', 11, 23.4], ['Q', 12.6, 26.8, 17, 27.6], ['L', 38.6, 28], ['Q', 40.4, 27.8, 41.4, 27], ['L', 52.6, 19.8], ['L', 24, 20.2], ['Q', 17, 20.8, 11, 23.4]],
+    body: [['M', 1.2, 3.8], ['L', 0, 5], ['L', 0.2, 13.6], ['L', 1, 17.2], ['L', 3.4, 26.8], ['Q', 4, 28.5, 6.2, 28.9], ['Q', 22, 30, 36, 29.6], ['Q', 42, 29.3, 45.4, 27.6],
+      ['L', 57.2, 20.2], ['Q', 58.6, 19.3, 60.4, 19], ['L', 72, 17], ['Q', 76.6, 16.2, 78, 14.2], ['L', 79, 10.6], ['L', 78.8, 6.2], ['Q', 78.2, 4.2, 76.6, 4], ['L', 2.4, 3.8]],
+    glass: [['M', 10.6, 23.6], ['Q', 12.4, 27, 17, 27.7], ['L', 41, 28], ['Q', 43.2, 27.8, 44.4, 26.9], ['L', 55, 20.4], ['L', 24, 20.6], ['Q', 16.6, 21, 10.6, 23.6]],
     pil: [[24, 1.6]],
     head: [[[71.6, 16.6], [78, 14.6], [78.4, 13.2], [72.4, 14.6]]],
     tail: [[[0.4, 16.6], [4, 17], [4.4, 21.6], [1.6, 21.2]]],
     dark: [[[72, 4], [76.6, 3.8], [78.8, 6.2], [79, 9.6], [73, 9]], [[0, 4.8], [1.2, 3.6], [8, 3.6], [8, 6.4], [0, 6.8]], [[14, 3.6], [62, 3.6], [62, 4.4], [14, 4.6]]],
     seams: [[[53.4, 19.8], [53.8, 4.8]], [[24.2, 20.4], [23, 8]], [[3.2, 26.4], [1.2, 16.4]]],
     hi: [[[2, 15.6], [40, 15.4], [74, 15]], [[18, 8.4], [50, 8.2]]],
-    handle: [[28, 16.6]], mirror: [51.6, 20.4] },
+    handle: [[28, 16.6]], mirror: [53.6, 20.6] },
   // ---------- City-Floh · Vorbild italienischer Retro-Stadtfloh (3,55 m, 1,49 m, Radstand 2,30 m) ----------
   city: { L: 70.9, R: 5.8, wr: 11.6, wf: 57.6, wing: 5,
     body: [['M', 1.2, 4.2], ['L', 0.2, 5.6], ['L', 0, 14], ['Q', 0, 20, 1.8, 24.4], ['Q', 3.6, 28.6, 9, 29.4], ['Q', 22, 30.4, 34, 29.6], ['Q', 39, 29, 41.4, 27.4],
@@ -2454,38 +2463,38 @@ const REAL_ART = {
     handle: [[27, 17.6]], mirror: [47.6, 21] },
   // ---------- Keil · Vorbild britischer 80er-Keilflunder (4,33 m, 1,11 m, Radstand 2,44 m) ----------
   wedge: { L: 86.6, R: 6.2, wr: 17.8, wf: 66.6, wing: 6,
-    body: [['M', 1.2, 4.4], ['L', 0, 5.6], ['L', 0, 15.4], ['L', 1, 17.2], ['L', 10, 17.8], ['L', 24, 21.8], ['L', 26, 22.2], ['L', 40, 22.2], ['L', 52.6, 16.6],
-      ['L', 84, 10.4], ['Q', 86.2, 9.6, 86.6, 8.4], ['L', 86.6, 6.4], ['Q', 86.2, 4.6, 84.4, 4.4], ['L', 2.4, 4.4]],
-    glass: [['M', 27, 17.4], ['L', 27.6, 21.2], ['L', 39.6, 21.2], ['L', 50.6, 16.6], ['Z']],
-    head: [[[84, 7.6], [86.6, 7.4], [86.6, 8.6], [84.2, 8.8]]],
+    body: [['M', 1.2, 4.6], ['L', 0, 5.8], ['L', 0, 15.6], ['L', 1.6, 18.4], ['L', 6, 19.8], ['L', 17, 21.1], ['L', 26, 22.2], ['L', 40.4, 22.3], ['L', 59.6, 16.6],
+      ['Q', 64, 15.4, 67, 14.7], ['L', 84, 10.9], ['Q', 86.2, 10, 86.6, 8.6], ['L', 86.6, 6.6], ['Q', 86.2, 5, 84.4, 4.8], ['L', 2.4, 4.6]],
+    glass: [['M', 27, 16.8], ['L', 27.4, 21.4], ['L', 40, 21.6], ['L', 51, 16.2], ['L', 27, 16.8]],
+    head: [[[75.4, 7], [78, 7], [78, 8], [75.4, 8]]],
     tail: [[[0, 11.4], [1, 11.4], [1, 14.6], [0, 14.6]]],
-    dark: [[[0, 5.6], [1.2, 4.4], [10, 4.4], [10, 7], [0, 7.4]], [[76, 4.4], [84.4, 4.4], [86.6, 6.4], [86.6, 7], [77, 6.6]], [[22, 13.6], [26.6, 14.6], [26.4, 11.4], [22.4, 11]],
-      [[77, 11.8], [83, 10.8], [83.2, 11.2], [77.2, 12.2]], [[10.6, 18], [23.6, 21.6], [23.8, 21], [10.8, 17.6]]],
-    seams: [[[26.8, 17.4], [27, 5.4]], [[51.4, 16.4], [52, 5.4]]],
-    hi: [[[52, 12.8], [68, 11.6], [84, 9.8]], [[28, 10.6], [50, 10.6]]],
-    handle: [], mirror: [49.6, 17.2] },
+    dark: [[[0, 5.8], [1.2, 4.6], [10, 4.6], [10, 7], [0, 7.4]], [[76, 4.8], [84.4, 4.8], [86.6, 6.6], [86.6, 7.2], [77, 6.6]], [[27.4, 6.6], [32.6, 6.4], [32.4, 5.2], [27.6, 5.4]],
+      [[10.6, 19.6], [24.6, 21.6], [24.8, 21.1], [10.8, 19.2]]],
+    seams: [[[34.6, 16.4], [34.4, 5.4]], [[58, 15.6], [58.4, 5.8]]],
+    hi: [[[60, 14.2], [72, 12.6], [84, 10.2]], [[28, 10.6], [56, 10.6]]],
+    handle: [[37, 13.6]], mirror: [52.6, 16.2] },
   // ---------- Mittelmotor · Vorbild italienischer V8-Mittelmotor-Sportwagen (4,57 m, 1,21 m, Radstand 2,65 m) ----------
   midship: { L: 91.4, R: 6.8, wr: 18.4, wf: 71.4, tight: true, wing: 3,
-    body: [['M', 1.4, 3.4], ['L', 0, 4.6], ['L', 0, 13], ['L', 0.6, 15.8], ['L', 2.4, 16.8], ['Q', 10, 18, 18, 19.2], ['Q', 28, 21.6, 36, 23.8], ['Q', 42, 24.4, 47, 24.2], ['Q', 50.4, 23.8, 53, 22.4],
-      ['L', 64.6, 15.6], ['Q', 66.4, 14.8, 69, 14.6], ['L', 84, 12.4], ['Q', 89.6, 11, 91, 8.8], ['L', 91.4, 6.2], ['Q', 91, 4, 89, 3.8], ['L', 2.4, 3.4]],
-    glass: [['M', 34.2, 17.8], ['Q', 38, 22.2, 42.4, 23], ['Q', 47, 23.3, 50.2, 22.4], ['L', 61.6, 15.8], ['L', 36, 16.6]],
-    head: [[[82.2, 12], [89.6, 10.6], [90.4, 9.6], [83, 11]]],
-    tail: [[[0, 12.2], [2.4, 12.4], [2.4, 14.6], [0, 14.4]]],
-    dark: [[[27.4, 9.8], [35, 14.2], [35.6, 10.2], [31.4, 8.6]], [[84, 4], [89, 3.8], [91.4, 6.2], [91.4, 6.8], [84.4, 5.4]], [[0, 4.6], [1.4, 3.4], [13, 3.4], [13, 6.6], [0, 7]], [[24, 3.4], [64, 3.4], [64, 4.2], [24, 4.4]]],
-    seams: [[[60.4, 16.2], [61, 9], [60.4, 4.4]], [[36, 16.6], [35.2, 9]]],
-    hi: [[[62, 13.2], [74, 12.2], [86, 10.4]], [[38, 12], [50, 12.4], [60, 12]]],
-    handle: [], mirror: [58.6, 17] },
+    body: [['M', 1.6, 3.4], ['L', 0.2, 5], ['L', 0, 12.6], ['L', 0.6, 17.4], ['L', 2.6, 19.2], ['Q', 8, 19.5, 12, 19.9], ['Q', 24, 21.6, 34, 23.4], ['Q', 40, 24.4, 46, 24.4], ['Q', 51, 24.3, 53.4, 23.2],
+      ['L', 66.8, 17.6], ['Q', 68.4, 16.8, 71, 16.2], ['L', 84.3, 13.4], ['Q', 89.4, 12.2, 91, 10.4], ['L', 91.4, 6.4], ['Q', 91, 4.2, 89, 3.8], ['L', 2.4, 3.4]],
+    glass: [['M', 38.6, 17.5], ['Q', 38.9, 21, 40.8, 22], ['Q', 47, 23.3, 51.4, 22.6], ['L', 63.2, 15.8], ['L', 38.6, 17.5]],
+    head: [[[83.6, 12.8], [90, 11.6], [90.6, 10.6], [84.4, 11.6]]],
+    tail: [[[0, 14.2], [1.8, 14.4], [2, 16.6], [0.4, 16.6]]],
+    dark: [[[25.4, 16.4], [35.6, 17.4], [34.6, 14.6], [27.4, 14.8]], [[84, 4], [89, 3.8], [91.4, 6.4], [91.4, 8.6], [84.6, 7.2]], [[0.2, 5], [1.6, 3.4], [13, 3.4], [13, 6.6], [0, 7.4]], [[24, 3.4], [64, 3.4], [64, 4.2], [24, 4.4]]],
+    seams: [[[60.6, 15.6], [61, 9], [60.4, 4.4]], [[37.6, 17.2], [36.4, 9], [37.2, 5]]],
+    hi: [[[62, 14.4], [74, 14.6], [86, 12.4]], [[38, 12], [50, 12.4], [60, 12]]],
+    handle: [], mirror: [57.6, 16.6] },
   // ---------- Hyper Klinge · Vorbild britisches Hybrid-Hypercar mit Tropfen-Kanzel (4,59 m, 1,19 m, Radstand 2,67 m) ----------
   hyperA: { L: 91.8, R: 6.9, wr: 19, wf: 72.4, tight: true, wing: 2,
-    body: [['M', 1.4, 3.2], ['L', 0.2, 4.4], ['L', 0, 12.4], ['L', 1, 16.6], ['L', 3, 17.8], ['Q', 14, 19.2, 24, 20.8], ['Q', 34, 23.2, 42, 23.8], ['Q', 48, 24, 52, 22.8],
-      ['L', 64, 15.4], ['Q', 66, 14.4, 69, 14.2], ['L', 84, 12], ['Q', 90.4, 10.6, 91.6, 8.4], ['L', 91.8, 6], ['Q', 91.4, 3.8, 89.4, 3.6], ['L', 2.4, 3.2]],
-    glass: [['M', 36, 18.6], ['Q', 40, 22.4, 45, 23], ['Q', 49, 23.2, 51.2, 22.2], ['L', 61.4, 15.6], ['L', 38, 17]],
-    head: [[[82, 11.6], [90.6, 9.8], [91.2, 8.8], [82.6, 10.6]]],
-    tail: [[[0.4, 15.6], [2.6, 16.2], [2.6, 17.2], [0.6, 16.8]]],
-    dark: [[[25.6, 9.4], [33.8, 14.8], [35.8, 14.4], [34, 9.2], [29.6, 8.2]], [[84, 3.8], [89.4, 3.6], [91.8, 6], [91.8, 6.6], [84.6, 5.2]], [[0.2, 4.4], [1.4, 3.2], [14, 3.2], [14, 7], [0.2, 7.6]]],
-    seams: [[[61, 15.8], [61.6, 9], [61, 4.2]], [[37, 17], [36.2, 10]]],
-    hi: [[[62, 12.6], [74, 11.6], [86, 10.2]], [[38, 12.6], [50, 13], [60, 12.6]]],
-    handle: [], mirror: [59.4, 16.4] },
+    body: [['M', 1.6, 3.2], ['L', 0.2, 4.4], ['L', 0, 12.4], ['L', 0.6, 15.4], ['L', 2.6, 16.2], ['Q', 10, 17, 18, 18.2], ['Q', 26, 19.6, 32, 21.4], ['Q', 38, 23.4, 44, 23.9], ['Q', 51, 23.8, 55, 22.8],
+      ['L', 71, 16.8], ['Q', 73, 16.2, 75, 16], ['L', 86, 13.4], ['Q', 90, 12.6, 91.2, 11.4], ['L', 91.8, 8.4], ['L', 91.6, 5.6], ['Q', 91, 3.8, 89.4, 3.6], ['L', 2.4, 3.2]],
+    glass: [['M', 38.4, 17.2], ['L', 36.4, 20.6], ['Q', 37.4, 22.6, 40, 22.9], ['Q', 49, 23.2, 54.2, 22.4], ['L', 62.4, 15.6], ['L', 38.4, 17.2]],
+    head: [[[82.4, 12.2], [90.2, 12.4], [90.6, 11.2], [83, 10.8]]],
+    tail: [[[0.2, 14.8], [2.4, 15.6], [2.4, 16.4], [0.4, 15.8]]],
+    dark: [[[27.6, 8.6], [35.4, 15.2], [37, 14.6], [35.2, 8.2], [31, 7.6]], [[84.6, 5.2], [91.6, 5.8], [91.8, 9.6], [86.6, 9.2]], [[84, 3.8], [89.4, 3.6], [91.6, 5.6], [84.6, 5]], [[0.2, 4.4], [1.6, 3.2], [14, 3.2], [14, 7], [0.2, 7.6]]],
+    seams: [[[63.6, 15.4], [64, 9], [63.4, 4.2]], [[38.4, 17.2], [37.4, 10]]],
+    hi: [[[64, 14.4], [76, 14.6], [86, 12.4]], [[40, 12.6], [50, 13], [62, 12.6]]],
+    handle: [], mirror: [58.4, 18.6] },
   // ---------- Hyper Haifisch · Vorbild italienisches V12-Hybrid-Hypercar mit tiefer Nase (4,70 m, 1,12 m, Radstand 2,65 m) ----------
   hyperB: { L: 94, R: 6.9, wr: 19.4, wf: 72.4, tight: true, wing: 6,
     body: [['M', 1.4, 3], ['L', 0.2, 4.2], ['L', 0, 12], ['Q', 0.4, 14.6, 2.6, 15.2], ['L', 6, 15.6], ['L', 9.6, 16.2], ['L', 11.6, 20.6], ['L', 34, 21.8], ['Q', 40, 22.3, 44, 22.3], ['Q', 50, 22.2, 53.4, 20.8],
@@ -2744,7 +2753,9 @@ function computeCar(d, engOverride) {
   const cd = Math.max(0.2, (B.cd + sp.cd + lip.cd + sk.cd + df.cd + d.ride * 0.003) * (1 + bonus('cdMul')));
   const cl = sp.df + lip.df + df.df + kit.df;
   // Grip
-  const grip = 0.92 + tire.grip + tt.grip + bonus('grip') + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0) + (E.isEV ? 0.09 : 0);   // E-Motor regelt Schlupf tausendmal pro Sekunde
+  // Drag-Radial-Forschung hilft nur mit Drag-Reifen (Radial/Slick), nicht mit Strassenreifen
+  const dragTire = tt === TIRE_TYPES.radial || tt === TIRE_TYPES.slick || tt === TIRE_TYPES.pro;
+  const grip = 0.92 + tire.grip + tt.grip + bonus('grip') - (!dragTire && has('tun_radials') ? 0.1 : 0) + (-d.ride) * 0.006 + cl * 0.15 + (d.gripAdj || 0) + (E.isEV ? 0.09 : 0);   // E-Motor regelt Schlupf tausendmal pro Sekunde
   // Antrieb & Gewichtsverteilung (statisch angetriebener Anteil)
   // E-Autos (ab Mittelklasse) und Hybride: zusätzlicher E-Motor an der zweiten Achse = Allrad
   const drive = (E.isEV && eDef.evAxle !== 'rear' && ((B.cls !== 'small' && B.cls !== 'family') || (E.motors | 0) >= 2)) || E.type === 'hybrid' || E.hyAwd ? 'AWD' : B.drive;
@@ -2870,7 +2881,11 @@ class Vehicle {
       let tq = E.torque(eRpm) * thr * nosMul * bonusMul * boostMul;
       if (this.limiterT > 0) tq *= 0.15;                            // Begrenzer schneidet Leistung
       if (slipClutch) tq *= 1 + clamp((eRpm - rpmV) / E.red, 0, 1) * 0.5;  // Schwungmasse beim Start
-      Fdrive = tq * this.ratio * (c.drive === 'AWD' ? 0.84 : c.drive === 'FWD' ? 0.9 : 0.88) / RW;   // Antriebsverluste je Antriebsart
+      // Antriebsverluste je Antriebsart – E-Antrieb ohne Getriebe und Kupplung verliert deutlich weniger
+      Fdrive = tq * this.ratio * (E.isEV ? (c.drive === 'AWD' ? 0.9 : 0.93) : c.drive === 'AWD' ? 0.84 : c.drive === 'FWD' ? 0.9 : 0.88) / RW;
+      // drehende Motor- und Getriebeteile schlucken in kleinen Gängen einen Teil der Kraft – aber nur die Motorkraft,
+      // nicht die Haftung der Reifen (sonst wären starke Autos am Start zu langsam)
+      Fdrive /= 1 + (E.isEV ? 0.00035 : 0.0012) * this.ratio * this.ratio / 1.03;
     }
     // Traktion
     const transfer = clamp(this.acc / g, 0, 2) * 0.28;
@@ -2881,15 +2896,16 @@ class Vehicle {
     if (c.tc && Fdrive > Fmax * c.tc) Fdrive = Fmax * c.tc;          // Traktionskontrolle regelt die Kraft an der Haftgrenze
     let F = Fdrive;
     if (Fdrive > Fmax) {
-      this.slip = clamp((Fdrive - Fmax) / Fmax, c.tc ? 0.02 : 0.15, 1); F = Fmax * (0.97 - 0.17 * this.slip);   // durchdrehende Reifen haften schlechter
+      // durchdrehende Reifen haften schlechter; eine Traktionskontrolle hält den Schlupf nahe am Optimum
+      const over = (Fdrive - Fmax) / Fmax;
+      this.slip = clamp(over, c.tc ? 0.02 : 0.15, 1); F = Fmax * (1 - 0.37 * clamp(over, 0, 1));
       this.heat = Math.min(1.1, this.heat + dt * 0.25 * this.slip);
       if (this.locked) this.rpm = Math.min(E.red, this.rpm + dt * 2500 * this.slip);
     } else this.slip = Math.max(0, this.slip - dt * 4);
     this.heat = Math.max(0.2, this.heat - dt * 0.012);
     const Faero = 0.5 * 1.2 * c.cd * c.area * this.v * this.v * AERO_K;
     const Froll = 0.013 * m * g * (this.v > 0.1 ? 1 : 0);
-    const mEff = m * (1.03 + (this.launched && !inp.clutch ? (E.isEV ? 0.00035 : 0.0012) * this.ratio * this.ratio : 0));   // drehende Massen: in kleinen Gängen träger
-    const a = this.launched ? (F - Faero - Froll) / mEff : 0;
+    const a = this.launched ? (F - Faero - Froll) / (m * 1.03) : 0;   // Räder drehen immer mit
     this.acc = a;
     this.v = Math.max(0, this.v + a * dt);
     this.x += this.v * dt;
@@ -4167,7 +4183,7 @@ function carThumbLazy(d, brand) {
   const hit = _thumbCache.get(thumbKey(d, brand)); if (hit) return `src="${hit}"`;
   const id = 'lz' + (++_lazyN); _lazyJobs.set(id, [d, brand]);
   if (!_lazyTimer) _lazyTimer = setTimeout(lazyThumbRun, 30);
-  return `src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-lz="${id}"`;
+  return `src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lz="${id}"`;
 }
 function lazyThumbRun() {
   _lazyTimer = 0; const t0 = performance.now();
@@ -5710,7 +5726,7 @@ function showLevelUp(level, rp) {
 // ---------- Neues Spiel ----------
 function showNewGame(canCancel) {
   openModal(`<h2 class="title">${ico('car', 'big')} AutoTycoon</h2>
-    <p style="margin:4px 4px 10px;line-height:1.45">Gründe deine eigene Autofirma! Du startest mit einer kleinen Garage, ${fmtMoney(40000)} und einem einfachen Kleinwagen.
+    <p style="margin:4px 4px 10px;line-height:1.45">Gründe deine eigene Autofirma! Du startest mit einer kleinen Garage, ${fmtMoney(S && S.money ? S.money : 60000)} und einem einfachen Kleinwagen.
     Entwirf Autos und Motoren, baue die Fabrik aus, mach Werbung, gewinne Drag Races und erforsche neue Technik – bis zum Hypercar.</p>
     <div class="lbl">Firmenname</div>
     <input type="text" id="ng-name" maxlength="22" value="Pixel Motors" style="width:100%">
@@ -6342,7 +6358,7 @@ function engThumbLazy(e) {
   const hit = _engThumb.get(key); if (hit) return `src="${hit}"`;
   const id = 'ez' + (++_engN); _engJobs.set(id, [e, key]);
   if (!_engT) _engT = setTimeout(engThumbRun, 40);
-  return `src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-ez="${id}"`;
+  return `src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-ez="${id}"`;
 }
 function engThumbRun() {
   _engT = 0; const t0 = performance.now();
@@ -9019,7 +9035,7 @@ ACTIONS.logout = () => {
 /** Konto-Chip in der Topbar */
 function accountChipHTML() {
   const u = currentAccount();
-  return `<button class="chip menubtn" data-act="gameMenu" title="Spiel-Menü: Speichern, Export, Ton, Abmelden">${ico('gear')}<span>Menü</span>${u ? `<span class="muted">· ${ico(u.role === 'player' ? 'user' : 'crown')}${esc(u.name)}</span>` : ''}</button>`;
+  return `<button class="chip menubtn" data-act="gameMenu" title="Spiel-Menü: Speichern, Sicherung, Einstellungen">${ico('gear')}<span>Menü</span>${u ? `<span class="muted">· ${ico(u.role === 'player' ? 'user' : 'crown')}${esc(u.name)}</span>` : ''}</button>`;
 }
 
 // =============================================================================
@@ -9217,14 +9233,14 @@ ICONS.menu = ['........', 'kkkkkkkk', 'wwwwwwww', '........', 'kkkkkkkk', 'wwwww
 
 const NAV = [
   { id: 'home',     title: 'Zentrale',     icon: 'home',     tabs: ['home'], desc: 'Übersicht & Ziele' },
-  { id: 'racing',   title: 'Rennen',       icon: 'race',     tabs: ['play', 'race', 'career', 'league'], sub: ['Alle Modi', 'Drag Race', 'Karriere', 'Liga'], sec: 'Spielen', desc: 'Alle Modi, Drag Race, Karriere, Liga' },
+  { id: 'racing',   title: 'Rennen',       icon: 'race',     tabs: ['play', 'race', 'career', 'league'], sub: ['Alle Modi', 'Drag Race', 'Karriere', 'Liga'], sec: 'Spielen', desc: 'Drag, Karriere, Liga' },
   { id: 'cruise',   title: 'Cruisen',      icon: 'car',      tabs: [], act: 'qcruise', sec: 'Spielen', desc: 'Frei fahren mit Verkehr' },
   { id: 'duel',     title: 'Duell-Arena',  icon: 'duel',     tabs: [], act: 'duelOpen', sec: 'Spielen', desc: 'Zufalls-Duell · Best of 3' },
   { id: 'dirt',     title: 'Dirt-Track',   icon: 'fire',     tabs: [], act: 'dirtOpen', sec: 'Spielen', desc: 'Hügel – nicht umkippen!' },
   { id: 'garage',   title: 'Garage',       icon: 'wrench',   tabs: ['design', 'interior', 'engine', 'tuning'], sub: ['Karosserie', 'Innenraum', 'Motor', 'Tuning'], sec: 'Autos', desc: 'Autos bauen & tunen' },
-  { id: 'show',     title: 'Autoshow',     icon: 'star',     tabs: ['show'], sec: 'Autos', desc: 'Ausstellen & Preise holen' },
-  { id: 'salvage',  title: 'Schrottplatz', icon: 'magnet',   tabs: ['salvage'], sec: 'Autos', desc: 'Gebrauchtwagen & Funde' },
-  { id: 'company',  title: 'Firma',        icon: 'factory',  tabs: ['factory', 'models', 'market', 'markets', 'stock'], sub: ['Fabrik', 'Modelle & Preise', 'Verkauf & Werbung', 'Weltmärkte', 'Börse'], sec: 'Firma', desc: 'Fabrik, Preise, Werbung, Börse' },
+  { id: 'show',     title: 'Autoshow',     icon: 'star',     tabs: ['show'], sec: 'Autos', desc: 'Ausstellen & gewinnen' },
+  { id: 'salvage',  title: 'Schrottplatz', icon: 'magnet',   tabs: ['salvage'], sec: 'Autos', desc: 'Gebrauchtwagen' },
+  { id: 'company',  title: 'Firma',        icon: 'factory',  tabs: ['factory', 'models', 'market', 'markets', 'stock'], sub: ['Fabrik', 'Modelle & Preise', 'Verkauf & Werbung', 'Weltmärkte', 'Börse'], sec: 'Firma', desc: 'Fabrik, Werbung, Börse' },
   { id: 'research', title: 'Forschung',    icon: 'research', tabs: ['research'], sec: 'Firma', desc: 'Neue Technik' },
   { id: 'goals',    title: 'Ziele',        icon: 'trophy',   tabs: ['ach'], sec: 'Mehr', desc: 'Aufgaben & Erfolge' },
   { id: 'shop',     title: 'Shop',         icon: 'gem',      tabs: ['shop'], sec: 'Mehr', desc: 'Diamanten & Extras' },
@@ -9307,25 +9323,33 @@ function unlockNotice() {
 
 // ---------- Spiel-Menü ----------
 ACTIONS.gameMenu = () => {
-  const u = currentAccount();
+  const u = currentAccount(), touch = matchMedia('(pointer: coarse)').matches;
+  const days = typeof lastBackupDays === 'function' ? lastBackupDays() : 0, old = days > 7;
   openModal(`<h2 class="title">${ico('gear', 'big')} Spiel-Menü</h2>
-    <div class="mgrid">
-      <button class="btn green" data-act="saveNow">${ico('check')} Jetzt speichern</button>
-      <button class="btn" data-act="exportSave">${ico('box')} Spielstand exportieren</button>
-      <button class="btn" data-act="importSave">${ico('box')} Spielstand importieren</button>
-      <button class="btn" data-act="copySaveCode">${ico('box')} Sicherungs-Code kopieren</button>
-      <button class="btn" data-act="pasteSaveCode">${ico('box')} Code einfügen</button>
-      <button class="btn ${SFX.on ? 'yellow' : 'gray'}" data-act="sfxToggle2">${SFX.on ? 'Ton: AN' : 'Ton: AUS'}</button>
-      <button class="btn" data-act="cinemaNow">${ico('star')} Kino-Modus starten</button>
-      <button class="btn ${cinemaOn() ? 'yellow' : 'gray'}" data-act="cinemaToggle">Kino bei Pause: ${cinemaOn() ? 'AN' : 'AUS'}</button>
+    <div class="gm-top">
+      <button class="btn green" data-act="close">${ico('race')} Weiterspielen</button>
+      <button class="btn" data-act="saveNow">${ico('check')} Speichern</button>
       <button class="btn" data-act="settings">${ico('gear')} Einstellungen</button>
-      <button class="btn orange" data-act="newGame">Neues Spiel</button>
-      ${u ? `<button class="btn red" data-act="logout">${u.guest ? 'Zum Startbildschirm (Konto erstellen)' : 'Abmelden (' + esc(u.name) + ')'}</button>` : ''}
     </div>
-    <div class="hint">Letzte Sicherung: <b>${typeof backupAgeText === 'function' ? backupAgeText() : '?'}</b>${typeof isIOS === 'function' && isIOS() && !isStandalone() ? ' · <span class="warn">iPhone: Spiel zum Home-Bildschirm hinzufügen, sonst löscht Safari nach 7 Tagen ohne Besuch den Spielstand!</span>' : ''}</div>
-    <div class="hint">Automatisch gespeichert wird alle 15 Sekunden – aber nur in diesem Browser. Mit <b>Exportieren</b> bekommst du eine Datei als Sicherung, die du auch auf einem anderen Computer wieder <b>importieren</b> kannst.</div>
-    <div class="hint">Tempo: Leertaste = Pause, Tasten 1 / 2 / 3 = 1x / 2x / 5x.</div>
-    <div class="flex" style="margin-top:8px"><span class="sp"></span><button class="btn gray" data-act="close">Schliessen</button></div>
+    <div class="gm-sec">
+      <div class="gm-h">Spielstand sichern <span class="gm-age${old ? ' warn' : ''}">letzte Sicherung: ${typeof backupAgeText === 'function' ? backupAgeText() : '?'}</span></div>
+      <div class="gm-row">
+        <button class="btn sm${old ? ' yellow' : ''}" data-act="exportSave">${ico('box')} Als Datei sichern</button>
+        <button class="btn sm" data-act="importSave">Datei laden</button>
+        <button class="btn sm" data-act="copySaveCode">Code kopieren</button>
+        <button class="btn sm" data-act="pasteSaveCode">Code einfügen</button>
+      </div>
+      <div class="hint" style="margin:4px 0 0">Gespeichert wird automatisch – aber nur in diesem Browser. Mit Datei oder Code nimmst du den Spielstand auf ein anderes Gerät mit.${typeof isIOS === 'function' && isIOS() && !isStandalone() ? ' <span class="warn">iPhone: Spiel zum Home-Bildschirm hinzufügen, sonst löscht Safari den Spielstand nach 7 Tagen ohne Besuch.</span>' : ''}</div>
+    </div>
+    <div class="gm-sec">
+      <div class="gm-h">Extras</div>
+      <div class="gm-row"><button class="btn sm" data-act="cinemaNow">${ico('star')} Kino-Modus</button></div>
+      ${touch ? '' : '<div class="hint" style="margin:4px 0 0">Tempo: Leertaste = Pause, 1 / 2 / 3 = 1x / 2x / 5x.</div>'}
+    </div>
+    <div class="gm-danger">
+      <button class="btn sm gm-out" data-act="newGame">Neues Spiel</button>
+      ${u ? `<button class="btn sm gm-out" data-act="logout">${u.guest ? 'Zum Startbildschirm' : 'Abmelden (' + esc(u.name) + ')'}</button>` : ''}
+    </div>
     <input type="file" id="imp-file" accept=".json,application/json" style="display:none">`, true);
   const f = $('#imp-file');
   if (f) f.addEventListener('change', () => { if (f.files && f.files[0]) importSaveFile(f.files[0]); });
@@ -9862,7 +9886,7 @@ function preloadRace(R) {
 }
 function drawLoading(R, f) {
   const cv = $('#racecv'); if (!cv) return;
-  const ctx = hdCtx(cv, SET.gfx !== 'low' ? 3 : 2); R.q = cv._hd;
+  const ctx = hdCtx(cv, gfxScale()); R.q = cv._hd;
   ctx.drawImage(_raceBG.sky, 0, 0); ctx.drawImage(_raceBG.skyline, 0, 10);
   ctx.fillStyle = 'rgba(7,8,15,0.72)'; ctx.fillRect(0, 0, RW_, RH_);
   cxText(ctx, _raceBG.T.name.toUpperCase(), RW_ / 2, 62, '#ffcd75', 3, 'c', '#000');
@@ -9876,7 +9900,7 @@ function raceCarArgs(R, who, angle, braking) {
   const d = who === 'p' ? R.cfg.player.design : R.cfg.opp.design;
   const eng = who === 'p' ? R.cfg.player.engine : R.cfg.opp.engine;
   const night = !!(_raceBG && (_raceBG.T.night || _raceBG.T.lights)) || !!(R.cruise && R.inTunnel);
-  return [d, { angle, brake: braking, lights: night, exh: eng.exh, brand: who === 'p' ? (R.cfg.player.brand || S.company) : R.cfg.opp.brand, sc: R.q || (SET.gfx !== 'low' ? 3 : 2) }];
+  return [d, { angle, brake: braking, lights: night, exh: eng.exh, brand: who === 'p' ? (R.cfg.player.brand || S.company) : R.cfg.opp.brand, sc: R.q || gfxScale() }];
 }
 
 // ---------- Pedale (echte Alu-Pedale mit Gummistreifen) + Seite der Schaltknöpfe ----------
@@ -10179,7 +10203,7 @@ function emitSmoke(who, amount, black) {
 // ---------- Zeichnen ----------
 function drawRace() {
   const R = RACE, cv = $('#racecv'); if (!cv) return;
-  const ctx = hdCtx(cv, SET.gfx !== 'low' ? 3 : 2); R.q = cv._hd;   // Autos werden in genau dieser Dichte gezeichnet (scharf, nichts geht verloren)
+  const ctx = hdCtx(cv, gfxScale()); R.q = cv._hd;   // Autos werden in genau dieser Dichte gezeichnet (scharf, nichts geht verloren)
   const pv = R.pv, ov = R.ov;
   // Cruise-Zoom: mehr Strasse sichtbar (Szene wird verkleinert, Cockpit bleibt gleich)
   const z = R.cruise ? (R.zoom || 1) : 1;
@@ -13167,10 +13191,14 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 27;
+const NEWS_VER = 28;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Start wie in echt', 'Starke Autos waren am Start zu langsam: Die Physik hat die drehenden Motorteile auch dann abgezogen, wenn die Reifen schon am Limit waren. Das ist korrigiert, dazu regelt die Traktionskontrolle feiner und der E-Antrieb verliert weniger Kraft. Mit voller Forschung im Vergleich zu echten Autos: Mittelmotor-V8 mit 500 PS 3,3 s auf 100 (echt 3,5), E-Limousine mit 3 Motoren und 1000 PS 2,3 s (echt 2,1–2,4), Viertelmeile meist auf 1–5 % genau. Die Forschung „Drag-Radials“ gibt ihren Grip jetzt nur noch mit Drag-Reifen. Die Arena-Autos sind wieder gleich schnell.')}
+    ${li('Grafik passt sich an', 'Einstellungen → Grafik: Auto (Standard), Hoch, Mittel, Niedrig. Auto schaltet bei Rucklern eine Stufe runter und nach längerer flüssiger Zeit wieder hoch.')}
+    ${li('Aufgeräumtes Spiel-Menü', 'Oben Weiterspielen, Speichern, Einstellungen. Darunter die Sicherung als eigener Block, ganz unten getrennt Neues Spiel und Abmelden. Ton und Kino-Schalter gibt es nur noch in den Einstellungen.')}
+    ${li('Vier Autos nach Foto', 'Kleinwagen-Dreitürer, Mittelmotor-Sportwagen, Hypercar „Klinge“ und der 80er-Keil sind an echten Seitenfotos nachgemessen: Frontscheibe, Haube, Heck und Lufteinlässe sitzen jetzt richtig.')}
     ${li('Alle Grundmodelle neu', 'Die 22 Grund-Karosserien (Hatch, City-Floh, Limousine, Kombi, Van, SUV, Geländewagen, SUV-Coupé, Coupé, Fastback, Roadster, Keil, Mittelmotor, Gran Turismo, beide Hypercars, Le-Mans-Prototyp, Muscle-Car, Kei-Car, Rallye-Kompakt, 90er-Van) sind neu gezeichnet – mit echten Massen und Proportionen nach realen Vorbildern, über Seitenfotos abgeglichen. Keine Spielzeug-Kästen mehr.')}
     ${li('Offline spielen', 'Nach einem Besuch mit Internet läuft das Spiel jetzt komplett offline – auch als App auf dem Home-Bildschirm (mit eigenem App-Symbol). Updates kommen automatisch, sobald wieder Internet da ist.')}
     ${li('Realistisches Schalten', 'Beim Hochschalten fällt die Drehzahl so schnell wie bei einem echten Motor (grosse Motoren langsamer), beim Einkuppeln gibt es einen Schaltruck. Runterschalten dreht mit Zwischengas hoch – und wenn der kleinere Gang den Motor überdrehen würde, verweigert das Getriebe (Motorschutz).')}
@@ -13255,17 +13283,31 @@ function newsMaybe() {
   S.newsSeen = NEWS_VER; setTimeout(() => openModal(newsHTML(), true), 900);
 }
 
-// ---------- Grafik passt sich an: ruckelt es, wird automatisch auf „Niedrig“ gestellt ----------
-function perfTrack(R, now) {
-  if (SET.gfxManual || SET.gfx === 'low' || document.hidden || R.manual) return;
-  const P = R.perf || (R.perf = { last: now, acc: 0, n: 0, t0: now });
-  const d = now - P.last; P.last = now;
-  if (d > 0 && d < 250) { P.acc += d; P.n++; }
-  if (now - P.t0 > 6000) {
-    if (P.n > 30 && P.acc / P.n > 25) { SET.gfx = 'low'; saveSettings(); raceMsg('GRAFIK AUTOMATISCH AUF NIEDRIG', '#94b0c2', 2.2); }
-    P.t0 = now; P.acc = 0; P.n = 0;
-  }
+// ---------- Grafik passt sich an (Auto): Stufe runter bei Rucklern, wieder hoch, wenn es lange flüssig läuft ----------
+const GFX_MON = { last: 0, acc: 0, n: 0, t0: 0, good: 0, cool: 0, fails: {} };
+/** Stufe setzen und die Renn-Leinwand in der neuen Dichte neu anlegen */
+function gfxSet(level) {
+  SET.gfx = GFX_LEVELS.includes(level) ? level : 'high'; saveSettings();
+  const cv = document.getElementById('racecv');
+  if (cv && cv._hd && cv._hd !== gfxScale()) { cv.width = cv._lw; cv.height = cv._lh; delete cv._hd; }
 }
+/** Bildzeiten messen (Rennen, Cruisen, Dirt). Nur im Auto-Modus und nur, wenn das Spiel sichtbar ist. */
+function gfxFrame(now, manual) {
+  const M = GFX_MON;
+  if (SET.gfxMode !== 'auto' || document.hidden || manual) { M.last = 0; return; }
+  const d = M.last ? now - M.last : 0; M.last = now;
+  if (!(d > 0 && d < 200)) { M.acc = 0; M.n = 0; M.t0 = now; return; }       // Pause oder Tab-Wechsel: neu messen
+  M.acc += d; M.n++;
+  if (now - M.t0 < 4000 || M.n < 60) return;
+  const avg = M.acc / M.n, i = GFX_LEVELS.indexOf(SET.gfx);
+  M.acc = 0; M.n = 0; M.t0 = now;
+  if (avg > 24 && i > 0) {                                                       // unter ~42 Bildern pro Sekunde: eine Stufe runter
+    M.fails[SET.gfx] = (M.fails[SET.gfx] || 0) + 1; gfxSet(GFX_LEVELS[i - 1]); M.good = 0; M.cool = now;
+  } else if (avg < 17.5 && i < 2 && now - M.cool > 30000 && (M.fails[GFX_LEVELS[i + 1]] || 0) < 2) {
+    if (++M.good >= 3) { gfxSet(GFX_LEVELS[i + 1]); M.good = 0; }           // 12 s am Stück flüssig: eine Stufe hoch
+  } else M.good = 0;
+}
+function perfTrack(R, now) { gfxFrame(now, R.manual); }
 
 // ---------- Soundtest in den Einstellungen: Motor anhören (Leerlauf, Gasstoss, Knallen, zweiter Stoss) ----------
 let _sndTest = null, _sndInd = 'none';
@@ -13583,7 +13625,7 @@ function dirtAudioStop() { const D = DIRT; if (!D || !D.snd) return; try { D.snd
 // ---------- Zeichnen ----------
 function dirtDraw() {
   const D = DIRT, cv = $('#racecv'); if (!cv) return;
-  const ctx = hdCtx(cv, SET.gfx === 'low' ? 2 : 3), T = D.T, P = DIRT_PPM, W0 = 320, H0 = 180;
+  const ctx = hdCtx(cv, gfxScale()), T = D.T, P = DIRT_PPM, W0 = 320, H0 = 180;
   const sh = D.shake > 0 && SET.shake ? (Math.random() - 0.5) * D.shake * 2 : 0;
   const camX = D.x + 3.2 + clamp(D.vx * 0.12, -1, 3), camY = D.y * 0.6 + dirtH(T, camX) * 0.4 + 1.2;
   const SX = x => (x - camX) * P + 135 + sh, SY = y => 112 - (y - camY) * P;
@@ -13671,7 +13713,7 @@ function dirtLoop(now) {
   const D = DIRT; if (!D) return;
   const dt = clamp((now - D.last) / 1000, 0, 0.05); D.last = now;
   for (let i = 0; i < 4; i++) dirtStep(dt / 4);
-  dirtDraw(); dirtAudioUpdate();
+  dirtDraw(); dirtAudioUpdate(); gfxFrame(now, D.manual);
   if (D.over && D.overT > 1.4 && !D.resultShown) dirtResult();
   D.raf = requestAnimationFrame(dirtLoop);
 }
@@ -13729,13 +13771,13 @@ const ARENA_CARS = [
   { id: 'hybrid', name: 'Hybrid-GT', tag: 'Hybrid · Allrad', good: 'Start, 1/8 Meile', dtime: 1.02,
     design: oppDesign('super', 'fordgt', '#f4f4f4', '#3b5dc9', { stripe: 'racing', rim: 'dishmesh', tire: 6, tireType: 'radial', spoiler: 'gt', number: 40, numStyle: 'circle' }), engine: oppEngine('hybrid', 2.158, 'none', 'alu', 7) },
   { id: 'kreisel', name: 'Kreisel-Rakete', tag: 'Wankel · Heck · leicht', good: 'Drehzahl, 1/2 Meile', dtime: 1.0,
-    design: oppDesign('sport', 'rx7', '#5d275d', '#73eff7', { sticker: 'fade', rim: 'star', rimColor: '#73eff7', tire: 6, tireType: 'radial', spoiler: 'gt', ride: -3 }), engine: oppEngine('rotary', 1.885, 'turbo', 'alu', 6) },
-  { id: 'kobra', name: 'Twin-Turbo Kobra', tag: 'Reihen-6 · Heck', good: 'Topspeed, 1/2 Meile', dtime: 1.0,
-    design: oppDesign('sport', 'supra', '#ef7d57', '#1a1c2c', { sticker: 'diagonal', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'radial', spoiler: 'gt', lip: 'splitter', ride: -3 }), engine: oppEngine('i6', 2.561, 'twin', 'alu', 6) },
+    design: oppDesign('sport', 'rx7', '#5d275d', '#73eff7', { sticker: 'fade', rim: 'star', rimColor: '#73eff7', tire: 6, tireType: 'radial', spoiler: 'gt', ride: -3 }), engine: oppEngine('rotary', 1.737, 'turbo', 'alu', 6) },
+  { id: 'kobra', name: 'Turbo-Kobra', tag: 'Reihen-6 · Heck', good: 'Topspeed, 1/2 Meile', dtime: 1.0,
+    design: oppDesign('sport', 'supra', '#ef7d57', '#1a1c2c', { sticker: 'diagonal', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'radial', spoiler: 'gt', lip: 'splitter', ride: -3 }), engine: oppEngine('i6', 2.506, 'turbo', 'alu', 6) },
   { id: 'bigblock', name: 'Big Block', tag: 'V8 · Heck', good: 'Topspeed, Sound', dtime: 0.99,
-    design: oppDesign('sport', 'muscle60', '#d82838', '#f4f4f4', { stripe: 'racing', rim: 'dishmesh', rimColor: '#c8ccd4', tire: 6, tireType: 'radial', ride: -2 }), engine: oppEngine('v8', 4.943, 'none', 'alu', 5) },
+    design: oppDesign('sport', 'muscle60', '#d82838', '#f4f4f4', { stripe: 'racing', rim: 'dishmesh', rimColor: '#c8ccd4', tire: 6, tireType: 'radial', ride: -2 }), engine: oppEngine('v8', 4.043, 'none', 'alu', 5) },
   { id: 'volt', name: 'Volt-Limo', tag: 'Elektro · Heck · 2 Motoren', good: 'Bester Topspeed, kein Schalten', dtime: 0.97,
-    design: oppDesign('family', 'e30', '#73eff7', '#1a1c2c', { stripe: 'racing', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'radial', lip: 'splitter', ride: -2, glow: '#73eff7' }), engine: Object.assign(oppEngine('ev', 52.847, 'none', 'steel', 6, 'none', 2, 'xlong'), { evAxle: 'rear' }) }   // E-Physik 2026-12: zwei Heckmotoren, lange Übersetzung
+    design: oppDesign('family', 'e30', '#73eff7', '#1a1c2c', { stripe: 'racing', rim: 'forged', rimColor: '#1a1c2c', tire: 6, tireType: 'radial', lip: 'splitter', ride: -2, glow: '#73eff7' }), engine: Object.assign(oppEngine('ev', 48.958, 'none', 'steel', 6, 'none', 2, 'xlong'), { evAxle: 'rear' }) }   // E-Physik 2026-12: zwei Heckmotoren, lange Übersetzung
 ];
 const arenaCar = id => ARENA_CARS.find(a => a.id === id) || ARENA_CARS[0];
 const _arenaStat = {};
@@ -15343,6 +15385,12 @@ function showPanelHTML() {
 // ---------- Einstellungen (gelten für alle Konten in diesem Browser) ----------
 const SET_KEY = 'at_settings';
 const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { s = {}; } return Object.assign({ shake: true, ui: 100, startSpeed: 1, music: true, musicVol: 0.5, gfx: 'high' }, s); })();
+// Grafik: Modus (auto/high/mid/low) und die gerade wirksame Stufe (high/mid/low)
+const GFX_LEVELS = ['low', 'mid', 'high'], GFX_NAMES = { auto: 'Auto', high: 'Hoch', mid: 'Mittel', low: 'Niedrig' };
+if (!SET.gfxMode) SET.gfxMode = SET.gfxManual ? SET.gfx : 'auto';
+if (!GFX_LEVELS.includes(SET.gfx)) SET.gfx = 'high';
+/** Pixeldichte der Renn-Leinwand: Hoch = 3-fach, Mittel/Niedrig = 2-fach (spart über die Hälfte der Pixel) */
+const gfxScale = () => SET.gfx === 'high' ? 3 : 2;
 function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* egal */ } }
 function applySettings() { document.body.style.zoom = SET.ui === 100 ? '' : String(SET.ui / 100); document.body.classList.add('real'); }
 const raceMuted = () => { try { return localStorage.getItem('at_mute') === '1'; } catch (e) { return false; } };
@@ -15355,7 +15403,7 @@ function settingsHTML(inGame) {
     ${row('Soundeffekte', 'Klicks, Kasse, Level-Aufstieg', tog('setSfx', SFX.on))}
     ${row('Musik', 'Eigene Pixel-Musik: ruhig im Menü, treibend beim Cruisen, spannend im Rennen', tog('setMusic', SET.music !== false))}
     ${row('Musik-Lautstärke', '', opt('setMusicVol', SET.musicVol, [[0.25, 'Leise'], [0.5, 'Mittel'], [0.75, 'Laut'], [1, 'Voll']]))}
-    ${row('Grafik', 'Niedrig: weniger Rauch, keine Spiegelungen und Licht-Effekte – für ältere Handys', opt('setGfx', SET.gfx, [['high', 'Hoch'], ['low', 'Niedrig']]))}
+    ${row('Grafik', SET.gfxMode === 'auto' ? `Passt sich deinem Gerät an, damit es flüssig läuft – gerade: <b>${GFX_NAMES[SET.gfx]}</b>` : 'Mittel: etwas weniger scharf. Niedrig: zusätzlich weniger Rauch, keine Spiegelungen und Licht-Effekte', opt('setGfx', SET.gfxMode, [['auto', 'Auto'], ['high', 'Hoch'], ['mid', 'Mittel'], ['low', 'Niedrig']]))}
     ${row('Motorsound im Rennen', 'Motor, Turbo, NOS und Hupe beim Fahren', tog('setRaceSnd', !raceMuted()))}
     ${typeof soundTestHTML === 'function' ? soundTestHTML() : ''}
     ${row('Schaltknöpfe', 'Wo + (hochschalten) im Rennen liegt. Links (Standard) oder rechts', opt('setShiftSide', SET.shiftPlus || 'left', [['left', '+ links'], ['right', '+ rechts']]))}
@@ -15372,7 +15420,7 @@ ACTIONS.setSfx = () => { SFX.on = !SFX.on; try { localStorage.setItem('at_sfx', 
 ACTIONS.setRaceSnd = () => { try { localStorage.setItem('at_mute', raceMuted() ? '0' : '1'); } catch (e) { /* egal */ } _setRefresh(); };
 ACTIONS.setMusic = () => { SET.music = SET.music === false; saveSettings(); _setRefresh(); };
 ACTIONS.setMusicVol = d => { SET.musicVol = +d.v; saveSettings(); _setRefresh(); };
-ACTIONS.setGfx = d => { SET.gfx = d.v === 'low' ? 'low' : 'high'; SET.gfxManual = true; saveSettings(); _setRefresh(); };
+ACTIONS.setGfx = d => { const m = GFX_NAMES[d.v] ? d.v : 'auto'; SET.gfxMode = m; SET.gfxManual = m !== 'auto'; if (m !== 'auto') gfxSet(m); else saveSettings(); _setRefresh(); };
 ACTIONS.setShiftSide = d => { SET.shiftPlus = d.v === 'right' ? 'right' : 'left'; saveSettings(); const c = $('#race .rctl'); if (c) c.classList.toggle('pl', SET.shiftPlus !== 'right'); _setRefresh(); };
 ACTIONS.setPrep = () => { SET.skipPrep = !SET.skipPrep; saveSettings(); _setRefresh(); };
 ACTIONS.setShake = () => { SET.shake = !SET.shake; saveSettings(); _setRefresh(); };
@@ -16181,23 +16229,11 @@ window.addEventListener('resize', () => setTimeout(setChrome, 50));
   };
 }
 
-// ---------- 16) Handy: Vibration (wo das Gerät es kann), automatische Grafikstufe bei Rucklern ----------
+// ---------- 16) Handy: Vibration (wo das Gerät es kann) ----------
 const buzz = p => { try { if (navigator.vibrate && SET.vibe !== false) navigator.vibrate(p); } catch (e) { /* egal */ } };
 { const _rs = raceShift; raceShift = function (dir) { const R = RACE, g0 = R && R.pv.gear; const r = _rs(dir); if (R && R.pv.gear !== g0) buzz(R.pv.lastShift === 'perfect' ? [8, 30, 8] : 10); return r; }; }
 { const _rn = raceNos; raceNos = function () { const R = RACE, had = R && R.pv.nosT > 0; const r = _rn(); if (R && !had && R.pv.nosT > 0) buzz([20, 20, 40]); return r; }; }
 { const _rm = raceMsg; raceMsg = function (txt, col, dur) { _rm(txt, col, dur); if (/START|FRÜHSTART|MOTORSCHADEN|SCHALLMAUER/i.test(String(txt))) buzz(/FRÜH|SCHADEN/.test(txt) ? [40, 40, 40] : 25); }; }
-{
-  const _dr = drawRace; let acc = 0, n = 0, last = 0;
-  drawRace = function () {
-    const now = performance.now();
-    if (RACE && !RACE.manual && last && now - last < 200 && !document.hidden) {
-      acc += now - last; n++;
-      if (n >= 300) { const avg = acc / n; acc = 0; n = 0;
-        if (avg > 27 && SET.gfx !== 'low' && !SET.gfxManual) { SET.gfx = 'low'; saveSettings(); toast(`${ico('check')} Grafik automatisch auf <b>Niedrig</b> gestellt, damit es flüssig läuft (änderbar in den Einstellungen).`, 'good', 5000); } }
-    } else { acc = 0; n = 0; }
-    last = now; _dr();
-  };
-}
 
 // ---------- 17) Preise ×1,5 auch für später definierte Geldwerte ----------
 for (const K of Object.values(MARKETS)) { K.open = Math.round(K.open * ECON_K); K.month = Math.round(K.month * ECON_K); }
@@ -16705,7 +16741,7 @@ function ghostHolo(g, sc) {
 }
 drawGhost = function (ctx, W) {
   const R = RACE, g = R.ghost; if (!g) return;
-  const x = ghostX(R), sc = R.q || (SET.gfx !== 'low' ? 3 : 2), H = ghostHolo(g, sc), s = H.s;
+  const x = ghostX(R), sc = R.q || gfxScale(), H = ghostHolo(g, sc), s = H.s;
   const frontX = W(x), x0 = frontX - (s.ox + s.L), y0 = LANE_NEAR - s.gy;
   if (x0 > RW_ + 10 || x0 + s.W < -10) return;
   ctx.save(); ctx.globalAlpha = 0.42 + Math.sin(R.t * 9) * 0.05; ctx.drawImage(H.cv, x0, y0, s.W, s.H);

@@ -381,7 +381,7 @@ function ghostHolo(g, sc) {
 }
 drawGhost = function (ctx, W) {
   const R = RACE, g = R.ghost; if (!g) return;
-  const x = ghostX(R), sc = R.q || (SET.gfx !== 'low' ? 3 : 2), H = ghostHolo(g, sc), s = H.s;
+  const x = ghostX(R), sc = R.q || gfxScale(), H = ghostHolo(g, sc), s = H.s;
   const frontX = W(x), x0 = frontX - (s.ox + s.L), y0 = LANE_NEAR - s.gy;
   if (x0 > RW_ + 10 || x0 + s.W < -10) return;
   ctx.save(); ctx.globalAlpha = 0.42 + Math.sin(R.t * 9) * 0.05; ctx.drawImage(H.cv, x0, y0, s.W, s.H);

@@ -10,14 +10,14 @@ ICONS.menu = ['........', 'kkkkkkkk', 'wwwwwwww', '........', 'kkkkkkkk', 'wwwww
 
 const NAV = [
   { id: 'home',     title: 'Zentrale',     icon: 'home',     tabs: ['home'], desc: 'Übersicht & Ziele' },
-  { id: 'racing',   title: 'Rennen',       icon: 'race',     tabs: ['play', 'race', 'career', 'league'], sub: ['Alle Modi', 'Drag Race', 'Karriere', 'Liga'], sec: 'Spielen', desc: 'Alle Modi, Drag Race, Karriere, Liga' },
+  { id: 'racing',   title: 'Rennen',       icon: 'race',     tabs: ['play', 'race', 'career', 'league'], sub: ['Alle Modi', 'Drag Race', 'Karriere', 'Liga'], sec: 'Spielen', desc: 'Drag, Karriere, Liga' },
   { id: 'cruise',   title: 'Cruisen',      icon: 'car',      tabs: [], act: 'qcruise', sec: 'Spielen', desc: 'Frei fahren mit Verkehr' },
   { id: 'duel',     title: 'Duell-Arena',  icon: 'duel',     tabs: [], act: 'duelOpen', sec: 'Spielen', desc: 'Zufalls-Duell · Best of 3' },
   { id: 'dirt',     title: 'Dirt-Track',   icon: 'fire',     tabs: [], act: 'dirtOpen', sec: 'Spielen', desc: 'Hügel – nicht umkippen!' },
   { id: 'garage',   title: 'Garage',       icon: 'wrench',   tabs: ['design', 'interior', 'engine', 'tuning'], sub: ['Karosserie', 'Innenraum', 'Motor', 'Tuning'], sec: 'Autos', desc: 'Autos bauen & tunen' },
-  { id: 'show',     title: 'Autoshow',     icon: 'star',     tabs: ['show'], sec: 'Autos', desc: 'Ausstellen & Preise holen' },
-  { id: 'salvage',  title: 'Schrottplatz', icon: 'magnet',   tabs: ['salvage'], sec: 'Autos', desc: 'Gebrauchtwagen & Funde' },
-  { id: 'company',  title: 'Firma',        icon: 'factory',  tabs: ['factory', 'models', 'market', 'markets', 'stock'], sub: ['Fabrik', 'Modelle & Preise', 'Verkauf & Werbung', 'Weltmärkte', 'Börse'], sec: 'Firma', desc: 'Fabrik, Preise, Werbung, Börse' },
+  { id: 'show',     title: 'Autoshow',     icon: 'star',     tabs: ['show'], sec: 'Autos', desc: 'Ausstellen & gewinnen' },
+  { id: 'salvage',  title: 'Schrottplatz', icon: 'magnet',   tabs: ['salvage'], sec: 'Autos', desc: 'Gebrauchtwagen' },
+  { id: 'company',  title: 'Firma',        icon: 'factory',  tabs: ['factory', 'models', 'market', 'markets', 'stock'], sub: ['Fabrik', 'Modelle & Preise', 'Verkauf & Werbung', 'Weltmärkte', 'Börse'], sec: 'Firma', desc: 'Fabrik, Werbung, Börse' },
   { id: 'research', title: 'Forschung',    icon: 'research', tabs: ['research'], sec: 'Firma', desc: 'Neue Technik' },
   { id: 'goals',    title: 'Ziele',        icon: 'trophy',   tabs: ['ach'], sec: 'Mehr', desc: 'Aufgaben & Erfolge' },
   { id: 'shop',     title: 'Shop',         icon: 'gem',      tabs: ['shop'], sec: 'Mehr', desc: 'Diamanten & Extras' },
@@ -100,25 +100,33 @@ function unlockNotice() {
 
 // ---------- Spiel-Menü ----------
 ACTIONS.gameMenu = () => {
-  const u = currentAccount();
+  const u = currentAccount(), touch = matchMedia('(pointer: coarse)').matches;
+  const days = typeof lastBackupDays === 'function' ? lastBackupDays() : 0, old = days > 7;
   openModal(`<h2 class="title">${ico('gear', 'big')} Spiel-Menü</h2>
-    <div class="mgrid">
-      <button class="btn green" data-act="saveNow">${ico('check')} Jetzt speichern</button>
-      <button class="btn" data-act="exportSave">${ico('box')} Spielstand exportieren</button>
-      <button class="btn" data-act="importSave">${ico('box')} Spielstand importieren</button>
-      <button class="btn" data-act="copySaveCode">${ico('box')} Sicherungs-Code kopieren</button>
-      <button class="btn" data-act="pasteSaveCode">${ico('box')} Code einfügen</button>
-      <button class="btn ${SFX.on ? 'yellow' : 'gray'}" data-act="sfxToggle2">${SFX.on ? 'Ton: AN' : 'Ton: AUS'}</button>
-      <button class="btn" data-act="cinemaNow">${ico('star')} Kino-Modus starten</button>
-      <button class="btn ${cinemaOn() ? 'yellow' : 'gray'}" data-act="cinemaToggle">Kino bei Pause: ${cinemaOn() ? 'AN' : 'AUS'}</button>
+    <div class="gm-top">
+      <button class="btn green" data-act="close">${ico('race')} Weiterspielen</button>
+      <button class="btn" data-act="saveNow">${ico('check')} Speichern</button>
       <button class="btn" data-act="settings">${ico('gear')} Einstellungen</button>
-      <button class="btn orange" data-act="newGame">Neues Spiel</button>
-      ${u ? `<button class="btn red" data-act="logout">${u.guest ? 'Zum Startbildschirm (Konto erstellen)' : 'Abmelden (' + esc(u.name) + ')'}</button>` : ''}
     </div>
-    <div class="hint">Letzte Sicherung: <b>${typeof backupAgeText === 'function' ? backupAgeText() : '?'}</b>${typeof isIOS === 'function' && isIOS() && !isStandalone() ? ' · <span class="warn">iPhone: Spiel zum Home-Bildschirm hinzufügen, sonst löscht Safari nach 7 Tagen ohne Besuch den Spielstand!</span>' : ''}</div>
-    <div class="hint">Automatisch gespeichert wird alle 15 Sekunden – aber nur in diesem Browser. Mit <b>Exportieren</b> bekommst du eine Datei als Sicherung, die du auch auf einem anderen Computer wieder <b>importieren</b> kannst.</div>
-    <div class="hint">Tempo: Leertaste = Pause, Tasten 1 / 2 / 3 = 1x / 2x / 5x.</div>
-    <div class="flex" style="margin-top:8px"><span class="sp"></span><button class="btn gray" data-act="close">Schliessen</button></div>
+    <div class="gm-sec">
+      <div class="gm-h">Spielstand sichern <span class="gm-age${old ? ' warn' : ''}">letzte Sicherung: ${typeof backupAgeText === 'function' ? backupAgeText() : '?'}</span></div>
+      <div class="gm-row">
+        <button class="btn sm${old ? ' yellow' : ''}" data-act="exportSave">${ico('box')} Als Datei sichern</button>
+        <button class="btn sm" data-act="importSave">Datei laden</button>
+        <button class="btn sm" data-act="copySaveCode">Code kopieren</button>
+        <button class="btn sm" data-act="pasteSaveCode">Code einfügen</button>
+      </div>
+      <div class="hint" style="margin:4px 0 0">Gespeichert wird automatisch – aber nur in diesem Browser. Mit Datei oder Code nimmst du den Spielstand auf ein anderes Gerät mit.${typeof isIOS === 'function' && isIOS() && !isStandalone() ? ' <span class="warn">iPhone: Spiel zum Home-Bildschirm hinzufügen, sonst löscht Safari den Spielstand nach 7 Tagen ohne Besuch.</span>' : ''}</div>
+    </div>
+    <div class="gm-sec">
+      <div class="gm-h">Extras</div>
+      <div class="gm-row"><button class="btn sm" data-act="cinemaNow">${ico('star')} Kino-Modus</button></div>
+      ${touch ? '' : '<div class="hint" style="margin:4px 0 0">Tempo: Leertaste = Pause, 1 / 2 / 3 = 1x / 2x / 5x.</div>'}
+    </div>
+    <div class="gm-danger">
+      <button class="btn sm gm-out" data-act="newGame">Neues Spiel</button>
+      ${u ? `<button class="btn sm gm-out" data-act="logout">${u.guest ? 'Zum Startbildschirm' : 'Abmelden (' + esc(u.name) + ')'}</button>` : ''}
+    </div>
     <input type="file" id="imp-file" accept=".json,application/json" style="display:none">`, true);
   const f = $('#imp-file');
   if (f) f.addEventListener('change', () => { if (f.files && f.files[0]) importSaveFile(f.files[0]); });

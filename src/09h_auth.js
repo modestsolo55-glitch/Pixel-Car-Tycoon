@@ -126,7 +126,7 @@ ACTIONS.logout = () => {
 /** Konto-Chip in der Topbar */
 function accountChipHTML() {
   const u = currentAccount();
-  return `<button class="chip menubtn" data-act="gameMenu" title="Spiel-Menü: Speichern, Export, Ton, Abmelden">${ico('gear')}<span>Menü</span>${u ? `<span class="muted">· ${ico(u.role === 'player' ? 'user' : 'crown')}${esc(u.name)}</span>` : ''}</button>`;
+  return `<button class="chip menubtn" data-act="gameMenu" title="Spiel-Menü: Speichern, Sicherung, Einstellungen">${ico('gear')}<span>Menü</span>${u ? `<span class="muted">· ${ico(u.role === 'player' ? 'user' : 'crown')}${esc(u.name)}</span>` : ''}</button>`;
 }
 
 // =============================================================================

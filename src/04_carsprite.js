@@ -1185,7 +1185,7 @@ function carThumbLazy(d, brand) {
   const hit = _thumbCache.get(thumbKey(d, brand)); if (hit) return `src="${hit}"`;
   const id = 'lz' + (++_lazyN); _lazyJobs.set(id, [d, brand]);
   if (!_lazyTimer) _lazyTimer = setTimeout(lazyThumbRun, 30);
-  return `src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-lz="${id}"`;
+  return `src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lz="${id}"`;
 }
 function lazyThumbRun() {
   _lazyTimer = 0; const t0 = performance.now();
