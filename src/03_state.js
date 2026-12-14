@@ -238,7 +238,7 @@ class Vehicle {
     const c = this.c;
     this.v = 0; this.x = 0; this.t = 0; this.gear = 1; this.rpm = c.E.isEV ? 0 : c.E.idle; this.shiftT = 0; this.slip = 0;
     this.nosT = 0; this.nosUsed = false; this.bonusT = 0; this.launched = false; this.locked = false; this.acc = 0;
-    this.heat = 0.35; this.limiterT = 0; this.wheelAng = 0; this.spin = 0; this.lastShift = ''; this.boost = 0;
+    this.heat = 0.35; this.limiterT = 0; this.cut = false; this.limHit = false; this.wheelAng = 0; this.spin = 0; this.lastShift = ''; this.boost = 0;
   }
   get ratio() { return this.c.E.ratios[this.gear - 1] * this.c.E.final; }
   rpmFromV() { return this.v / RW * this.ratio * 30 / Math.PI; }
@@ -256,10 +256,10 @@ class Vehicle {
     this.gear++; this.shiftT = E.shiftTime * (q === 'perfect' ? 0.6 : q === 'late' ? 1.6 : 1);
     this.boost *= 0.8;                                             // Schubumluftventil: etwas Ladedruck geht beim Schalten verloren
     if (q === 'perfect') this.bonusT = 1.2;
-    this.limiterT = 0; this.lastShift = q;
+    this.limiterT = 0; this.cut = false; this.limHit = false; this.lastShift = q;
     return q;
   }
-  shiftDown() { if (this.gear > 1 && this.shiftT <= 0) { this.gear--; this.shiftT = this.c.E.shiftTime; return true; } return false; }
+  shiftDown() { if (this.gear > 1 && this.shiftT <= 0) { this.gear--; this.shiftT = this.c.E.shiftTime; this.cut = false; this.limHit = false; this.limiterT = 0; return true; } return false; }
   /** Ein Physikschritt. inp = { thr: 0..1, clutch: bool, burnout: bool } */
   step(dt, inp) {
     const c = this.c, E = c.E, g = 9.81, m = c.mass;
@@ -296,13 +296,18 @@ class Vehicle {
         eRpm = Math.max(rpmV, E.idle * 0.95, eRpm - dt * (1800 + 9000 * (1 - thr)));
         if (eRpm - rpmV < 120) this.locked = true;
       } else { this.locked = true; eRpm = Math.max(rpmV, E.isEV ? 0 : E.idle * 0.95); }
-      if (eRpm >= E.red) { this.limiterT += dt; eRpm = E.red; } else this.limiterT = 0;
+      // Begrenzer wie in echt: ab der Drehzahlgrenze wird die Zündung abgeschaltet (Motor bremst leicht), knapp darunter
+      // setzt sie wieder ein → das Auto hält die Geschwindigkeit, statt im Begrenzer weiter zu beschleunigen
+      if (eRpm >= E.red) { this.cut = true; this.limHit = true; } else if (eRpm < E.red * 0.993) this.cut = false;
+      if (this.limHit && eRpm >= E.red * 0.97) this.limiterT += dt; else { this.limiterT = 0; this.limHit = false; }
+      eRpm = Math.min(eRpm, E.red);
       this.rpm = eRpm;
       // Ladedruck baut sich mit Last und Drehzahl verzögert auf (Turboloch); ohne Druck nur Saugerleistung
       if (turbo) spool(thr * clamp((eRpm / E.red - 0.25) / 0.35, 0, 1), E.lag);
       const es = E.eShare || 0, boostMul = turbo ? es + (1 - es) * (1 / E.indMul + (1 - 1 / E.indMul) * this.boost) : 1;   // E-Anteil kennt kein Turboloch
-      let tq = E.torque(eRpm) * thr * nosMul * bonusMul * boostMul;
-      if (this.limiterT > 0) tq *= 0.15;                            // Begrenzer schneidet Leistung
+      let tq = this.cut ? -E.torque(E.red) * 0.12 : E.torque(eRpm) * thr * nosMul * bonusMul * boostMul;
+      // Gas weg: Motorbremse (Verbrenner, stärker bei hoher Drehzahl) bzw. Rekuperation (E-Auto, schwindet unter ~10 km/h)
+      if (!this.cut && thr < 0.05 && !slipClutch) tq = E.isEV ? -E.torque(eRpm) * 0.13 * clamp((this.v - 1) / 2, 0, 1) : -E.torque(E.red) * 0.15 * clamp(eRpm / E.red, 0.15, 1);
       if (slipClutch) tq *= 1 + clamp((eRpm - rpmV) / E.red, 0, 1) * 0.5;  // Schwungmasse beim Start
       // Antriebsverluste je Antriebsart – E-Antrieb ohne Getriebe und Kupplung verliert deutlich weniger
       Fdrive = tq * this.ratio * (E.isEV ? (c.drive === 'AWD' ? 0.9 : 0.93) : c.drive === 'AWD' ? 0.84 : c.drive === 'FWD' ? 0.9 : 0.88) / RW;

@@ -149,7 +149,7 @@ function cruiseStep(dt) {
   pv.step(dt, { thr: throttleStep(R, dt, I.gas && !I.brake && !R.shopOpen ? (R.fuel > 0 ? 1 : 0.25) : 0), clutch: false });
   R.brakeF = clamp((R.brakeF || 0) + (I.brake ? dt * 4 : -dt * 8), 0, 1);                  // Bremsdruck baut sich auf
   if (R.brakeF > 0) pv.v = Math.max(0, pv.v - 9.5 * R.brakeF * dt);
-  else if (!I.gas) pv.v = Math.max(0, pv.v - 0.5 * dt);                        // Motorbremse
+  else if (!I.gas) pv.v = Math.max(0, pv.v - 0.25 * dt);                       // Lager/Reifen – Motorbremse rechnet jetzt Vehicle.step je Gang
   // Automatik: hoch bei hoher Drehzahl, runter wenn der Motor zu tief dreht
   if (R.auto && !E.isEV && pv.shiftT <= 0) {
     if (I.gas && pv.rpm >= E.red * 0.92 && pv.gear < E.ratios.length) { pv.shiftUp(); R.flame.p = 0.1; fxExhaust('p', 'pop'); if (E.ind === 'turbo' || E.ind === 'twin') blowOff(); }

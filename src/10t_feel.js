@@ -242,10 +242,11 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 28;
+const NEWS_VER = 29;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Begrenzer und Motorbremse wie in echt', 'Im Begrenzer wurde das Auto bisher weiter schneller, obwohl die Nadel am Anschlag stand. Jetzt schaltet der Begrenzer die Zündung ab wie bei einem echten Motor: Das Auto hält die Geschwindigkeit, bis du hochschaltest – bleibst du hängen, erscheint einmal pro Gang „HOCHSCHALTEN!“. Neu ist auch die Motorbremse beim Gaswegnehmen (in kleinen Gängen stärker) und beim E-Auto die Rekuperation.')}
     ${li('Start wie in echt', 'Starke Autos waren am Start zu langsam: Die Physik hat die drehenden Motorteile auch dann abgezogen, wenn die Reifen schon am Limit waren. Das ist korrigiert, dazu regelt die Traktionskontrolle feiner und der E-Antrieb verliert weniger Kraft. Mit voller Forschung im Vergleich zu echten Autos: Mittelmotor-V8 mit 500 PS 3,3 s auf 100 (echt 3,5), E-Limousine mit 3 Motoren und 1000 PS 2,3 s (echt 2,1–2,4), Viertelmeile meist auf 1–5 % genau. Die Forschung „Drag-Radials“ gibt ihren Grip jetzt nur noch mit Drag-Reifen. Die Arena-Autos sind wieder gleich schnell.')}
     ${li('Grafik passt sich an', 'Einstellungen → Grafik: Auto (Standard), Hoch, Mittel, Niedrig. Auto schaltet bei Rucklern eine Stufe runter und nach längerer flüssiger Zeit wieder hoch.')}
     ${li('Aufgeräumtes Spiel-Menü', 'Oben Weiterspielen, Speichern, Einstellungen. Darunter die Sicherung als eigener Block, ganz unten getrennt Neues Spiel und Abmelden. Ton und Kino-Schalter gibt es nur noch in den Einstellungen.')}

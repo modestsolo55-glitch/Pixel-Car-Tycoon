@@ -481,7 +481,13 @@ function raceStep(dt) {
     if (pb && !R.p.blown && R.t - R.p.launchT > pb) { R.p.blown = true; R.p.blowT = R.t; R.shake = 4; raceMsg('MOTORSCHADEN!', '#ff4b55', 3.5); }
     if (R.p.blown && !R.p.fin) { pv.step(dt, { thr: 0, clutch: true }); pv.v = Math.max(0, pv.v - 2.5 * dt); if (Math.random() < 0.5) emitSmoke('p', 2, true); }
     else if (R.p.fin) { pv.step(dt, { thr: 0, clutch: true }); pv.v = Math.max(0, pv.v - (chuteOpen(R.p) ? 13 : 7) * dt); }
-    else { pv.step(dt, { thr, clutch: I.clutch }); if (pv.limiterT > 0 && pv.gear < R.pc.E.ratios.length) R.p.limT = (R.p.limT || 0) + dt; }   // Begrenzer im letzten Gang zählt nicht
+    else {
+      pv.step(dt, { thr, clutch: I.clutch });
+      if (pv.limiterT > 0 && pv.gear < R.pc.E.ratios.length) {                                  // Begrenzer im letzten Gang zählt nicht
+        R.p.limT = (R.p.limT || 0) + dt;
+        if (pv.limiterT > 0.3 && R.limHint !== pv.gear) { R.limHint = pv.gear; raceMsg('HOCHSCHALTEN!', '#ff4b55', 0.8); }   // einmal pro Gang
+      }
+    }
     if (I.brake && pv.v > 0) pv.v = Math.max(0, pv.v - (R.p.fin ? 4 : 9.5) * dt);                       // Bremse: ~1 g Verzögerung
     tireSmokeStep('p', pv, dt);
   }
