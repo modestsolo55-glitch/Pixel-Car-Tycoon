@@ -8,7 +8,8 @@ GAME = os.environ.get('GAME', os.path.join(os.path.dirname(HERE), 'AutoTycoon.ht
 # feste Ablage (neu angelegte Dateien hängen beim ersten Öffnen manchmal – Windows-Prüfung)
 OUTDIR = os.environ.get('AT_OUT') or os.path.join(HERE, '.out')
 os.makedirs(OUTDIR, exist_ok=True)
-CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
+from chromefind import find_chrome, extra_flags, file_url
+CHROME = find_chrome()
 name, test = sys.argv[1], sys.argv[2]
 size = sys.argv[3] if len(sys.argv) > 3 else '1300x900'
 w, h = size.split('x')
@@ -49,9 +50,9 @@ window.addEventListener('load', () => setTimeout(async () => {
 page = src.replace('</body>', inj + '</body>', 1) if '</body>' in src else src + inj
 pth = os.path.join(OUTDIR, name + '.html')
 open(pth, 'w', encoding='utf-8').write(page)
-url = 'file:///' + pth.replace('\\', '/')
+url = file_url(pth)
 prof = tempfile.mkdtemp(prefix='at_prof_')
-base = [CHROME, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
+base = [CHROME] + extra_flags() + ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
         '--autoplay-policy=no-user-gesture-required', '--allow-file-access-from-files', f'--user-data-dir={prof}',
         f'--window-size={w},{h}', f'--virtual-time-budget={vtb}']
 dom = ''

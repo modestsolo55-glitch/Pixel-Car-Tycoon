@@ -8,7 +8,8 @@ Auf dem Handy wird im **Querformat** gespielt.
 ## Inhalt
 - `index.html` / `AutoTycoon.html` – das fertige Spiel (eine einzige Datei)
 - `src/` – Quelldateien; `build.sh` fügt sie zu `AutoTycoon.html` und `index.html` zusammen
-- `online/autoshow.html` – Seite für die Online-Autoshow
+- `online/` – eigenständige Seiten (Online-Autoshow, Bestenliste)
+- `docs/UEBERGABE.md` – technische Übergabe: Aufbau, Dateien, Werkzeuge, Regeln (für die Weiterentwicklung, auch mit anderen KI-Werkzeugen)
 
 ## Hinweise
 - Spielstände und Konten liegen nur im Browser (localStorage), es gibt keinen Server.
