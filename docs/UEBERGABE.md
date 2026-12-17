@@ -65,11 +65,12 @@ Browser-Spiel (Pixel-Art, 2D, eine einzige HTML-Datei): Man gründet eine Autofi
 | `10zzzz_plus.js` | Automatikgetriebe, Schalt-Protokoll, Ergebnis-Auswertung, Rennfahr-Coach |
 | `10zzzz_team.js` | **Rennteam & Grand Prix** |
 | `10zzzzz_aaa.js` | **Grafik-Paket (Dez. 2026):** Szenenbilder `ART`/`artImg`/`artBg` (Strecke oder Fotostudio + Autos, einmal gezeichnet, als JPEG im Speicher, `requestIdleCallback`), Spielmodi-/Schnellstart-Kacheln und Seitenköpfe mit Szenen (`modeArt`, `headArt`), VS-Bildschirm in der Rennvorbereitung (`vsEnhance`, Werte-Balken), leuchtende Start-Ampel (`drawTreeHUD` ersetzt), Ergebnis mit Konfetti (`rrEnhance`, `confettiBurst`), Level-Aufstieg mit Freischaltungen (`showLevelUp` ersetzt, `#lvl2`), Startbildschirm (`drawTitleScene` ersetzt, Menü unten), Shop-Grafik (`shopEnhance`, Edelstein-/Geldschein-SVG), Geld zählt in der Leiste, alle Animationen als CSS am Ende der Datei |
+| `10zzzzzz_market.js` | **Marktreife-Paket:** 3D-Bibliothek erst bei Bedarf (`loadThree`, `open3D` umhüllt), eigenes Pixel-Logo (`pixelLogoURL`, keine Web-Schriften), Vektor-Symbolset `SVG_ICONS` (ersetzt `iconURL`, Fallback Pixel-Icons), Klangset `UI_SFX` (ersetzt `sfx`, Raumhall), Kino-Effekte im Rennen (`raceCine` über `drawRace`), Datenschutz-Kurzinfo + „Über das Spiel“ im Spiel-Menü, Begrüssung mit Startszene (`showNewGame` umhüllt) |
 | `12_main.js`, `99_tail.html` | Start, Hauptschleife, Autospeichern |
 
 **Nicht im Build** (alte, verworfene Versuche – Weltkarte/freie Fahrt, wurden auf Wunsch entfernt): `10g_world.js`, `10i_roam3d.js`, `10j_openworld.js`. Nicht wieder einbauen, ohne zu fragen.
 
-Außerdem im Wurzelordner: `sw.js` (Offline, Netz zuerst für die Seite), `manifest.webmanifest`, `icon-*.png`. `online/` enthält zwei eigenständige Seiten (Online-Autoshow, Bestenliste).
+Außerdem im Wurzelordner: `sw.js` (Offline, Netz zuerst für die Seite, Cache `autotycoon-v2`), `manifest.webmanifest`, `icon-*.png`, `og-image.png` (Vorschaubild für geteilte Links, erzeugt mit `tools/ogimage.js`). **Beim Start werden keine fremden Server angefragt** (keine Web-Schriften, Three.js erst beim Öffnen der 3D-Ansicht) – so bleiben, damit die Datenschutz-Kurzinfo im Spiel stimmt. Marktstart (Impressum, Datenschutz, Zahlungen, Stores, Store-Texte): `docs/MARKTSTART.md`. `online/` enthält zwei eigenständige Seiten (Online-Autoshow, Bestenliste).
 
 ## 4. Werkzeuge & Tests
 

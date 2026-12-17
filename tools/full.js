@@ -108,7 +108,7 @@ if (RACE) out.league = await drive('Liga'); else bad('Liga startet nicht');
 // Arena-Duell (Drag-Modus)
 step('duel find', () => { DUELSEL = 'kobra'; ACTIONS.duelFind(); });
 await wait(1800);
-step('duel', () => { ACTIONS.duelIntro(); if (!DUEL || !DUEL.cur) { bad('Duell: keine Runde ausgelost'); return; } if (DUEL.cur.mode.kind === 'dirt') DUEL.cur.mode = DUEL_MODES.find(x => x.kind !== 'dirt'); ACTIONS.duelGo(); });
+step('duel', () => { ACTIONS.duelIntro(); if (!DUEL || !DUEL.cur) { bad('Duell: keine Runde ausgelost'); return; } if (DUEL.cur.mode.kind === 'dirt') { DUEL.cur.mode = DUEL_MODES.find(x => x.kind !== 'dirt'); DUEL.cur.track = 'sunset'; } ACTIONS.duelGo(); });
 if (RACE) out.duel = await drive('Duell'); else bad('Duell startet nicht');
 // Dirt
 step('dirt', () => { const id = Object.keys(DIRT_TRACKS)[0]; ACTIONS.dirtGo({ v: id + '|race' }); });

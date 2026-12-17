@@ -1,11 +1,10 @@
 /* AutoTycoon – Offline-Speicher (Service Worker)
    Nach dem ersten Besuch mit Internet läuft das Spiel komplett offline. Die Spielseite wird immer zuerst frisch
    aus dem Netz geholt (damit Updates sofort ankommen); ohne Netz kommt die gespeicherte Version.
-   Schriften und Three.js (3D-Ansicht) werden beim ersten Laden mitgespeichert. */
-const CACHE = 'autotycoon-v1';
+   Three.js (3D-Ansicht) wird erst geladen und gespeichert, wenn jemand die 3D-Ansicht öffnet. */
+const CACHE = 'autotycoon-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
-const EXTRA = ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
-  'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap'];
+const EXTRA = [];   // nichts von fremden Servern vorab laden
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
