@@ -1,6 +1,6 @@
 # AutoTycoon
 
-![AutoTycoon – Baue deine Autofirma. Gewinne Drag Races.](og-image.png)
+![AutoTycoon – Baue deine Autofirma. Gewinne Drag Races.](og-image.jpg)
 
 Pixel-Art-Spiel im Browser: Gründe eine Autofirma, entwirf Autos und Motoren, baue die Fabrik aus – und miss dich im Drag Race.
 

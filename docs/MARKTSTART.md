@@ -13,7 +13,7 @@ bitte von einer Fachperson (Treuhand/Anwalt) prüfen lassen, besonders Impressum
   (Logo und Schriften sind eingebaut, die 3D-Bibliothek lädt erst beim Öffnen der 3D-Ansicht).
 - Spielstand nur lokal im Browser; Sicherung als Datei oder Code.
 - Faire Käufe: keine Lootboxen, keine Zufallskäufe, Inhalt und Bonus sind immer sichtbar. Käufe laufen im **Testmodus**.
-- Vorschaubild für geteilte Links (`og-image.png`), App-Symbole, App-Beschreibung.
+- Vorschaubild für geteilte Links (`og-image.jpg`), App-Symbole, App-Beschreibung.
 - Datenschutz-Kurzinfo und „Über das Spiel“ im Spiel-Menü.
 - Automatische Tests (Rundum-Test, Physik-Wächter), Hochladen nur wenn alles grün ist.
 

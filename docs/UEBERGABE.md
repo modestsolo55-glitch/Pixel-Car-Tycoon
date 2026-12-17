@@ -70,7 +70,7 @@ Browser-Spiel (Pixel-Art, 2D, eine einzige HTML-Datei): Man gründet eine Autofi
 
 **Nicht im Build** (alte, verworfene Versuche – Weltkarte/freie Fahrt, wurden auf Wunsch entfernt): `10g_world.js`, `10i_roam3d.js`, `10j_openworld.js`. Nicht wieder einbauen, ohne zu fragen.
 
-Außerdem im Wurzelordner: `sw.js` (Offline, Netz zuerst für die Seite, Cache `autotycoon-v2`), `manifest.webmanifest`, `icon-*.png`, `og-image.png` (Vorschaubild für geteilte Links, erzeugt mit `tools/ogimage.js`). **Beim Start werden keine fremden Server angefragt** (keine Web-Schriften, Three.js erst beim Öffnen der 3D-Ansicht) – so bleiben, damit die Datenschutz-Kurzinfo im Spiel stimmt. Marktstart (Impressum, Datenschutz, Zahlungen, Stores, Store-Texte): `docs/MARKTSTART.md`. `online/` enthält zwei eigenständige Seiten (Online-Autoshow, Bestenliste).
+Außerdem im Wurzelordner: `sw.js` (Offline, Netz zuerst für die Seite, Cache `autotycoon-v2`), `manifest.webmanifest`, `icon-*.png`, `og-image.jpg` (Vorschaubild für geteilte Links, erzeugt mit `tools/ogimage.js`). **Beim Start werden keine fremden Server angefragt** (keine Web-Schriften, Three.js erst beim Öffnen der 3D-Ansicht) – so bleiben, damit die Datenschutz-Kurzinfo im Spiel stimmt. Marktstart (Impressum, Datenschutz, Zahlungen, Stores, Store-Texte): `docs/MARKTSTART.md`. `online/` enthält zwei eigenständige Seiten (Online-Autoshow, Bestenliste).
 
 ## 4. Werkzeuge & Tests
 

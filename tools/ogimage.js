@@ -24,4 +24,4 @@ g.fillText('Baue deine Autofirma. Gewinne Drag Races.', W / 2, H - 92);
 g.fillStyle = '#ffcd75'; g.font = '800 26px system-ui, Segoe UI, Arial, sans-serif';
 g.fillText('Kostenlos im Browser spielen – auch offline', W / 2, H - 48);
 g.restore();
-return { og: cv.toDataURL('image/png'), w: W, h: H };
+return { og: cv.toDataURL('image/png'), w: W, h: H };   // als og-image.png speichern und danach (PIL) zu og-image.jpg unter 260 KB umwandeln
