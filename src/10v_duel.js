@@ -93,7 +93,7 @@ function duelOpen() {
   const cards = ARENA_CARS.map(a => {
     const s = arenaStats(a), sel = a.id === DUELSEL;
     return `<div class="du-car ${sel ? 'sel' : ''}" data-act="duelPick" data-v="${a.id}">
-      <div class="du-pic"><img src="${carThumbURL(a.design, 'ARENA')}" alt=""></div>
+      <div class="du-pic">${artImg(studioKey(a.design, 'ARENA', '#c060ff'), studioSpec(a.design, 'ARENA', '#c060ff'), 'du-art')}</div>
       <div class="du-nm">${esc(a.name)}</div><div class="du-tag">${a.tag} · ${s.ps} PS · ${fmtNum(s.kg)} kg</div>
       ${bar('Start', 1 - (s.t18 - r18[0]) / Math.max(0.01, r18[1] - r18[0]), '#a7f070')}
       ${bar('Topspeed', 1 - (s.half - rh[0]) / Math.max(0.01, rh[1] - rh[0]), '#41a6f6')}
@@ -130,9 +130,9 @@ function duelFound() {
   try { sfx('good'); } catch (e) { /* egal */ }
   openModal(`<div class="duel du-found"><div class="du-mmt">GEGNER GEFUNDEN!</div>
     <div class="du-vsrow">
-      <div class="du-pl"><div class="du-plh">DU</div><img class="du-cv" src="${carThumbURL(me.design, 'ARENA')}" alt=""><b>${esc(me.name)}</b><small style="color:${duelRank(D.rating).col}">${duelRank(D.rating).name} · ${D.rating}</small></div>
+      <div class="du-pl"><div class="du-plh">DU</div>${artImg(vsKey('p', 'night', 'night', me.design, 'ARENA'), vsSpec('night', 'night', me.design, 'ARENA', 'p'), 'du-cv du-art', 'duP')}<b>${esc(me.name)}</b><small style="color:${duelRank(D.rating).col}">${duelRank(D.rating).name} · ${D.rating}</small></div>
       <div class="du-vsx">VS</div>
-      <div class="du-pl"><div class="du-plh">${faceImg(o.id, 30)} ${esc(o.nick)}</div><img class="du-cv" src="${carThumbURL(oc.design, 'ARENA')}" alt=""><b>${esc(oc.name)}</b><small style="color:${rk.col}">${rk.name} · ${o.rating}</small></div></div>
+      <div class="du-pl"><div class="du-plh">${faceImg(o.id, 30)} ${esc(o.nick)}</div>${artImg(vsKey('o', 'night', 'night', oc.design, 'ARENA'), vsSpec('night', 'night', oc.design, 'ARENA', 'o'), 'du-cv du-art', 'duO')}<b>${esc(oc.name)}</b><small style="color:${rk.col}">${rk.name} · ${o.rating}</small></div></div>
     <div class="flex rr-quote">${faceImg(o.id, 34)}<i>„${esc(oppQuote(o.id, 'hi'))}“</i></div>
     <div class="flex"><span class="sp"></span><button class="btn green big" data-act="duelIntro">Zur 1. Runde ›</button></div></div>`, true);
 }

@@ -64,6 +64,7 @@ Browser-Spiel (Pixel-Art, 2D, eine einzige HTML-Datei): Man gründet eine Autofi
 | `10zzz_pro.js` | Auspuff-Sound, Flammen, Nitro halten, Geist, Wochen-Events, Getriebe-Editor, Prüfstände, realistisches Schalten, Nocke/Kraftstoff/E-Modus, Service Worker |
 | `10zzzz_plus.js` | Automatikgetriebe, Schalt-Protokoll, Ergebnis-Auswertung, Rennfahr-Coach |
 | `10zzzz_team.js` | **Rennteam & Grand Prix** |
+| `10zzzzz_aaa.js` | **Grafik-Paket (Dez. 2026):** Szenenbilder `ART`/`artImg`/`artBg` (Strecke oder Fotostudio + Autos, einmal gezeichnet, als JPEG im Speicher, `requestIdleCallback`), Spielmodi-/Schnellstart-Kacheln und Seitenköpfe mit Szenen (`modeArt`, `headArt`), VS-Bildschirm in der Rennvorbereitung (`vsEnhance`, Werte-Balken), leuchtende Start-Ampel (`drawTreeHUD` ersetzt), Ergebnis mit Konfetti (`rrEnhance`, `confettiBurst`), Level-Aufstieg mit Freischaltungen (`showLevelUp` ersetzt, `#lvl2`), Startbildschirm (`drawTitleScene` ersetzt, Menü unten), Shop-Grafik (`shopEnhance`, Edelstein-/Geldschein-SVG), Geld zählt in der Leiste, alle Animationen als CSS am Ende der Datei |
 | `12_main.js`, `99_tail.html` | Start, Hauptschleife, Autospeichern |
 
 **Nicht im Build** (alte, verworfene Versuche – Weltkarte/freie Fahrt, wurden auf Wunsch entfernt): `10g_world.js`, `10i_roam3d.js`, `10j_openworld.js`. Nicht wieder einbauen, ohne zu fragen.

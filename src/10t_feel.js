@@ -242,10 +242,11 @@ function tipOnce(id, html, ms = 9000) {
   if (!S) return; S.tips = S.tips || {}; if (S.tips[id]) return; S.tips[id] = 1;
   toast(`${ico('star', 'big')} <div>${html}</div>`, 'good', ms);
 }
-const NEWS_VER = 30;
+const NEWS_VER = 31;
 function newsHTML() {
   const li = (t, d) => `<div class="card"><b>${t}</b><div class="hint" style="margin:0;color:var(--text)">${d}</div></div>`;
   return `<h2 class="title">${ico('star', 'big')} Neu in AutoTycoon</h2>
+    ${li('Grosses Grafik-Update', 'Neuer Startbildschirm mit nasser Strasse und Spielstand-Karte. Alle Spielmodi, die Zentrale und die Seitenköpfe zeigen echte Szenen mit Autos statt einfarbiger Kacheln. Vor jedem Rennen ein VS-Bildschirm mit beiden Autos auf der Strecke und Werte-Vergleich. Leuchtende Start-Ampel, Konfetti beim Sieg, grosser Level-Aufstieg mit allem, was neu freigeschaltet ist. Shop mit echten Edelsteinen und Premium-Autos im Fotostudio. Dazu weiche Animationen bei Seitenwechseln, Knöpfen, Meldungen und beim Geld.')}
     ${li('Grand Prix mit eigenem Rennteam', 'Rennen → Grand Prix (ab Level 6): Stelle zwei Rennfahrer ein (Reaktion, Start, Schalten, Konstanz – junge Talente werden besser), wähle dein Teamauto und fahre gegen die vier Konkurrenzmarken. 8 Rennen pro Saison, Punkte, Preisgeld, Sponsoren und Aufstieg von Klasse C (bis 300 PS) über B (bis 650 PS) in die offene Klasse A. Siege bringen Ruf und mehr Verkäufe.')}
     ${li('Wirtschaft realistischer', 'Man wird nicht mehr in drei Jahren hunderte Millionen reich: Unternehmenssteuer (gestaffelt, kleine Firmen zahlen nichts), Vertrieb & Garantie wachsen mit der Firma, eigene Modelle teilen sich Käufer, Modelle altern (neue verkaufen sich besser), Supersportler werden von Hand gebaut und haben realistischere Gewinnspannen, Grossfabriken kosten mehr. Gegner zahlen bei wiederholten Siegen innerhalb von 30 Tagen weniger Preisgeld (Einstiegsgegner immer voll). Rookie Rudi ist jetzt mit dem Startauto schlagbar.')}
     ${li('Automatikgetriebe, Coach & Auswertung', 'Neu im Motor-Designer: Getriebe-Art Automatik – schaltet selbst, Start mit Bremse + Gas. Nach jedem Rennen zeigt die Auswertung, wo du Zeit verloren hast (Start, jede Schaltung, Begrenzer, Reaktion) mit einem konkreten Tipp. Im ersten Rennen erklärt ein Rennfahr-Coach Schritt für Schritt (Einstellungen → nochmals zeigen). Anfahren: Die Kupplung hält jetzt die Drehzahl, statt den Motor abzuwürgen.')}

@@ -38,7 +38,7 @@ TABS.models = {
       const profit = m.stat.rev - m.stat.cost, margin = m.price - car.prodCost;
       const s30 = m.stat.recent.reduce((a, b) => a + b, 0);
       return `<div class="card">
-        <div style="background:linear-gradient(#41a6f6,#a8d8f0 70%,#566c86 70%);padding:4px 0"><img src="${carThumbURL(m, S.company)}" style="width:100%;image-rendering:pixelated;display:block"></div>
+        ${artImg(studioKey(m, S.company, '#5d8bd8'), studioSpec(m, S.company, '#5d8bd8'), 'model-art')}
         <div class="flex" style="margin-top:6px"><b style="font-size:17px">${esc(m.name)}</b><span class="tag">${CLASSES[BODIES[m.body].cls].name}</span><span class="tag">${BODIES[m.body].name}</span></div>
         ${m.rev && m.rev.n ? `<div class="flex" style="gap:6px"><span style="color:var(--yellow)">${starsTxt(revAvg(m))}</span><span class="muted">${revAvg(m).toFixed(1)} aus ${m.rev.n} Bewertungen</span><span class="tag ${riskLabel(m)[1]}">Defekt-Risiko ${riskLabel(m)[0]}</span></div>` : `<div class="flex" style="gap:6px"><span class="muted">Noch keine Bewertungen</span><span class="tag ${riskLabel(m)[1]}">Defekt-Risiko ${riskLabel(m)[0]}</span></div>`}
         <div class="hint">${esc(eng.name)} · ${psStr(car)} · 0–100 ${tStr(car, car.t100, 1)} · 1/4 ${tStr(car, car.t14)} · ${carKnown(car) ? car.top : '???'} km/h</div>
@@ -129,7 +129,7 @@ TABS.factory = {
               ${max ? '<span class="good">MAX</span>' : `<button class="btn sm ${locked ? 'lock' : ''}" data-act="fup" data-v="${k}" data-why="${locked ? esc('Benötigt Forschung: ' + techLabel(U.tech)) : ''}">${fmtMoney(upgradeCost(k))}</button>`}</div>`;
           }).join('')}
         </div>
-        <div class="panel"><h3>${ico('box')}Warehouse (${used}/${cap})</h3>
+        <div class="panel"><h3>${ico('box')}Lager (${used}/${cap})</h3>
           <div class="pbar ${used >= cap ? '' : 'blue'}"><i style="width:${Math.min(100, used / cap * 100)}%"></i><em>${used >= cap ? 'VOLL – Produktion stoppt' : Math.round(used / cap * 100) + ' %'}</em></div>
           <table class="t" style="margin-top:6px"><tr><th>Modell</th><th>Lager</th><th>Wert</th></tr>
           ${S.models.map(m => `<tr><td>${esc(m.name)}</td><td>${S.stock[m.id] || 0}</td><td>${fmtMoney((S.stock[m.id] || 0) * m.price)}</td></tr>`).join('')}</table>
@@ -306,7 +306,7 @@ TABS.race = {
         <div class="panel"><h3>${ico('car')}Dein Auto</h3>
           ${carPickHTML('rcar', RSEL.modelId)}
           ${ent.risk ? `<div class="bad" style="margin:4px">${ico('fire')} Motorschaden! Der Motor kann im Rennen platzen (Risiko ca. ${Math.round(ent.risk * 100)} %).</div>` : ''}
-          <div style="background:linear-gradient(#41a6f6,#a8d8f0 70%,#566c86 70%);margin-top:6px"><img src="${carThumbURL(m, ent.brand)}" style="width:100%;image-rendering:pixelated;display:block"></div>
+          ${(() => { const tod = raceTod(RSEL.track, RSEL.tod); return artImg(vsKey('p', RSEL.track, tod, m, ent.brand), vsSpec(RSEL.track, tod, m, ent.brand, 'p'), 'race-me-art', 'raceMe'); })()}
           ${revPanelHTML('race').replace('class="panel revbox"', 'class="revbox" style="margin-top:6px"')}
           <div class="grid2" style="margin-top:6px"><div>Leistung</div><div>${psStr(car)} / ${fmtNum(car.weight)} kg${carKnown(car) ? ` · <b>${car.kgps.toFixed(2)} kg/PS</b>` : ''}</div><div>0–100</div><div>${tStr(car, car.t100)}</div>
             <div>1/8 Meile (perfekt)</div><div>${tStr(car, car.t18)}</div><div>1/4 Meile (perfekt)</div><div>${carKnown(car) ? car.t14.toFixed(2) + ' s @ ' + Math.round(car.trap14) + ' km/h' : '?.?? s'}</div>${RSEL.dist === 'half' || RSEL.dist === 'mile' || RSEL.dist === 'twomile' ? `<div>${distOf(RSEL.dist).short} (perfekt)</div><div>${myT.toFixed(2)} s</div>` : ''}
